@@ -1,0 +1,230 @@
+# Nocturnal Dominion
+
+Dark fantasy strategy game built with React, TypeScript, Vite, Zustand, Leaflet, and Canvas 2D.
+
+You play as a vampire ruler expanding a night empire: build lairs, manage resources, recruit undead armies, research dark technologies, claim territory on a world map, and resolve large battles with a custom top-down battle renderer.
+
+## Current status
+
+- Main app: React/Vite web game.
+- State: local browser save via Zustand stores.
+- Map: Leaflet-based world/territory UI.
+- AI flavor text: optional Google Gemini integration.
+- Battle renderer: optimized Canvas 2D subsystem with visible-unit quality tiers and performance overlay.
+- Native experiment: `android-native/` contains Kotlin/Gradle migration work, not the main runtime.
+
+## Tech stack
+
+| Area | Tech |
+|---|---|
+| UI | React 19 + TypeScript |
+| Build | Vite 6 |
+| State | Zustand |
+| Map | Leaflet |
+| Icons | react-icons |
+| AI text | `@google/genai` via Vite env |
+| Battle view | Canvas 2D |
+| Native experiment | Kotlin + Gradle under `android-native/` |
+
+## Setup
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+## Build
+
+```bash
+npm run build
+```
+
+Preview production build:
+
+```bash
+npm run preview
+```
+
+## Environment variables
+
+Optional Gemini key for generated lore/flavor text:
+
+```env
+GEMINI_API_KEY=your_key_here
+```
+
+`vite.config.ts` maps this into `process.env.API_KEY` and `process.env.GEMINI_API_KEY` for the browser build.
+
+If no key exists, `services/geminiService.ts` falls back to simple text for several events.
+
+## Project structure
+
+```text
+nocturnal-dominion/
+├─ App.tsx                         # Main React app shell and tab/modal orchestration
+├─ index.html                      # Vite HTML entry
+├─ index.tsx                       # React entry import
+├─ vite.config.ts                  # Vite config and env mapping
+├─ package.json                    # Scripts and dependencies
+├─ types.ts                        # Barrel export for domain types
+├─ components/                     # React UI components
+│  ├─ ArmyTab.tsx                  # Recruitment, army stacks, upgrades
+│  ├─ BattleCanvas.tsx             # Canvas battle viewport orchestration
+│  ├─ BuildingInspector.tsx        # Building detail/actions UI
+│  ├─ CourtTab.tsx                 # Court/hero-related UI
+│  ├─ GameInitializer.tsx          # Startup/load initialization
+│  ├─ LairTab.tsx                  # Base/lair management UI
+│  ├─ MapTab.tsx                   # World map tab shell
+│  ├─ MercenaryTab.tsx             # Mercenary/recruitment UI
+│  ├─ ResearchTab.tsx              # Research tree UI
+│  ├─ ResourceDisplay.tsx          # Top resource bar
+│  ├─ WorldMap.tsx                 # Leaflet map component
+│  └─ modals/
+│     ├─ BattleModal.tsx           # Battle flow wrapper around canvas
+│     ├─ LogModal.tsx              # System/debug log viewer
+│     ├─ OfflineModal.tsx          # Offline progress modal
+│     └─ SettingsModal.tsx         # Difficulty and graphics quality settings
+├─ store/                          # Zustand state stores
+│  ├─ gameStore.ts                 # Main economy, buildings, army, save/load, settings
+│  ├─ battleStore.ts               # Battle lifecycle, round simulation, rewards/losses
+│  ├─ factionStore.ts              # Enemy factions and diplomacy/relations
+│  ├─ progressionStore.ts          # Progression milestones/unlocks
+│  └─ territoryStore.ts            # Map territory ownership and claiming
+├─ types/                          # Domain models and game data definitions
+│  ├─ buildings.ts                 # Building types, catalog, costs, production
+│  ├─ factions.ts                  # Faction IDs and faction models
+│  ├─ items.ts                     # Item/equipment models
+│  ├─ resources.ts                 # Resource enum/types
+│  ├─ state.ts                     # Global game state, settings, initial state
+│  ├─ tech.ts                      # Tech tree data and effects
+│  ├─ units.ts                     # Unit catalog, stats, army stack models
+│  └─ world.ts                     # World/scout/territory models
+├─ lib/                            # Shared helpers and battle subsystem
+│  ├─ armyUtils.ts                 # Army calculations
+│  ├─ geoUtils.ts                  # Map/geography helpers
+│  ├─ icons.ts                     # Central icon exports
+│  ├─ resourceUtils.ts             # Resource/time/night calculations
+│  ├─ battleQuality.ts             # Visible-unit quality tiers
+│  └─ battle/
+│     ├─ deaths.ts                 # Indexed visual casualty application
+│     ├─ dotSprites.ts             # Cached dot sprites for faster Canvas drawing
+│     ├─ effects.ts                # Effect caps/helpers
+│     ├─ perf.ts                   # Battle performance tracker + overlay
+│     ├─ roles.ts                  # Combat role, flying, formation discipline helpers
+│     └─ types.ts                  # Battle particle/effect data structures
+├─ hooks/
+│  └─ useResourceSystem.ts         # Resource tick hook
+├─ services/
+│  └─ geminiService.ts             # Gemini text generation/fallback service
+├─ android-native/                 # Experimental native/Kotlin migration workspace
+│  ├─ MIGRATION.md                 # Native migration notes
+│  ├─ android/                     # Android launcher module
+│  └─ core/                        # Kotlin game/battle/domain core
+├─ plan.md                         # Battle optimization implementation plan
+└─ Vampire game.json               # Original/exported project metadata or design data
+```
+
+## Main systems
+
+### App shell
+
+`App.tsx` owns the visible game shell:
+
+- active tab state
+- settings/log/offline/battle modals
+- top-level layout
+- navigation between lair, army, court, map, research, and mercenary screens
+
+### Game state
+
+`store/gameStore.ts` is the main gameplay truth:
+
+- resources
+- buildings
+- army
+- recruitment queue
+- research
+- inventory
+- settings
+- local save/load
+- offline/resource ticking support
+
+`types/state.ts` defines `GameState`, `GameSettings`, `GraphicsQuality`, and `INITIAL_STATE`.
+
+### Battle state
+
+`store/battleStore.ts` handles battle lifecycle and gameplay results:
+
+- starting battles
+- battle phases
+- round simulation
+- army loss interpolation
+- rewards and final result
+
+Gameplay truth stays in stores: army counts, HP, morale/rewards. Canvas particles are visual representatives only.
+
+### Battle renderer
+
+`components/BattleCanvas.tsx` is the visual battle viewport. It handles:
+
+- deployment drag input
+- particle initialization from army stacks
+- frame loop
+- movement, pressure, targeting, effects
+- performance overlay
+
+Battle helpers live under `lib/battle/`:
+
+- `types.ts` — particle/effect interfaces
+- `roles.ts` — melee/ranged/magic, flying, formation discipline
+- `dotSprites.ts` — cached tiny canvases instead of `ctx.arc()` per unit
+- `perf.ts` — frame/simulation/render/effects counters
+- `deaths.ts` — stack-indexed visual death sync
+- `effects.ts` — capped effects arrays
+
+Battle visual quality comes from `lib/battleQuality.ts`:
+
+| Tier | Max visible units per side | Purpose |
+|---|---:|---|
+| Low | 1,000 | Slow machines/debugging |
+| Medium | 5,000 | Default playable web target |
+| High | 15,000 | Good desktop target |
+| Ultra | 50,000 | Stress/strong desktop target |
+| Benchmark | 100,000 | Stress mode, not normal play |
+
+Important: visible units are not real units. A dot can represent multiple soldiers when armies are large.
+
+### Map and territory
+
+`components/WorldMap.tsx`, `components/MapTab.tsx`, `store/territoryStore.ts`, and `lib/geoUtils.ts` support world-map play:
+
+- map display
+- scouting/territory data
+- claiming locations
+- territory ownership state
+
+### Content definitions
+
+Most game content is data-driven in `types/`:
+
+- `types/units.ts` — units, stats, upgrades, recruitment requirements
+- `types/buildings.ts` — buildings, costs, production, placement rules
+- `types/tech.ts` — research tree and effects
+- `types/resources.ts` — resource types
+- `types/factions.ts` — factions
+
+## Save data
+
+The app uses browser local storage through Zustand store actions. Save key currently lives in `store/gameStore.ts`.
+
+Changing state shape can affect existing saves. Migrations should be handled in `loadState()`.
+
+## Notes for future work
+
+- Keep React as main app shell.
+- Keep Canvas battle optimized before adding PixiJS/WebGL.
+- Do not make gameplay correctness depend on drawing every unit.
+- Add dependencies like PixiJS/Vitest only after explicit decision.
+- `android-native/` is experimental; do not delete or replace without checking migration notes.
