@@ -416,3 +416,10 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         });
     },
 }));
+
+// DevTools balance helper: __ndBattle.sample('<territoryId>', 100)
+if (typeof window !== 'undefined') {
+    import('../lib/battle/balance').then(m => {
+        (window as unknown as { __ndBattle: unknown }).__ndBattle = { sample: m.sampleBattle };
+    });
+}
