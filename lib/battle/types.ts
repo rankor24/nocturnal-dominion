@@ -1,3 +1,5 @@
+import type { ArmyStack } from '../../types';
+
 export type CombatRole = 'MELEE' | 'RANGED' | 'MAGIC';
 export type Team = 'PLAYER' | 'ENEMY';
 
@@ -85,4 +87,45 @@ export interface BreathParticle {
   maxLife: number;
   color: string;
   size: number;
+}
+
+export interface CombatLogEntry {
+  /** Resolver tick the event happened on. Internal only, never shown to the player. */
+  tick: number;
+  message: string;
+  type: 'damage' | 'death' | 'heal' | 'info';
+}
+
+export type BattleEndReason = 'ANNIHILATED' | 'ROUTED' | 'STALEMATE';
+
+export interface StackFrame {
+  uid: string;
+  count: number;
+  totalHp: number;
+}
+
+export interface Engagement {
+  attackerUid: string;
+  targetUid: string;
+  damage: number;
+  kills: number;
+}
+
+export interface TimelineFrame {
+  tick: number;
+  player: StackFrame[];
+  enemy: StackFrame[];
+  engagements: Engagement[];
+  morale: Record<Team, number>;
+  log: CombatLogEntry[];
+}
+
+export interface BattleTimeline {
+  seed: number;
+  /** frames[0] is the starting state, before anyone acts. */
+  frames: TimelineFrame[];
+  winner: Team | 'NONE';
+  reason: BattleEndReason;
+  finalPlayer: ArmyStack[];
+  finalEnemy: ArmyStack[];
 }

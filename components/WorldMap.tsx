@@ -6,6 +6,7 @@ import { useTerritoryStore, TIER_COST, TIER_COST_GOLD, getClaimCost } from '../s
 import { useGameStore } from '../store/gameStore';
 import { useFactionStore } from '../store/factionStore';
 import { useBattleStore, generateEnemyGarrison } from '../store/battleStore';
+import { garrisonSeed } from '../lib/battle/rng';
 import { calculateArmyPower } from '../lib/armyUtils';
 import { formatResource } from '../lib/resourceUtils';
 import { GiCastle, GiUpgrade, GiSkullCrossedBones, GiRadarSweep, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass } from '../lib/icons';
@@ -58,7 +59,7 @@ export const WorldMap = ({
   // Garrison Preview
   const garrisonPreview = useMemo(() => {
       if (!selectedTerritory || selectedTerritory.defendingFaction === FactionId.PLAYER) return null;
-      const army = generateEnemyGarrison(selectedTerritory.defendingFaction, selectedTerritory.controlTier);
+      const army = generateEnemyGarrison(selectedTerritory.defendingFaction, selectedTerritory.controlTier, garrisonSeed(selectedTerritory.id, selectedTerritory.controlTier));
       const power = calculateArmyPower(army);
       const totalUnits = army.reduce((a,b) => a+b.count, 0);
       return { army, power, totalUnits };

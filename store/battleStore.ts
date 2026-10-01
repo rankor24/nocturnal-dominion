@@ -5,12 +5,10 @@ import { calculateStackStats } from '../lib/armyUtils';
 import { useGameStore } from './gameStore';
 import { useTerritoryStore } from './territoryStore';
 import { useFactionStore } from './factionStore';
-
-export interface CombatLogEntry {
-    round: number;
-    message: string;
-    type: 'damage' | 'death' | 'heal' | 'info';
-}
+import { createRng, garrisonSeed } from '../lib/battle/rng';
+import { autoDeploy } from '../lib/battle/deploy';
+import type { CombatLogEntry } from '../lib/battle/types';
+export type { CombatLogEntry } from '../lib/battle/types';
 
 interface BattleState {
     isActive: boolean;
@@ -47,7 +45,8 @@ interface BattleState {
 }
 
 // Rebalanced Scaling Logic: 1000 min -> 3M max (x10 Scaling applied)
-export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier): ArmyStack[] => {
+export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier, seed: number): ArmyStack[] => {
+    const rng = createRng(seed);
     const stacks: ArmyStack[] = [];
     
     // Tier Scaling Map (approximate total units)
@@ -72,14 +71,14 @@ export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier): 
     }
 
     // Random variation +/- 20%
-    const scale = baseMultiplier * (0.8 + Math.random() * 0.4);
+    const scale = baseMultiplier * (0.8 + rng() * 0.4);
 
     const addStack = (defId: string, baseRatio: number) => {
         const count = Math.floor(baseRatio * scale);
         const def = UNIT_DEFINITIONS[defId];
         if (count > 0 && def) {
             stacks.push({
-                uid: Math.random().toString(36).substr(2, 9),
+                uid: `g${seed.toString(36)}-${stacks.length}`,
                 defId,
                 count,
                 totalHp: count * def.baseStats.hp,
@@ -232,24 +231,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         const territory = useTerritoryStore.getState().territories.find(t => t.id === territoryId);
         if (!territory) return;
         if (game.army.length === 0) { game.addLog({ type: 'Error', action: 'Battle', data: "No army to command." }); return; }
-        const enemies = generateEnemyGarrison(territory.defendingFaction, territory.controlTier);
+        const enemies = generateEnemyGarrison(territory.defendingFaction, territory.controlTier, garrisonSeed(territory.id, territory.controlTier));
         const playerClones = JSON.parse(JSON.stringify(game.army));
         const enemyClones = JSON.parse(JSON.stringify(enemies));
         
-        // Generate Default Positions
-        const positions: Record<string, {x: number, y: number}> = {};
-        playerClones.forEach((s: ArmyStack, i: number) => {
-            positions[s.uid] = {
-                x: 0.1 + ((i / Math.max(1, playerClones.length)) * 0.8) + (Math.random() * 0.05),
-                y: 0.65 + (Math.random() * 0.2)
-            };
-        });
-        enemyClones.forEach((s: ArmyStack, i: number) => {
-            positions[s.uid] = {
-                x: 0.1 + ((i / Math.max(1, enemyClones.length)) * 0.8) + (Math.random() * 0.05),
-                y: 0.1 + (Math.random() * 0.2)
-            };
-        });
+        const positions = { ...autoDeploy(playerClones, 'PLAYER'), ...autoDeploy(enemies, 'ENEMY') };
 
         set({ 
             isActive: true, 
@@ -263,7 +249,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             deploymentPositions: positions,
             battleOutcome: 'NONE', 
             loot: null, 
-            logs: [{ round: 0, message: `Battle started at ${territory.name}! Deploy your forces.`, type: 'info' }], 
+            logs: [{ tick: 0, message: `Battle started at ${territory.name}! Deploy your forces.`, type: 'info' }], 
             isFighting: false,
             simulationInterval: null,
             pendingFinalPlayerArmy: [],
