@@ -1,6 +1,8 @@
 
 
-import { ArmyStack, UNIT_DEFINITIONS, UnitDef, UnitSpecial } from "../types";
+import { ArmyStack, ITEM_DEFINITIONS, UNIT_DEFINITIONS, UnitSpecial } from "../types";
+import { fightingMen, RULES } from "./battle/rules";
+import { getUnitRole } from "./battle/roles";
 
 export interface StackStats {
   effectiveDamage: number;
@@ -9,6 +11,20 @@ export interface StackStats {
   defense: number;
   activeSynergies: string[];
 }
+
+/** Flat per-unit bonuses from equipped items (heroes are the only holders today). */
+export const itemBonus = (stack: ArmyStack) => {
+  const bonus = { damage: 0, defense: 0, hp: 0, speed: 0 };
+  for (const itemId of stack.equippedItems ?? []) {
+    const stats = ITEM_DEFINITIONS[itemId]?.stats;
+    if (!stats) continue;
+    bonus.damage += stats.damage ?? 0;
+    bonus.defense += stats.defense ?? 0;
+    bonus.hp += stats.hp ?? 0;
+    bonus.speed += stats.speed ?? 0;
+  }
+  return bonus;
+};
 
 /**
  * Calculates the power and effective stats of a stack,
@@ -50,10 +66,22 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
       activeSynergies.push("Lifesteal");
   }
 
-  if (def.special === UnitSpecial.LAST_STAND || def.special === UnitSpecial.SURVIVOR) {
-      // Massive boost to defensive rating to simulate unit refusal to die
-      defenseMod += 2.0; 
-      activeSynergies.push(def.special === UnitSpecial.SURVIVOR ? "Undying" : "Last Stand");
+  if (def.special === UnitSpecial.SURVIVOR) {
+      defenseMod += 2.0;
+      activeSynergies.push("Undying");
+  }
+
+  if (def.special === UnitSpecial.LAST_STAND) {
+      // Applied by the resolver only below RULES.lastStandThreshold HP.
+      activeSynergies.push("Last Stand");
+  }
+
+  if (def.special === UnitSpecial.SWARM_TACTICS) {
+      const swarmBonus = Math.min(RULES.swarmBonusCap, Math.floor(stack.count / RULES.swarmBonusPer) * RULES.swarmBonusStep);
+      if (swarmBonus > 0) {
+          damageMod += swarmBonus;
+          activeSynergies.push(`Swarm Tactics (+${Math.round(swarmBonus * 100)}%)`);
+      }
   }
 
   if (def.special === UnitSpecial.LEADER) {
@@ -100,31 +128,18 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
       activeSynergies.push("Lord's Command");
   }
 
-  // --- DIMINISHING RETURNS (The "HoMM Swarm Penalty") ---
-  // If stack > 1000, efficiency drops. 
-  // Formula: First 1000 count normally. Excess counts as (Excess ^ 0.8).
-  let effectiveCountForDamage = stack.count;
-  const SWARM_CAP = 1000;
-  
-  if (stack.count > SWARM_CAP) {
-    const excess = stack.count - SWARM_CAP;
-    effectiveCountForDamage = SWARM_CAP + Math.pow(excess, 0.8);
-  }
+  // --- FORMATION FRONTAGE (Total War-style) ---
+  // A melee regiment fights only at its face: the front ranks of its block.
+  // Huge stacks get a wider front, not proportionally more fighters. Ranged and magic shoot with every rank.
+  const effectiveCountForDamage = getUnitRole(def.id) === 'MELEE' ? fightingMen(stack.count) : stack.count;
 
   // --- FINAL CALCULATIONS ---
+  const items = itemBonus(stack);
 
-  // Damage
-  const effectiveDamage = def.baseStats.damage * effectiveCountForDamage * damageMod;
-
-  // HP
-  // Total pool calculation with modifiers
-  const effectiveHp = stack.totalHp * effectiveHpMod; 
-
-  // Speed
-  const effectiveSpeed = def.baseStats.speed * speedMod;
-
-  // Defense
-  const totalDefense = def.baseStats.defense * defenseMod;
+  const effectiveDamage = (def.baseStats.damage + items.damage) * effectiveCountForDamage * damageMod;
+  const effectiveHp = stack.totalHp * effectiveHpMod + items.hp * stack.count;
+  const effectiveSpeed = (def.baseStats.speed + items.speed) * speedMod;
+  const totalDefense = (def.baseStats.defense + items.defense) * defenseMod;
 
   return {
     effectiveDamage,
