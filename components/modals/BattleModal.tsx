@@ -201,7 +201,7 @@ export const BattleModal = () => {
             <div className={`absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black to-transparent flex justify-center gap-4 ${battleOutcome !== 'NONE' && !viewingLog ? 'hidden' : ''}`}>
                 <button 
                     onClick={retreat}
-                    disabled={isFighting || battleOutcome !== 'NONE'}
+                    disabled={battleOutcome !== 'NONE'}
                     className="px-6 py-3 rounded-full bg-black/80 border border-gray-600 text-gray-400 hover:text-white hover:bg-gray-800 flex items-center gap-2 disabled:opacity-30 backdrop-blur-md"
                 >
                     <GiRunningNinja /> Retreat

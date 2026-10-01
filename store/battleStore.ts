@@ -1,48 +1,64 @@
-
 import { create } from 'zustand';
-import { ArmyStack, UNIT_DEFINITIONS, UnitSpecial, FactionId, TerritoryTier, TerritoryAction, ITEM_DEFINITIONS } from '../types';
-import { calculateStackStats } from '../lib/armyUtils';
+import { ArmyStack, UNIT_DEFINITIONS, FactionId, TerritoryTier, TerritoryAction, ITEM_DEFINITIONS } from '../types';
 import { useGameStore } from './gameStore';
 import { useTerritoryStore } from './territoryStore';
-import { useFactionStore } from './factionStore';
-import { createRng, garrisonSeed } from '../lib/battle/rng';
+import { createRng, garrisonSeed, hashString } from '../lib/battle/rng';
 import { autoDeploy } from '../lib/battle/deploy';
-import type { CombatLogEntry } from '../lib/battle/types';
+import { resolveBattle, unitHp } from '../lib/battle/resolve';
+import { RULES } from '../lib/battle/rules';
+import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, StackFrame, Team } from '../lib/battle/types';
 export type { CombatLogEntry } from '../lib/battle/types';
+
+export type PlaybackSpeed = 1 | 2 | 4 | 8;
 
 interface BattleState {
     isActive: boolean;
     territoryId: string | null;
     battleType: 'RAID' | 'CONQUER';
     battlePhase: 'DEPLOYMENT' | 'COMBAT' | 'RESULTS';
-    
+
     playerArmy: ArmyStack[];
     enemyArmy: ArmyStack[];
     initialPlayerArmy: ArmyStack[];
     initialEnemyArmy: ArmyStack[];
-    
-    // For Skip Functionality
-    simulationInterval: any;
-    pendingFinalPlayerArmy: ArmyStack[];
-    pendingFinalEnemyArmy: ArmyStack[];
-    
+
     // Normalized coordinates (0-1) for deployment
     deploymentPositions: Record<string, {x: number, y: number}>;
 
+    battleSeed: number;
+    timeline: BattleTimeline | null;
+    /** Last timeline frame reached by playback. */
+    frameIndex: number;
+    /** Playback clock in battle-ms. Advances PLAYBACK_STEP_MS × speed per step. */
+    elapsedMs: number;
+    engagements: Engagement[];
+    morale: Record<Team, number>;
+    playbackSpeed: PlaybackSpeed;
+    isPaused: boolean;
+    playbackTimer: ReturnType<typeof setTimeout> | null;
+
     battleOutcome: 'NONE' | 'VICTORY' | 'DEFEAT' | 'RETREAT';
+    endReason: BattleEndReason | null;
     loot: string[] | null;
-    
+
     logs: CombatLogEntry[];
     isFighting: boolean;
 
     // Actions
     initBattle: (territoryId: string, type: 'RAID' | 'CONQUER') => void;
     updateDeploymentPosition: (uid: string, x: number, y: number) => void;
+    autoDeployPlayer: () => void;
     startBattle: () => void;
+    pauseBattle: () => void;
+    resumeBattle: () => void;
+    setPlaybackSpeed: (speed: PlaybackSpeed) => void;
     skipBattle: () => void;
     retreat: () => void;
     closeBattle: () => void;
 }
+
+type SetFn = (partial: Partial<BattleState>) => void;
+type GetFn = () => BattleState;
 
 // Rebalanced Scaling Logic: 1000 min -> 3M max (x10 Scaling applied)
 export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier, seed: number): ArmyStack[] => {
@@ -120,92 +136,128 @@ export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier, s
     return stacks;
 };
 
-const simulateRound = (pArmy: ArmyStack[], eArmy: ArmyStack[]): { p: ArmyStack[], e: ArmyStack[] } => {
-    type Combatant = { stack: ArmyStack; side: 'PLAYER' | 'ENEMY'; index: number; speed: number };
-    const combatants: Combatant[] = [
-        ...pArmy.map((s, i) => ({ stack: s, side: 'PLAYER' as const, index: i, speed: UNIT_DEFINITIONS[s.defId].baseStats.speed })),
-        ...eArmy.map((s, i) => ({ stack: s, side: 'ENEMY' as const, index: i, speed: UNIT_DEFINITIONS[s.defId].baseStats.speed }))
-    ].filter(c => c.stack.count > 0);
-    combatants.sort((a, b) => b.speed - a.speed);
+/** How often playback updates the store, in real ms. */
+export const PLAYBACK_STEP_MS = RULES.tickMs;
 
-    combatants.forEach(attacker => {
-        if (attacker.stack.count <= 0) return;
-        const targets = attacker.side === 'PLAYER' ? eArmy : pArmy;
-        const liveTargets = targets.filter(t => t.count > 0);
-        if (liveTargets.length === 0) return;
-        const targetStack = liveTargets[Math.floor(Math.random() * liveTargets.length)];
-        const targetDef = UNIT_DEFINITIONS[targetStack.defId];
-        const atkStats = calculateStackStats(attacker.stack, attacker.side === 'PLAYER' ? pArmy : eArmy);
-        const defStats = calculateStackStats(targetStack, attacker.side === 'PLAYER' ? eArmy : pArmy);
-        const baseDmg = atkStats.effectiveDamage * (0.9 + Math.random() * 0.2);
-        const mitigation = 1 + (defStats.defense / 20); 
-        const finalDmg = Math.floor(baseDmg / mitigation);
-        targetStack.totalHp = Math.max(0, targetStack.totalHp - finalDmg);
-        const singleUnitHp = targetDef.baseStats.hp;
-        targetStack.count = Math.ceil(targetStack.totalHp / singleUnitHp);
-        if (atkStats.activeSynergies.includes('Lifesteal')) {
-            const heal = Math.floor(finalDmg * 0.2);
-            attacker.stack.totalHp += heal;
-            const maxHp = attacker.stack.count * UNIT_DEFINITIONS[attacker.stack.defId].baseStats.hp;
-            if (attacker.stack.totalHp > maxHp) attacker.stack.totalHp = maxHp;
-        }
+/**
+ * Whole fight at 1×: a fixed RULES.tickMs per tick, no clamp. An overwhelming army
+ * finishes in a blink; an even grind takes as long as it really takes.
+ */
+export const battleDuration = (timeline: BattleTimeline): number =>
+    Math.max(RULES.tickMs, (timeline.frames.length - 1) * RULES.tickMs);
+
+/** Blend two tick snapshots so counts fall smoothly — one continuous fight, no steps. */
+const blendArmy = (initial: ArmyStack[], a: StackFrame[], b: StackFrame[], t: number): ArmyStack[] =>
+    initial.map(s => {
+        const fa = a.find(fr => fr.uid === s.uid);
+        const fb = b.find(fr => fr.uid === s.uid) ?? fa;
+        if (!fa || !fb) return s;
+        return {
+            ...s,
+            count: Math.round(fa.count + (fb.count - fa.count) * t),
+            totalHp: fa.totalHp + (fb.totalHp - fa.totalHp) * t,
+        };
     });
-    return { p: pArmy.filter(s => s.count > 0), e: eArmy.filter(s => s.count > 0) };
-};
 
-// Internal Helper to finalize battle state
-const resolveBattleOutcome = (set: any, get: any, finalPlayerArmy: ArmyStack[], finalEnemyArmy: ArmyStack[]) => {
-    const state = get();
-    const winner = finalPlayerArmy.length > 0 ? 'PLAYER' : 'ENEMY';
+const LOG_CAP = 200;
+
+const finishBattle = (set: SetFn, get: GetFn) => {
+    const s = get();
+    if (!s.timeline) return;
+    if (s.playbackTimer) clearTimeout(s.playbackTimer);
+    const { winner, reason, finalPlayer, finalEnemy, frames } = s.timeline;
     const game = useGameStore.getState();
     const tStore = useTerritoryStore.getState();
-    let lootReport: string[] = [];
+    const loot: string[] = [];
 
-    if (winner === 'PLAYER') {
-        game.army = finalPlayerArmy; 
-        if (state.territoryId) {
-            if (state.battleType === 'CONQUER') {
-                const res = tStore.claimTerritory(state.territoryId, true);
-                lootReport.push(res.message);
-            } else {
-                const res = tStore.performTerritoryAction(state.territoryId, TerritoryAction.RAID, true);
-                lootReport.push(res.message);
-            }
-        }
-        
-        // ITEM DROP LOGIC
-        if (Math.random() < 0.4) {
+    const outcome: BattleState['battleOutcome'] =
+        winner === 'PLAYER' ? 'VICTORY'
+        : winner === 'ENEMY' ? 'DEFEAT'
+        : finalPlayer.length > 0 ? 'RETREAT' : 'DEFEAT';
+
+    // Survivors always come home (SURVIVOR stacks, routed remnants, stalemate withdrawals).
+    useGameStore.setState({ army: finalPlayer });
+
+    if (outcome === 'VICTORY' && s.territoryId) {
+        const res = s.battleType === 'CONQUER'
+            ? tStore.claimTerritory(s.territoryId, true)
+            : tStore.performTerritoryAction(s.territoryId, TerritoryAction.RAID, true);
+        loot.push(res.message);
+
+        const lootRng = createRng(s.battleSeed ^ 0x5bd1e995);
+        if (lootRng() < 0.4) {
             const possibleItems = Object.keys(ITEM_DEFINITIONS);
-            const itemId = possibleItems[Math.floor(Math.random() * possibleItems.length)];
+            const itemId = possibleItems[Math.floor(lootRng() * possibleItems.length)];
             const itemDef = ITEM_DEFINITIONS[itemId];
             if (itemDef) {
-                lootReport.push(`Looted Item: ${itemDef.name}`);
+                loot.push(`Looted Item: ${itemDef.name}`);
                 useGameStore.setState(gs => ({
-                    inventory: [...gs.inventory, {
-                        id: Math.random().toString(36).substr(2, 9),
-                        defId: itemId,
-                        ...itemDef
-                    }]
+                    inventory: [...gs.inventory, { id: Math.random().toString(36).substr(2, 9), ...itemDef }],
                 }));
             }
         }
-        set({ loot: lootReport });
-    } else {
-        game.army = []; 
-        game.addLog({ type: 'Error', action: 'Defeat', data: "Army annihilated." });
     }
-    game.saveState();
+    if (outcome === 'DEFEAT') {
+        game.addLog({ type: 'Error', action: 'Defeat', data: finalPlayer.length > 0 ? 'Army broken. Survivors crawl home.' : 'Army annihilated.' });
+    }
+    useGameStore.getState().saveState();
 
-    set({ 
-        playerArmy: finalPlayerArmy, 
-        enemyArmy: finalEnemyArmy, 
-        battleOutcome: winner === 'PLAYER' ? 'VICTORY' : 'DEFEAT', 
+    const last = frames[frames.length - 1];
+    // FINISH can skip ahead — keep the events the player didn't watch.
+    const unseenLogs = frames.slice(s.frameIndex + 1).flatMap(f => f.log);
+    set({
+        playerArmy: finalPlayer,
+        enemyArmy: finalEnemy,
+        frameIndex: frames.length - 1,
+        elapsedMs: battleDuration(s.timeline),
+        morale: last.morale,
+        engagements: [],
+        logs: [...s.logs, ...unseenLogs].slice(-LOG_CAP),
+        battleOutcome: outcome,
+        endReason: reason,
+        loot,
         battlePhase: 'RESULTS',
         isFighting: false,
-        simulationInterval: null,
-        pendingFinalPlayerArmy: [],
-        pendingFinalEnemyArmy: []
+        isPaused: false,
+        playbackTimer: null,
     });
+};
+
+const scheduleNextStep = (set: SetFn, get: GetFn) => {
+    const s = get();
+    if (!s.timeline || !s.isFighting || s.isPaused) return;
+    const timer = setTimeout(() => {
+        const st = get();
+        if (!st.timeline || !st.isFighting || st.isPaused) return;
+        const { frames } = st.timeline;
+        const elapsedMs = st.elapsedMs + PLAYBACK_STEP_MS * st.playbackSpeed;
+        const position = (elapsedMs / battleDuration(st.timeline)) * (frames.length - 1);
+        if (position >= frames.length - 1) {
+            finishBattle(set, get);
+            return;
+        }
+        const i = Math.floor(position);
+        const t = position - i;
+        const a = frames[i];
+        const b = frames[i + 1];
+        // Events from every tick passed since the last step (several at 4×).
+        const newLogs = frames.slice(st.frameIndex + 1, i + 1).flatMap(f => f.log);
+        set({
+            elapsedMs,
+            frameIndex: i,
+            playerArmy: blendArmy(st.initialPlayerArmy, a.player, b.player, t),
+            enemyArmy: blendArmy(st.initialEnemyArmy, a.enemy, b.enemy, t),
+            engagements: a.engagements,
+            morale: {
+                PLAYER: a.morale.PLAYER + (b.morale.PLAYER - a.morale.PLAYER) * t,
+                ENEMY: a.morale.ENEMY + (b.morale.ENEMY - a.morale.ENEMY) * t,
+            },
+            logs: newLogs.length > 0 ? [...st.logs, ...newLogs].slice(-LOG_CAP) : st.logs,
+            playbackTimer: null,
+        });
+        scheduleNextStep(set, get);
+    }, PLAYBACK_STEP_MS);
+    set({ playbackTimer: timer });
 };
 
 export const useBattleStore = create<BattleState>((set, get) => ({
@@ -218,13 +270,20 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     initialPlayerArmy: [],
     initialEnemyArmy: [],
     deploymentPositions: {},
+    battleSeed: 0,
+    timeline: null,
+    frameIndex: 0,
+    elapsedMs: 0,
+    engagements: [],
+    morale: { PLAYER: 100, ENEMY: 100 },
+    playbackSpeed: 1,
+    isPaused: false,
+    playbackTimer: null,
     battleOutcome: 'NONE',
+    endReason: null,
     loot: null,
     logs: [],
     isFighting: false,
-    simulationInterval: null,
-    pendingFinalPlayerArmy: [],
-    pendingFinalEnemyArmy: [],
 
     initBattle: (territoryId, type) => {
         const game = useGameStore.getState();
@@ -232,134 +291,128 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (!territory) return;
         if (game.army.length === 0) { game.addLog({ type: 'Error', action: 'Battle', data: "No army to command." }); return; }
         const enemies = generateEnemyGarrison(territory.defendingFaction, territory.controlTier, garrisonSeed(territory.id, territory.controlTier));
-        const playerClones = JSON.parse(JSON.stringify(game.army));
-        const enemyClones = JSON.parse(JSON.stringify(enemies));
-        
+        const playerClones: ArmyStack[] = JSON.parse(JSON.stringify(game.army));
         const positions = { ...autoDeploy(playerClones, 'PLAYER'), ...autoDeploy(enemies, 'ENEMY') };
 
-        set({ 
-            isActive: true, 
-            territoryId, 
-            battleType: type, 
-            battlePhase: 'DEPLOYMENT', 
-            playerArmy: playerClones, 
-            enemyArmy: enemies, 
-            initialPlayerArmy: JSON.parse(JSON.stringify(playerClones)), 
-            initialEnemyArmy: enemyClones, 
+        set({
+            isActive: true,
+            territoryId,
+            battleType: type,
+            battlePhase: 'DEPLOYMENT',
+            playerArmy: playerClones,
+            enemyArmy: enemies,
+            initialPlayerArmy: JSON.parse(JSON.stringify(playerClones)),
+            initialEnemyArmy: JSON.parse(JSON.stringify(enemies)),
             deploymentPositions: positions,
-            battleOutcome: 'NONE', 
-            loot: null, 
-            logs: [{ tick: 0, message: `Battle started at ${territory.name}! Deploy your forces.`, type: 'info' }], 
+            battleSeed: hashString(`${territoryId}:${Date.now()}`),
+            timeline: null,
+            frameIndex: 0,
+            elapsedMs: 0,
+            engagements: [],
+            morale: { PLAYER: 100, ENEMY: 100 },
+            isPaused: false,
+            playbackTimer: null,
+            battleOutcome: 'NONE',
+            endReason: null,
+            loot: null,
+            logs: [{ tick: 0, message: `Battle started at ${territory.name}! Deploy your forces.`, type: 'info' }],
             isFighting: false,
-            simulationInterval: null,
-            pendingFinalPlayerArmy: [],
-            pendingFinalEnemyArmy: []
         });
     },
 
     updateDeploymentPosition: (uid, x, y) => {
-        set(state => ({
-            deploymentPositions: {
-                ...state.deploymentPositions,
-                [uid]: { x, y }
-            }
-        }));
+        set({ deploymentPositions: { ...get().deploymentPositions, [uid]: { x, y } } });
+    },
+
+    autoDeployPlayer: () => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        set({ deploymentPositions: { ...s.deploymentPositions, ...autoDeploy(s.playerArmy, 'PLAYER') } });
     },
 
     startBattle: () => {
-        const state = get();
-        if (state.isFighting || state.battleOutcome !== 'NONE') return;
-        
-        set({ isFighting: true, battlePhase: 'COMBAT' });
-        
-        let simP = JSON.parse(JSON.stringify(state.playerArmy));
-        let simE = JSON.parse(JSON.stringify(state.enemyArmy));
-        let rounds = 0;
-        
-        // Pre-calculate full result
-        while (simP.length > 0 && simE.length > 0 && rounds < 300) {
-            const res = simulateRound(simP, simE);
-            simP = res.p; simE = res.e; rounds++;
-        }
-        const finalPlayerArmy = simP;
-        const finalEnemyArmy = simE;
-        
-        // Store final results for Skip functionality
-        set({ pendingFinalPlayerArmy: finalPlayerArmy, pendingFinalEnemyArmy: finalEnemyArmy });
-        
-        const marchDuration = 2000; 
-        const combatDuration = 25000; // RESTORED: Original duration
-        const totalDuration = marchDuration + combatDuration;
-        const fps = 30; 
-        
-        const totalFrames = (totalDuration / 1000) * fps;
-        const marchFrames = (marchDuration / 1000) * fps;
-        let frame = 0;
-        
-        const interval = setInterval(() => {
-            frame++;
-            const s = get();
-            
-            // Check if battle was cancelled/skipped externally
-            if (!s.isFighting) {
-                clearInterval(interval);
-                return;
-            }
-
-            if (frame >= marchFrames) {
-                const combatProgress = (frame - marchFrames) / (totalFrames - marchFrames);
-                const progress = Math.max(0, Math.min(1, combatProgress));
-                
-                // Interpolate counts for animation
-                const currentP = s.initialPlayerArmy.map((init: ArmyStack) => {
-                    const final = finalPlayerArmy.find((f: ArmyStack) => f.uid === init.uid);
-                    const finalCount = final ? final.count : 0;
-                    const diff = init.count - finalCount;
-                    const currCount = Math.floor(init.count - (diff * progress));
-                    const def = UNIT_DEFINITIONS[init.defId];
-                    return { ...init, count: Math.max(0, currCount), totalHp: currCount * (def?.baseStats.hp || 1) };
-                });
-                const currentE = s.initialEnemyArmy.map((init: ArmyStack) => {
-                    const final = finalEnemyArmy.find((f: ArmyStack) => f.uid === init.uid);
-                    const finalCount = final ? final.count : 0;
-                    const diff = init.count - finalCount;
-                    const currCount = Math.floor(init.count - (diff * progress));
-                    const def = UNIT_DEFINITIONS[init.defId];
-                    return { ...init, count: Math.max(0, currCount), totalHp: currCount * (def?.baseStats.hp || 1) };
-                });
-                set({ playerArmy: currentP, enemyArmy: currentE });
-            }
-            if (frame >= totalFrames) {
-                clearInterval(interval);
-                resolveBattleOutcome(set, get, finalPlayerArmy, finalEnemyArmy);
-            }
-        }, 1000 / fps);
-        
-        set({ simulationInterval: interval });
+        const s = get();
+        if (s.isFighting || s.battleOutcome !== 'NONE') return;
+        const timeline = resolveBattle({
+            player: s.playerArmy,
+            enemy: s.enemyArmy,
+            positions: s.deploymentPositions,
+            seed: s.battleSeed,
+        });
+        set({
+            timeline,
+            frameIndex: 0,
+            elapsedMs: 0,
+            isFighting: true,
+            isPaused: false,
+            battlePhase: 'COMBAT',
+            logs: [...s.logs, { tick: 0, message: 'The hosts close…', type: 'info' as const }],
+        });
+        scheduleNextStep(set, get);
     },
 
-    skipBattle: () => {
-        const { simulationInterval, pendingFinalPlayerArmy, pendingFinalEnemyArmy } = get();
-        if (simulationInterval) clearInterval(simulationInterval);
-        resolveBattleOutcome(set, get, pendingFinalPlayerArmy, pendingFinalEnemyArmy);
+    pauseBattle: () => {
+        const s = get();
+        if (!s.isFighting || s.isPaused) return;
+        if (s.playbackTimer) clearTimeout(s.playbackTimer);
+        set({ isPaused: true, playbackTimer: null });
     },
+
+    resumeBattle: () => {
+        if (!get().isPaused) return;
+        set({ isPaused: false });
+        scheduleNextStep(set, get);
+    },
+
+    // The next playback step reads the new speed; no rescheduling needed.
+    setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
+
+    skipBattle: () => finishBattle(set, get),
 
     retreat: () => {
         const s = get();
-        if (s.simulationInterval) clearInterval(s.simulationInterval);
-        useGameStore.setState({ army: s.playerArmy }); 
-        set({ battleOutcome: 'RETREAT', isFighting: false, battlePhase: 'RESULTS', simulationInterval: null });
+        if (s.battleOutcome !== 'NONE') return;
+        if (s.playbackTimer) clearTimeout(s.playbackTimer);
+        // Retreating mid-fight costs a rear guard. Retreating from deployment is free.
+        const survivors = s.isFighting
+            ? s.playerArmy
+                .filter(st => st.count > 0)
+                .map(st => {
+                    const count = st.count - Math.floor(st.count * RULES.retreatRearGuardLoss);
+                    return { ...st, count, totalHp: Math.round(Math.min(st.totalHp, count * unitHp(st))) };
+                })
+                .filter(st => st.count > 0)
+            : s.playerArmy;
+        useGameStore.setState({ army: survivors });
         useGameStore.getState().addLog({ type: 'Response', action: 'Retreat', data: "You fled the battlefield." });
+        useGameStore.getState().saveState();
+        set({
+            playerArmy: survivors,
+            battleOutcome: 'RETREAT',
+            endReason: null,
+            isFighting: false,
+            isPaused: false,
+            battlePhase: 'RESULTS',
+            playbackTimer: null,
+        });
     },
 
-    closeBattle: () => set({ 
-        isActive: false, 
-        isFighting: false, 
-        battleOutcome: 'NONE', 
-        loot: null, 
-        logs: [], 
-        initialPlayerArmy: [], 
-        initialEnemyArmy: [],
-        simulationInterval: null 
-    })
+    closeBattle: () => {
+        const s = get();
+        if (s.playbackTimer) clearTimeout(s.playbackTimer);
+        set({
+            isActive: false,
+            isFighting: false,
+            isPaused: false,
+            battleOutcome: 'NONE',
+            endReason: null,
+            loot: null,
+            logs: [],
+            timeline: null,
+            engagements: [],
+            initialPlayerArmy: [],
+            initialEnemyArmy: [],
+            playbackTimer: null,
+        });
+    },
 }));
