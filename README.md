@@ -157,11 +157,10 @@ nocturnal-dominion/
 
 `store/battleStore.ts` handles battle lifecycle and gameplay results:
 
-- starting battles
-- battle phases
-- round simulation
-- army loss interpolation
-- rewards and final result
+- seeded garrisons (`lib/battle/rng.ts`) — the map preview is the army you fight
+- `lib/battle/resolve.ts` resolves the whole fight up front into a timeline of short internal ticks (ranks, specials, items, morale, rout)
+- the store plays the timeline back as one continuous fight, blending between ticks every 100 ms (pause, 1×/2×/4×/8×, finish, mid-battle retreat)
+- all balance constants live in `lib/battle/rules.ts`; DevTools `__ndBattle.sample(territoryId, n)` reports win/rout rates
 
 Gameplay truth stays in stores: army counts, HP, morale/rewards. Canvas particles are visual representatives only.
 
@@ -170,10 +169,12 @@ Gameplay truth stays in stores: army counts, HP, morale/rewards. Canvas particle
 `components/BattleCanvas.tsx` is the visual battle viewport. It handles:
 
 - deployment drag input
-- particle initialization from army stacks
+- regiment spawning from army stacks
 - frame loop
-- movement, pressure, targeting, effects
-- performance overlay
+- regiment movement, kill sync, effects
+- performance overlay (Benchmark quality only)
+
+Each stack is a regiment block: blocks march on the resolver's engagements, stop face to face, and thin from the front rank as the rear steps up. Dots only hold their slot.
 
 Battle helpers live under `lib/battle/`:
 
@@ -181,8 +182,13 @@ Battle helpers live under `lib/battle/`:
 - `roles.ts` — melee/ranged/magic, flying, formation discipline
 - `dotSprites.ts` — cached tiny canvases instead of `ctx.arc()` per unit
 - `perf.ts` — frame/simulation/render/effects counters
-- `deaths.ts` — stack-indexed visual death sync
-- `effects.ts` — capped effects arrays
+- `formations.ts` — regiment blocks: march, face, stop at contact/range, block, slide, rout
+- `simulation.ts` — dots hold their slot; clash-line churn; volleys
+- `spawn.ts` — block layout (shared with deployment) + spawning
+- `deaths.ts` — kill queue; front rank falls, rear rank steps up
+- `effects.ts` — effects container, attack emitters, in-place compaction
+- `corpseLayer.ts` — offscreen canvas holding every corpse
+- `renderCanvas2d.ts` — deployment view + dot drawing
 
 Battle visual quality comes from `lib/battleQuality.ts`:
 
