@@ -7,12 +7,23 @@ import { BattleCanvas } from '../BattleCanvas';
 import { GiSwordsEmblem, GiSkullCrossedBones, GiRunningNinja, GiPlayButton, GiPauseButton, GiCheckMark, GiBrokenBone, GiCrownedSkull, GiExitDoor } from '../../lib/icons';
 
 export const BattleModal = () => {
-    const { 
-        isActive, playerArmy, enemyArmy, logs, 
+    const {
+        isActive, playerArmy, enemyArmy, logs,
         startBattle, retreat, battleType, skipBattle,
         battleOutcome, loot, closeBattle, initialPlayerArmy, initialEnemyArmy,
-        territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition
+        territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
+        engagements, isPaused, playbackSpeed, endReason,
     } = useBattleStore();
+    const [selectedUid, setSelectedUid] = useState<string | null>(null);
+
+    // A broken army runs off the field before the results card covers it.
+    const routingTeam = endReason === 'ROUTED' ? (battleOutcome === 'VICTORY' ? 'ENEMY' : 'PLAYER') : null;
+    const [resultsVisible, setResultsVisible] = useState(false);
+    useEffect(() => {
+        if (battleOutcome === 'NONE') { setResultsVisible(false); return; }
+        const timer = setTimeout(() => setResultsVisible(true), endReason === 'ROUTED' ? 2500 : 600);
+        return () => clearTimeout(timer);
+    }, [battleOutcome, endReason]);
     
     // Retrieve territory to identify enemy faction color
     const territory = useTerritoryStore(s => s.territories.find(t => t.id === territoryId));
@@ -52,7 +63,7 @@ export const BattleModal = () => {
     if (!isActive) return null;
 
     const renderResultScreen = () => {
-        if (battleOutcome === 'NONE') return null;
+        if (battleOutcome === 'NONE' || !resultsVisible) return null;
 
         // Calculate Losses
         const calcLosses = (initial: any[], current: any[]) => {
@@ -172,18 +183,22 @@ export const BattleModal = () => {
             {/* BATTLE SIMULATION CANVAS */}
             <div ref={containerRef} className="flex-1 w-full h-full bg-[#050505] relative">
                 {containerRef.current && (
-                    <BattleCanvas 
+                    <BattleCanvas
                         playerArmy={playerArmy}
                         enemyArmy={enemyArmy}
                         width={dimensions.width}
                         height={dimensions.height}
-                        isPaused={false}
-                        battleStarted={isFighting} // Only start simulation when fighting
+                        isPaused={isPaused}
                         playerColor={playerColor}
                         enemyColor={enemyColor}
                         phase={battlePhase}
                         deploymentPositions={deploymentPositions}
                         onUpdatePosition={updateDeploymentPosition}
+                        engagements={engagements}
+                        playbackSpeed={playbackSpeed}
+                        routingTeam={routingTeam}
+                        selectedUid={selectedUid}
+                        onSelectStack={setSelectedUid}
                     />
                 )}
                 

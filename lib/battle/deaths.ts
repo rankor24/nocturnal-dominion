@@ -1,25 +1,99 @@
-import { BattleParticle } from './types';
+import type { ArmyStack } from '../../types';
+import type { Formation } from './formations';
+import type { BattleParticle, Team } from './types';
 
-export interface BattleParticleIndex {
-  byStackId: Map<string, number[]>;
+export interface StackVisual {
+  team: Team;
+  stackIndex: number;
+  /** slotOwner[slot] = particle index, or -1 for an empty slot. */
+  slotOwner: Int32Array;
+  alive: number;
+  total: number;
+  initialCount: number;
 }
 
-export const applyStackLoss = (
-  particles: BattleParticle[],
-  particleIndices: number[],
-  lossRatio: number,
-  onDeath: (particle: BattleParticle) => void,
-) => {
-  const killTarget = Math.ceil(particleIndices.length * lossRatio);
-  let killed = 0;
-  const startOffset = particleIndices.length > 0 ? Math.floor(Math.random() * particleIndices.length) : 0;
+export type StackVisualIndex = Map<string, StackVisual>;
 
-  for (let step = 0; step < particleIndices.length && killed < killTarget; step++) {
-    const index = particleIndices[(startOffset + step) % particleIndices.length];
-    const particle = particles[index];
-    if (!particle || particle.dead) continue;
-    particle.dead = true;
-    onDeath(particle);
-    killed++;
+/** Work out how many more dots each stack of `team` must lose to match `army`. */
+export const queueStackLosses = (army: ArmyStack[], team: Team, index: StackVisualIndex, pending: Map<string, number>) => {
+  const counts = new Map(army.map(s => [s.uid, s.count] as const));
+  index.forEach((v, uid) => {
+    if (v.team !== team || v.initialCount <= 0) return;
+    const count = Math.max(0, counts.get(uid) ?? 0);
+    let targetDead = Math.round(v.total * (1 - Math.min(1, count / v.initialCount)));
+    if (count > 0) targetDead = Math.min(targetDead, v.total - 1); // a living stack keeps ≥1 dot
+    pending.set(uid, Math.max(0, targetDead - (v.total - v.alive)));
+  });
+};
+
+/** A random living dot. Holes collect at the back, so the occupied slots sit at the front. */
+export const randomLiveDot = (v: StackVisual, files: number): number => {
+  if (v.alive <= 0) return -1;
+  const span = Math.min(v.slotOwner.length, v.alive + files);
+  for (let t = 0; t < 8; t++) {
+    const owner = v.slotOwner[Math.floor(Math.random() * span)];
+    if (owner >= 0) return owner;
   }
+  for (let s = 0; s < v.slotOwner.length; s++) if (v.slotOwner[s] >= 0) return v.slotOwner[s];
+  return -1;
+};
+
+/** Front-most occupied slot of a random file. */
+const frontSlot = (v: StackVisual, files: number): number => {
+  for (let t = 0; t < 4; t++) {
+    const file = Math.floor(Math.random() * files);
+    for (let s = file; s < v.slotOwner.length; s += files) if (v.slotOwner[s] >= 0) return s;
+  }
+  return -1;
+};
+
+/** The dot behind steps into the gap; the hole walks to the back of the column. */
+const closeRanks = (particles: BattleParticle[], v: StackVisual, files: number, slot: number) => {
+  let s = slot;
+  for (let behind = s + files; behind < v.slotOwner.length; behind += files) {
+    const owner = v.slotOwner[behind];
+    if (owner < 0) break;
+    v.slotOwner[s] = owner;
+    particles[owner].slot = s;
+    v.slotOwner[behind] = -1;
+    s = behind;
+  }
+};
+
+/** Kill `share` of each stack's pending dots this frame (at least one). */
+export const drainKills = (
+  particles: BattleParticle[],
+  index: StackVisualIndex,
+  formations: Formation[],
+  pending: Map<string, number>,
+  meleeHit: Uint8Array,
+  share: number,
+  onDeath: (victim: BattleParticle) => void,
+) => {
+  pending.forEach((count, uid) => {
+    if (count <= 0) return;
+    const v = index.get(uid);
+    if (!v) return;
+    const f = formations[v.stackIndex];
+    const now = Math.min(count, Math.max(1, Math.ceil(count * share)));
+    let done = 0;
+    for (let k = 0; k < now && v.alive > 0; k++) {
+      // Melee eats the front rank; arrows and spells land anywhere in the block.
+      let slot = meleeHit[v.stackIndex] ? frontSlot(v, f.files) : -1;
+      if (slot < 0) {
+        const owner = randomLiveDot(v, f.files);
+        if (owner < 0) break;
+        slot = particles[owner].slot;
+      }
+      const victim = particles[v.slotOwner[slot]];
+      v.slotOwner[slot] = -1;
+      victim.dead = true;
+      v.alive--;
+      done++;
+      onDeath(victim);
+      closeRanks(particles, v, f.files, slot);
+    }
+    f.live = v.alive;
+    pending.set(uid, count - done);
+  });
 };

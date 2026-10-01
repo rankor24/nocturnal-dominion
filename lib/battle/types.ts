@@ -6,35 +6,22 @@ export type Team = 'PLAYER' | 'ENEMY';
 export interface BattleParticle {
   id: number;
   stackId: string;
+  /** Index into formations / per-stack arrays. */
+  stackIndex: number;
+  /** Place in the regiment block: file = slot % files, rank = floor(slot / files). Rank 0 is the front line. */
+  slot: number;
   defId: string;
   x: number;
   y: number;
+  /** Only used while routing, when ranks dissolve. */
   vx: number;
   vy: number;
   team: Team;
   color: string;
   radius: number;
   dead: boolean;
-  maxHp: number;
-  currentHp: number;
   role: CombatRole;
   isFlying: boolean;
-  range: number;
-  cooldown: number;
-  maxCooldown: number;
-  speedFactor: number;
-  discipline: number;
-  slotX: number;
-  slotY: number;
-}
-
-export interface PressureCell {
-  player: number;
-  enemy: number;
-  playerVx: number;
-  playerVy: number;
-  enemyVx: number;
-  enemyVy: number;
 }
 
 export interface GoreParticle {
