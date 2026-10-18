@@ -33,7 +33,7 @@ export interface Formation {
 
 const TURN_RATE = 0.003;   // radians per battle-ms, for a narrow block
 /** A line can swing this far from straight ahead while it fights. Routing blocks turn freely. */
-const MAX_SWING = 0.7;
+const MAX_SWING = 0.35;
 const CONTACT_SLOTS = 1.5; // melee lines stop this many dot-gaps apart
 
 export const widthOf = (f: Formation): number => f.files * f.gap;
