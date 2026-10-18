@@ -1,0 +1,1115 @@
+[
+  {
+    "id": "dark_citadel",
+    "name": "Black Citadel",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-3cef21b7-f502-4ca9-a0bb-90e83f0a98db.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "dark_citadel",
+      "name": "'Black Citadel'",
+      "description": "\"The seat of your power. Expand your borders to claim more territory.\"",
+      "flavor": "\"A monolith of obsidian and bone, casting a long shadow over the map.\"",
+      "chain": "'Citadel'",
+      "inputs": "",
+      "outputs": "[ResourceType.BLOOD]: 20.0, [ResourceType.INFLUENCE]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 5000, [ResourceType.GOLD]: 5000, [ResourceType.INFLUENCE]: 1000"
+    }
+  },
+  {
+    "id": "blood_silo",
+    "name": "Blood Silo",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-33942195-664b-40ff-82c7-be8604c7a1cc.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "blood_silo",
+      "name": "'Blood Silo'",
+      "description": "\"Increases Blood capacity by 5000.\"",
+      "flavor": "\"Iron tanks filled with the lifeblood of the innocent.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 5000"
+    }
+  },
+  {
+    "id": "ossuary",
+    "name": "Ossuary",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-2e497347-26ac-4502-9ab0-224fbfdd03c9.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Ossuary. Low bone-storage vault: open-front obsidian shed with deep shelves and bins full of sorted small ivory ribs, skulls and femurs. Bones are stored contents, not decorative giant architecture. Wide squat storage silhouette.. Color family: BLACK/CHARCOAL and rich crimson RED. No green.",
+    "status": "generated preview",
+    "definition": {
+      "id": "ossuary",
+      "name": "'Ossuary'",
+      "description": "\"Increases Bone capacity by 2000.\"",
+      "flavor": "\"Ideally sorted by rib, skull, and femur.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BONE]: 2000"
+    }
+  },
+  {
+    "id": "soul_cairn",
+    "name": "Soul Cairn",
+    "family": "blue",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d0116813-a0da-40a9-867d-0758b0fc5002.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Soul Cairn. A low mound of piled angular black stones surrounded by five crooked standing stones, icy BLUE translucent whispering ghost faces rising from cracks. A cairn, not a tower or house. Small red votive pools.. Color family: ICY BLUE ghosts and spectral energy; black stone and small crimson accents. Absolutely no green.",
+    "status": "generated preview",
+    "definition": {
+      "id": "soul_cairn",
+      "name": "'Soul Cairn'",
+      "description": "\"Increases Soul capacity by 1000.\"",
+      "flavor": "\"The stones hum with trapped whispers.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 1000"
+    }
+  },
+  {
+    "id": "treasury",
+    "name": "Treasury",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-8e1501a8-722d-4e65-bb8f-5375a68a2704.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Treasury. Squat reinforced obsidian treasury with a huge ROUND iron vault door, open chest of dull gold, stacked coin chests, one small red window. Wealth storage, broad heavy silhouette.. Color family: BLACK/CHARCOAL and rich crimson RED. No green.",
+    "status": "generated preview",
+    "definition": {
+      "id": "treasury",
+      "name": "'Treasury'",
+      "description": "\"Increases Gold capacity by 5000.\"",
+      "flavor": "\"Greed is eternal.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.GOLD]: 5000"
+    }
+  },
+  {
+    "id": "warehouse",
+    "name": "Warehouse",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-7e500b03-c5fe-45b9-9b3e-c572c8531479.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Warehouse. Broad low steep-roofed dark storehouse, large open loading doors, visible iron ingots, obsidian blocks, crates and loading hoist. Rough industrial storage, blood-red loading-yard stains. No towers. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Increases Iron and Obsidian capacity.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.IRON]: 1000, [ResourceType.OBSIDIAN]: 1000. Do not confuse storage with production. Show recognizable equipment/materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "warehouse",
+      "name": "'Warehouse'",
+      "description": "\"Increases Iron and Obsidian capacity.\"",
+      "flavor": "\"Stockpiles for the war machine.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 1000, [ResourceType.OBSIDIAN]: 1000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "warehouse",
+      "name": "'Warehouse'",
+      "description": "\"Increases Iron and Obsidian capacity.\"",
+      "flavor": "\"Stockpiles for the war machine.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 1000, [ResourceType.OBSIDIAN]: 1000"
+    }
+  },
+  {
+    "id": "armory_storage",
+    "name": "Armory Vault",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-2de508dd-d605-4ee2-bd65-04092ac1e50c.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Armory Vault. Long narrow reinforced weapons store, open barred arch showing racks of jagged dark steel blades and breastplates, locked iron front gate, red lights. Storage racks dominate, no forge fire. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Stores equipment.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.DARK_WEAPONS]: 100, [ResourceType.DARK_ARMOR]: 100. Do not confuse storage with production. Show recognizable equipment/materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "armory_storage",
+      "name": "'Armory Vault'",
+      "description": "\"Stores equipment.\"",
+      "flavor": "\"Racks of jagged steel.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.DARK_WEAPONS]: 100, [ResourceType.DARK_ARMOR]: 100"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "armory_storage",
+      "name": "'Armory Vault'",
+      "description": "\"Stores equipment.\"",
+      "flavor": "\"Racks of jagged steel.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.DARK_WEAPONS]: 100, [ResourceType.DARK_ARMOR]: 100"
+    }
+  },
+  {
+    "id": "crimson_vault",
+    "name": "Crimson Vault",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-179bf3ca-ec32-487e-b973-0cdcd6f08e27.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Crimson Vault. Huge low enclosed blood storage bunker: broad circular reservoir under heavy iron cover, massive blast doors, crimson gauge windows, thick red pipes, blood seepage at joints. Not another tall silo. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Massive Blood storage.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.BLOOD]: 50000. Do not confuse storage with production. Show recognizable equipment/materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "crimson_vault",
+      "name": "'Crimson Vault'",
+      "description": "\"Massive Blood storage.\"",
+      "flavor": "\"An ocean of red behind blast doors.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 50000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "crimson_vault",
+      "name": "'Crimson Vault'",
+      "description": "\"Massive Blood storage.\"",
+      "flavor": "\"An ocean of red behind blast doors.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 50000"
+    }
+  },
+  {
+    "id": "spirit_tower",
+    "name": "Spirit Tower",
+    "family": "blue",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-dd295b1d-d626-4935-8b24-cb6a16b3f22b.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Spirit Tower. One tall slender angular black Gothic beacon tower, open upper lantern chamber packed with recognizable icy BLUE translucent ghosts and spectral ribbons, sharp narrow roof and small crimson footings. Clearly single ghost beacon, no palace. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Stores Souls and Essence.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.SOULS]: 10000, [ResourceType.ESSENCE]: 1000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: icy BLUE ghosts, black stone and crimson. No green.",
+    "facts": {
+      "id": "spirit_tower",
+      "name": "'Spirit Tower'",
+      "description": "\"Stores Souls and Essence.\"",
+      "flavor": "\"A beacon of spectral light.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 10000, [ResourceType.ESSENCE]: 1000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "spirit_tower",
+      "name": "'Spirit Tower'",
+      "description": "\"Stores Souls and Essence.\"",
+      "flavor": "\"A beacon of spectral light.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 10000, [ResourceType.ESSENCE]: 1000"
+    }
+  },
+  {
+    "id": "fortified_depot",
+    "name": "Fortified Depot",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-4b698319-c3a9-4994-bd86-332f087de20b.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Fortified Depot. Broad angular military storage courtyard behind thick low obsidian bastions, loading ramp, visible heaps of iron and black stone, reinforced gate and small red lamps. Massive squat depot, no needle-spire castle. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Massive material storage.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.IRON]: 10000, [ResourceType.OBSIDIAN]: 10000, [ResourceType.BONE]: 20000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "fortified_depot",
+      "name": "'Fortified Depot'",
+      "description": "\"Massive material storage.\"",
+      "flavor": "\"Indestructible walls guard the resources.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 10000, [ResourceType.OBSIDIAN]: 10000, [ResourceType.BONE]: 20000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "fortified_depot",
+      "name": "'Fortified Depot'",
+      "description": "\"Massive material storage.\"",
+      "flavor": "\"Indestructible walls guard the resources.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 10000, [ResourceType.OBSIDIAN]: 10000, [ResourceType.BONE]: 20000"
+    }
+  },
+  {
+    "id": "dimensional_pocket",
+    "name": "Dimensional Pocket",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-9312a746-2f65-4c0e-92fd-d2a35f4e10f4.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Dimensional Pocket. Impossible folded spatial storage chamber inside a tilted black geometric frame, small floating storage cubes and violet crystals, purple alchemical containment rings and deep crimson supply lines. Distinct magical device, no house. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Stores rare and volatile materials.\"; consumes nothing; produces resources none; produces units none; stores [ResourceType.VOID_CRYSTALS]: 500, [ResourceType.REFINED_OBSIDIAN]: 2000, [ResourceType.CONCENTRATED_ESSENCE]: 2000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "dimensional_pocket",
+      "name": "'Dimensional Pocket'",
+      "description": "\"Stores rare and volatile materials.\"",
+      "flavor": "\"A fold in space where things act... differently.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.VOID_CRYSTALS]: 500, [ResourceType.REFINED_OBSIDIAN]: 2000, [ResourceType.CONCENTRATED_ESSENCE]: 2000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "dimensional_pocket",
+      "name": "'Dimensional Pocket'",
+      "description": "\"Stores rare and volatile materials.\"",
+      "flavor": "\"A fold in space where things act... differently.\"",
+      "chain": "'Storage'",
+      "inputs": "",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": "[ResourceType.VOID_CRYSTALS]: 500, [ResourceType.REFINED_OBSIDIAN]: 2000, [ResourceType.CONCENTRATED_ESSENCE]: 2000"
+    }
+  },
+  {
+    "id": "blood_font",
+    "name": "Blood Font",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-3a4eca25-f7dd-47f4-b77f-85188524c666.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "blood_font",
+      "name": "'Blood Font'",
+      "description": "\"Generates passive Blood. Staff with Slaves for +1% efficiency each.\"",
+      "flavor": "\"The earth bleeds for those who know where to cut.\"",
+      "chain": "'Survival'",
+      "inputs": "",
+      "outputs": "[ResourceType.BLOOD]: 20.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 500"
+    }
+  },
+  {
+    "id": "human_pen",
+    "name": "Human Pen",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-50d0d450-826b-4527-9422-995c9fea612a.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "human_pen",
+      "name": "'Human Pen'",
+      "description": "\"Captives are broken into obedient Slaves. Provides population cap.\"",
+      "flavor": "\"Break their will, bind their bodies.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.BLOOD]: 10.0",
+      "outputs": "[ResourceType.SLAVES]: 1.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SLAVES]: 500"
+    }
+  },
+  {
+    "id": "feeding_pit",
+    "name": "Feeding Pit",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e78ebe23-83e3-4e19-88d0-4c6c7c7f9ad2.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "feeding_pit",
+      "name": "'Feeding Pit'",
+      "description": "\"Extract souls from the living.\"",
+      "flavor": "\"A gentle drain or a violent tear. The soul flows either way.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.BLOOD]: 20.0",
+      "outputs": "[ResourceType.SOULS]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 200"
+    }
+  },
+  {
+    "id": "slave_quarters",
+    "name": "Slave Quarters",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-435d6b87-5c1b-49b8-901d-f552f6a8f0fc.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Slave Quarters. Advanced high-capacity prison: two large broad rectangular blocks of six stacked cage tiers joined by an enclosed iron passage, full-height CLOSED steel lattice fronts with X braces and padlocks visibly overlapping tiny fully clothed adult women inside. Crowded shadowy interiors; figures far behind mesh, nobody on exterior walkways. Red blood-stained catch trays, external blood pipes and sealed tanks; no fabric awnings, no balconies, no cathedral towers. Tiny people show huge scale. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Advanced containment. High population cap.\"; consumes [ResourceType.BLOOD]: 50.0; produces resources [ResourceType.SLAVES]: 5.0; produces units none; stores [ResourceType.SLAVES]: 2000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "slave_quarters",
+      "name": "'Slave Quarters'",
+      "description": "\"Advanced containment. High population cap.\"",
+      "flavor": "\"Straw mats and iron bars. Keep the livestock fresh.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.BLOOD]: 50.0",
+      "outputs": "[ResourceType.SLAVES]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SLAVES]: 2000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "slave_quarters",
+      "name": "'Slave Quarters'",
+      "description": "\"Advanced containment. High population cap.\"",
+      "flavor": "\"Straw mats and iron bars. Keep the livestock fresh.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.BLOOD]: 50.0",
+      "outputs": "[ResourceType.SLAVES]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SLAVES]: 2000"
+    }
+  },
+  {
+    "id": "crimson_reservoir",
+    "name": "Crimson Reservoir",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-9481f4f5-3651-45d0-af10-c4dac47868df.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Crimson Reservoir. Broad deep open blood processing reservoir, terraced obsidian retaining basin filled with dark crimson liquid, pumping gantry, side filter tanks, thick blood pipes and spillways. A BLOOD LAKE, not a heart fountain or castle. No people. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Massive blood processing. Drains slaves dry.\"; consumes [ResourceType.SLAVES]: 5.0; produces resources [ResourceType.BLOOD]: 200.0; produces units none; stores [ResourceType.BLOOD]: 10000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "crimson_reservoir",
+      "name": "'Crimson Reservoir'",
+      "description": "\"Massive blood processing. Drains slaves dry.\"",
+      "flavor": "\"A lake of vitality, rippling with dark promise.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.SLAVES]: 5.0",
+      "outputs": "[ResourceType.BLOOD]: 200.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 10000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "crimson_reservoir",
+      "name": "'Crimson Reservoir'",
+      "description": "\"Massive blood processing. Drains slaves dry.\"",
+      "flavor": "\"A lake of vitality, rippling with dark promise.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.SLAVES]: 5.0",
+      "outputs": "[ResourceType.BLOOD]: 200.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BLOOD]: 10000"
+    }
+  },
+  {
+    "id": "soul_conduit",
+    "name": "Soul Conduit",
+    "family": "blue",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-fa68b1d6-096f-44f2-9cec-0bc48e96a1b8.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Soul Conduit. Tall bent glass-and-black-iron soul extraction apparatus, three linked vertical collectors carrying recognizable icy BLUE ghost faces upward toward a bulbous condenser. Small closed barred input chambers beneath, crimson blood drains below. Distinct soul machine, no cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"High-volume soul extraction from slave stock.\"; consumes [ResourceType.SLAVES]: 5.0; produces resources [ResourceType.SOULS]: 100.0; produces units none; stores [ResourceType.SOULS]: 5000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: icy BLUE ghosts, black stone and crimson. No green.",
+    "facts": {
+      "id": "soul_conduit",
+      "name": "'Soul Conduit'",
+      "description": "\"High-volume soul extraction from slave stock.\"",
+      "flavor": "\"The screams are filtered out. Only the energy remains.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.SLAVES]: 5.0",
+      "outputs": "[ResourceType.SOULS]: 100.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 5000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "soul_conduit",
+      "name": "'Soul Conduit'",
+      "description": "\"High-volume soul extraction from slave stock.\"",
+      "flavor": "\"The screams are filtered out. Only the energy remains.\"",
+      "chain": "'Survival'",
+      "inputs": "[ResourceType.SLAVES]: 5.0",
+      "outputs": "[ResourceType.SOULS]: 100.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 5000"
+    }
+  },
+  {
+    "id": "graveyard",
+    "name": "Graveyard",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-8a5fe3e5-ccf8-453c-bbde-63d59900aa3b.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "graveyard",
+      "name": "'Graveyard'",
+      "description": "\"Dig for raw materials.\"",
+      "flavor": "\"Ancestors provide the mortar for our future.\"",
+      "chain": "'Construction'",
+      "inputs": "",
+      "outputs": "[ResourceType.BONE]: 15.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BONE]: 500"
+    }
+  },
+  {
+    "id": "quarry",
+    "name": "Obsidian Quarry",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e51de1a3-d1a8-4ea1-90f0-896c2ff8e3e3.png",
+    "status": "retained previous preview",
+    "definition": {
+      "id": "quarry",
+      "name": "'Obsidian Quarry'",
+      "description": "\"Mining volcanic glass.\"",
+      "flavor": "\"Sharp as a razor, black as the night.\"",
+      "chain": "'Construction'",
+      "inputs": "",
+      "outputs": "[ResourceType.OBSIDIAN]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.OBSIDIAN]: 500"
+    }
+  },
+  {
+    "id": "bone_carver",
+    "name": "Bone Carver",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-9a5c120f-f129-44b9-bd9f-b8387a65a653.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Bone Carver. Open-front low workshop with large bone cutting wheel, carving bench, chisels and racks of small shaped ivory components, dark obsidian work shelter, blood-stained stone apron. Bone as worked material, no giant ribs or skull facade. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Artisanal bone shaping for advanced construction.\"; consumes [ResourceType.BLOOD]: 10.0; produces resources [ResourceType.BONE]: 40.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "bone_carver",
+      "name": "'Bone Carver'",
+      "description": "\"Artisanal bone shaping for advanced construction.\"",
+      "flavor": "\"Scrimshaw written in forbidden tongues.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.BLOOD]: 10.0",
+      "outputs": "[ResourceType.BONE]: 40.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "bone_carver",
+      "name": "'Bone Carver'",
+      "description": "\"Artisanal bone shaping for advanced construction.\"",
+      "flavor": "\"Scrimshaw written in forbidden tongues.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.BLOOD]: 10.0",
+      "outputs": "[ResourceType.BONE]: 40.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "catacomb_complex",
+    "name": "Catacomb Complex",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-45b07d6b-255b-4f3a-98aa-18c027f0b0ec.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Catacomb Complex. Low sprawling cutaway excavation: multiple descending stairs and pointed dark tunnel mouths in stepped black terrain, small burial shelves visible in cross-section, ore hoist and crimson drains. Subterranean complex silhouette, not above-ground castle. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Deep earth excavation network.\"; consumes [ResourceType.SLAVES]: 1.0; produces resources [ResourceType.BONE]: 100.0, [ResourceType.OBSIDIAN]: 40.0; produces units none; stores [ResourceType.BONE]: 5000, [ResourceType.OBSIDIAN]: 2000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "catacomb_complex",
+      "name": "'Catacomb Complex'",
+      "description": "\"Deep earth excavation network.\"",
+      "flavor": "\"Miles of tunnels, paved with the dead.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.SLAVES]: 1.0",
+      "outputs": "[ResourceType.BONE]: 100.0, [ResourceType.OBSIDIAN]: 40.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BONE]: 5000, [ResourceType.OBSIDIAN]: 2000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "catacomb_complex",
+      "name": "'Catacomb Complex'",
+      "description": "\"Deep earth excavation network.\"",
+      "flavor": "\"Miles of tunnels, paved with the dead.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.SLAVES]: 1.0",
+      "outputs": "[ResourceType.BONE]: 100.0, [ResourceType.OBSIDIAN]: 40.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.BONE]: 5000, [ResourceType.OBSIDIAN]: 2000"
+    }
+  },
+  {
+    "id": "blood_forge",
+    "name": "Blood Forge",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d95a7700-6336-4d2a-9597-b56085fbb861.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Blood Forge. Heavy open industrial forge, one very tall narrow smokestack, exposed crimson furnace, giant iron hammer and anvil, blood quenching trough and flowing red channels. Black iron and obsidian, red heat. Not a cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Smelts iron using blood.\"; consumes [ResourceType.BLOOD]: 20.0; produces resources [ResourceType.IRON]: 5.0; produces units none; stores [ResourceType.IRON]: 200. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "blood_forge",
+      "name": "'Blood Forge'",
+      "description": "\"Smelts iron using blood.\"",
+      "flavor": "\"Quenched in gore, the steel never rusts.\"",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.BLOOD]: 20.0",
+      "outputs": "[ResourceType.IRON]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 200"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "blood_forge",
+      "name": "'Blood Forge'",
+      "description": "\"Smelts iron using blood.\"",
+      "flavor": "\"Quenched in gore, the steel never rusts.\"",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.BLOOD]: 20.0",
+      "outputs": "[ResourceType.IRON]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.IRON]: 200"
+    }
+  },
+  {
+    "id": "obsidian_smelter",
+    "name": "Obsidian Smelter",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-3a139a83-47db-44a8-8a0d-9d3d880d3bd2.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Obsidian Smelter. Distinct black volcanic-glass refinery, two tapering chimney stacks, large raw obsidian hopper, tilting crucible, deep red-hot vents and rows of cooled glossy black ingots. Asymmetric industrial silhouette. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Refines raw obsidian. Vital for elite equipment.\"; consumes [ResourceType.OBSIDIAN]: 40.0; produces resources [ResourceType.REFINED_OBSIDIAN]: 10.0; produces units none; stores [ResourceType.REFINED_OBSIDIAN]: 100. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "obsidian_smelter",
+      "name": "'Obsidian Smelter'",
+      "description": "\"Refines raw obsidian. Vital for elite equipment.\"",
+      "flavor": "",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.OBSIDIAN]: 40.0",
+      "outputs": "[ResourceType.REFINED_OBSIDIAN]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.REFINED_OBSIDIAN]: 100"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "obsidian_smelter",
+      "name": "'Obsidian Smelter'",
+      "description": "\"Refines raw obsidian. Vital for elite equipment.\"",
+      "flavor": "",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.OBSIDIAN]: 40.0",
+      "outputs": "[ResourceType.REFINED_OBSIDIAN]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.REFINED_OBSIDIAN]: 100"
+    }
+  },
+  {
+    "id": "necrotic_armory",
+    "name": "Necrotic Armory",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-70408517-c19b-49b6-b7d6-42dabc32bf9c.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Necrotic Armory. Advanced weapons-manufacturing factory, open hammer press and racks of black armor, PURPLE alchemical tempering bath and violet runic vessels, substantial RED blood quenching channels, angular obsidian furnace shed. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Forges dark weapons and armor.\"; consumes [ResourceType.IRON]: 10.0, [ResourceType.REFINED_OBSIDIAN]: 10.0, [ResourceType.BLOOD]: 50.0; produces resources [ResourceType.DARK_WEAPONS]: 1.0, [ResourceType.DARK_ARMOR]: 1.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "necrotic_armory",
+      "name": "'Necrotic Armory'",
+      "description": "\"Forges dark weapons and armor.\"",
+      "flavor": "\"Blades that hunger and plates that bleed.\"",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.IRON]: 10.0, [ResourceType.REFINED_OBSIDIAN]: 10.0, [ResourceType.BLOOD]: 50.0",
+      "outputs": "[ResourceType.DARK_WEAPONS]: 1.0, [ResourceType.DARK_ARMOR]: 1.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "necrotic_armory",
+      "name": "'Necrotic Armory'",
+      "description": "\"Forges dark weapons and armor.\"",
+      "flavor": "\"Blades that hunger and plates that bleed.\"",
+      "chain": "'Metal'",
+      "inputs": "[ResourceType.IRON]: 10.0, [ResourceType.REFINED_OBSIDIAN]: 10.0, [ResourceType.BLOOD]: 50.0",
+      "outputs": "[ResourceType.DARK_WEAPONS]: 1.0, [ResourceType.DARK_ARMOR]: 1.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "vampire_manor",
+    "name": "Vampire Manor",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e5bd1d9d-45a8-4d93-ac70-25077b68ca4e.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Vampire Manor. Elegant aristocratic obsidian Gothic manor, steep elongated roof, two tall slender needle spires, crimson stained glass, pointed balconies, grand entrance, small red reflecting pool. Decadent residence, smaller and more elegant than citadel. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Grants +1 Hero Slot. Maintains minor lords.\"; consumes [ResourceType.BLOOD]: 50.0, [ResourceType.SLAVES]: 2.0; produces resources [ResourceType.INFLUENCE]: 5.0; produces units none; stores [ResourceType.INFLUENCE]: 5000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "vampire_manor",
+      "name": "'Vampire Manor'",
+      "description": "\"Grants +1 Hero Slot. Maintains minor lords.\"",
+      "flavor": "\"Decadence and decay in equal measure.\"",
+      "chain": "'Citadel'",
+      "inputs": "[ResourceType.BLOOD]: 50.0, [ResourceType.SLAVES]: 2.0",
+      "outputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.INFLUENCE]: 5000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "vampire_manor",
+      "name": "'Vampire Manor'",
+      "description": "\"Grants +1 Hero Slot. Maintains minor lords.\"",
+      "flavor": "\"Decadence and decay in equal measure.\"",
+      "chain": "'Citadel'",
+      "inputs": "[ResourceType.BLOOD]: 50.0, [ResourceType.SLAVES]: 2.0",
+      "outputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.INFLUENCE]: 5000"
+    }
+  },
+  {
+    "id": "throne_of_night",
+    "name": "Throne of Night",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-83039d2c-a722-4ba4-bbf2-e6f41f7bb066.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Throne of Night. Monumental OPEN THRONE DAIS under a very tall obsidian Gothic baldachin, a large black sovereign throne visibly centered, soaring needle pinnacles, broad crimson blood staircase, open sides. Recognizable throne, not enclosed cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Grants +2 Hero Slots. The seat of supreme power. Unique.\"; consumes [ResourceType.BLOOD]: 500.0, [ResourceType.SOULS]: 100.0; produces resources [ResourceType.INFLUENCE]: 50.0; produces units none; stores [ResourceType.INFLUENCE]: 50000, [ResourceType.BLOOD]: 50000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "throne_of_night",
+      "name": "'Throne of Night'",
+      "description": "\"Grants +2 Hero Slots. The seat of supreme power. Unique.\"",
+      "flavor": "\"A chair of bone, from which the world looks small.\"",
+      "chain": "'Citadel'",
+      "inputs": "[ResourceType.BLOOD]: 500.0, [ResourceType.SOULS]: 100.0",
+      "outputs": "[ResourceType.INFLUENCE]: 50.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.INFLUENCE]: 50000, [ResourceType.BLOOD]: 50000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "throne_of_night",
+      "name": "'Throne of Night'",
+      "description": "\"Grants +2 Hero Slots. The seat of supreme power. Unique.\"",
+      "flavor": "\"A chair of bone, from which the world looks small.\"",
+      "chain": "'Citadel'",
+      "inputs": "[ResourceType.BLOOD]: 500.0, [ResourceType.SOULS]: 100.0",
+      "outputs": "[ResourceType.INFLUENCE]: 50.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.INFLUENCE]: 50000, [ResourceType.BLOOD]: 50000"
+    }
+  },
+  {
+    "id": "spire_of_wailing",
+    "name": "Spire of Wailing",
+    "family": "blue",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-4e1d5d15-84c6-4b38-97ed-d648776b6b80.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Spire of Wailing. Extremely thin cracked black stone spire with jagged open slit arches, icy BLUE wailing spectral faces streaming through windows and swirling around pointed summit. Narrow haunted obelisk silhouette, blue ghosts, small dark-red base pools. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Attracts spirits. Required for Spectres.\"; consumes [ResourceType.ESSENCE]: 0.5; produces resources [ResourceType.SOULS]: 10.0; produces units none; stores [ResourceType.SOULS]: 1000. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: icy BLUE ghosts, black stone and crimson. No green.",
+    "facts": {
+      "id": "spire_of_wailing",
+      "name": "'Spire of Wailing'",
+      "description": "\"Attracts spirits. Required for Spectres.\"",
+      "flavor": "\"The wind through the spires sounds like the damned.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.ESSENCE]: 0.5",
+      "outputs": "[ResourceType.SOULS]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 1000"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "spire_of_wailing",
+      "name": "'Spire of Wailing'",
+      "description": "\"Attracts spirits. Required for Spectres.\"",
+      "flavor": "\"The wind through the spires sounds like the damned.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.ESSENCE]: 0.5",
+      "outputs": "[ResourceType.SOULS]: 10.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.SOULS]: 1000"
+    }
+  },
+  {
+    "id": "dueling_grounds",
+    "name": "Dueling Grounds",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-9bb95cad-b839-4be7-8f4e-7e62a55d9df9.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Dueling Grounds. LOW OPEN OCTAGONAL ARENA with blood-stained sand, paired weapon racks and practice posts, short black iron walls and pointed obsidian entrance gate. Arena floor dominates; no towers or cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Arena for Vampire training. Required for Blood Knights.\"; consumes [ResourceType.BLOOD]: 50.0; produces resources none; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "dueling_grounds",
+      "name": "'Dueling Grounds'",
+      "description": "\"Arena for Vampire training. Required for Blood Knights.\"",
+      "flavor": "\"Only the strongest survive the training. The rest are dinner.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BLOOD]: 50.0",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "dueling_grounds",
+      "name": "'Dueling Grounds'",
+      "description": "\"Arena for Vampire training. Required for Blood Knights.\"",
+      "flavor": "\"Only the strongest survive the training. The rest are dinner.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BLOOD]: 50.0",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "bone_bowyer",
+    "name": "Bone Bowyer",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-8050ac98-06ae-459c-a6ce-35e3bd1896c4.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Bone Bowyer. Small open timber-and-obsidian bowmaking workshop, pale bone bows on racks, sinew spools, workbench and bow-shaping jig, dark steep roof, restrained blood-red drains. Bone used functionally in bows, no skeletal architecture. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Crafts bows from bone and sinew. Raises Skeleton Archers.\"; consumes [ResourceType.BONE]: 80.0; produces resources none; produces units 'skeleton_archer': 1.0; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "bone_bowyer",
+      "name": "'Bone Bowyer'",
+      "description": "\"Crafts bows from bone and sinew. Raises Skeleton Archers.\"",
+      "flavor": "\"The snap of bone, the whistle of death.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BONE]: 80.0",
+      "outputs": "",
+      "outputsUnits": "'skeleton_archer': 1.0",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "bone_bowyer",
+      "name": "'Bone Bowyer'",
+      "description": "\"Crafts bows from bone and sinew. Raises Skeleton Archers.\"",
+      "flavor": "\"The snap of bone, the whistle of death.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BONE]: 80.0",
+      "outputs": "",
+      "outputsUnits": "'skeleton_archer': 1.0",
+      "storage": ""
+    }
+  },
+  {
+    "id": "sanguine_fletcher",
+    "name": "Sanguine Fletcher",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-2d6d7eeb-ee86-4113-aab2-33ac32d96987.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Sanguine Fletcher. Vampire ranged training court with long narrow firing lane, heart-shaped red targets, black bows and crimson arrow racks, small obsidian covered fletching bench, red cloth banners. Functional archery yard, not castle. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Trains Vampire Marksmen.\"; consumes [ResourceType.BLOOD]: 100.0, [ResourceType.DARK_WEAPONS]: 2.0; produces resources none; produces units 'vampire_marksman': 0.5; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "sanguine_fletcher",
+      "name": "'Sanguine Fletcher'",
+      "description": "\"Trains Vampire Marksmen.\"",
+      "flavor": "\"Every arrow seeks the heart.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BLOOD]: 100.0, [ResourceType.DARK_WEAPONS]: 2.0",
+      "outputs": "",
+      "outputsUnits": "'vampire_marksman': 0.5",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "sanguine_fletcher",
+      "name": "'Sanguine Fletcher'",
+      "description": "\"Trains Vampire Marksmen.\"",
+      "flavor": "\"Every arrow seeks the heart.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.BLOOD]: 100.0, [ResourceType.DARK_WEAPONS]: 2.0",
+      "outputs": "",
+      "outputsUnits": "'vampire_marksman': 0.5",
+      "storage": ""
+    }
+  },
+  {
+    "id": "cursed_library",
+    "name": "Cursed Library",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-68b3fda2-af82-47d3-9eb1-99922af0dde4.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Cursed Library. Tall narrow Gothic forbidden library with steep black roof, cutaway front exposing book shelves, floating blood-red grimoire and PURPLE phylactery jars, violet-lit windows and crimson ink channels. Book forms readable, thin roof pinnacles. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Forbidden knowledge storage. Required for Liches.\"; consumes [ResourceType.SOULS]: 20.0; produces resources [ResourceType.CONCENTRATED_ESSENCE]: 1.0; produces units none; stores [ResourceType.CONCENTRATED_ESSENCE]: 500. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "cursed_library",
+      "name": "'Cursed Library'",
+      "description": "\"Forbidden knowledge storage. Required for Liches.\"",
+      "flavor": "\"Books bound in skin, inked in blood.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.SOULS]: 20.0",
+      "outputs": "[ResourceType.CONCENTRATED_ESSENCE]: 1.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.CONCENTRATED_ESSENCE]: 500"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "cursed_library",
+      "name": "'Cursed Library'",
+      "description": "\"Forbidden knowledge storage. Required for Liches.\"",
+      "flavor": "\"Books bound in skin, inked in blood.\"",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.SOULS]: 20.0",
+      "outputs": "[ResourceType.CONCENTRATED_ESSENCE]: 1.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.CONCENTRATED_ESSENCE]: 500"
+    }
+  },
+  {
+    "id": "hall_of_lords",
+    "name": "Hall of Lords",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-b80be6dc-ca9a-4f43-8d84-e6ad548e71c0.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Hall of Lords. Wide grand council hall of black Gothic stone, steep roof with clustered thin pinnacles, huge red rose window, open pointed entrance revealing small council seats, crimson banners and blood channel. Wide ceremonial hall silhouette. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Seat of power for Minor Lords. (+1 Hero Slot)\"; consumes [ResourceType.INFLUENCE]: 50.0; produces resources none; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "hall_of_lords",
+      "name": "'Hall of Lords'",
+      "description": "\"Seat of power for Minor Lords. (+1 Hero Slot)\"",
+      "flavor": "",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.INFLUENCE]: 50.0",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "hall_of_lords",
+      "name": "'Hall of Lords'",
+      "description": "\"Seat of power for Minor Lords. (+1 Hero Slot)\"",
+      "flavor": "",
+      "chain": "'Military'",
+      "inputs": "[ResourceType.INFLUENCE]: 50.0",
+      "outputs": "",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "blood_altar",
+    "name": "Blood Altar",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e14bacc9-f2a7-4299-81a0-15f0eef55ed2.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Blood Altar. LOW OPEN sacrificial obsidian altar slab on stepped platform, ritual grooves full of crimson blood, red basin, four short angular pillars, dark iron vessels. Altar itself dominates, no temple wrapped around it. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Sacrifice blood and souls for Essence.\"; consumes [ResourceType.BLOOD]: 50.0, [ResourceType.SOULS]: 10.0; produces resources [ResourceType.ESSENCE]: 2.0; produces units none; stores [ResourceType.ESSENCE]: 100. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "blood_altar",
+      "name": "'Blood Altar'",
+      "description": "\"Sacrifice blood and souls for Essence.\"",
+      "flavor": "\"The gods are dead. We take their power.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.BLOOD]: 50.0, [ResourceType.SOULS]: 10.0",
+      "outputs": "[ResourceType.ESSENCE]: 2.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.ESSENCE]: 100"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "blood_altar",
+      "name": "'Blood Altar'",
+      "description": "\"Sacrifice blood and souls for Essence.\"",
+      "flavor": "\"The gods are dead. We take their power.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.BLOOD]: 50.0, [ResourceType.SOULS]: 10.0",
+      "outputs": "[ResourceType.ESSENCE]: 2.0",
+      "outputsUnits": "",
+      "storage": "[ResourceType.ESSENCE]: 100"
+    }
+  },
+  {
+    "id": "alchemy_wing",
+    "name": "Alchemy Wing",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-1009f64d-7d87-474f-a6e5-d4a22cfcfca2.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Alchemy Wing. Distinct ALchemical distillery laboratory: giant bulbous glass retorts and round flasks containing PURPLE liquid, copper-dark iron condensing coils, violet vapor, small steep-roof obsidian work shelter, crimson supply tank. Glass vessels define silhouette, not cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Distills essence.\"; consumes [ResourceType.ESSENCE]: 5.0, [ResourceType.BONE]: 50.0; produces resources [ResourceType.CONCENTRATED_ESSENCE]: 1.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "alchemy_wing",
+      "name": "'Alchemy Wing'",
+      "description": "\"Distills essence.\"",
+      "flavor": "\"Bubbling vials of liquid nightmare.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.ESSENCE]: 5.0, [ResourceType.BONE]: 50.0",
+      "outputs": "[ResourceType.CONCENTRATED_ESSENCE]: 1.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "alchemy_wing",
+      "name": "'Alchemy Wing'",
+      "description": "\"Distills essence.\"",
+      "flavor": "\"Bubbling vials of liquid nightmare.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.ESSENCE]: 5.0, [ResourceType.BONE]: 50.0",
+      "outputs": "[ResourceType.CONCENTRATED_ESSENCE]: 1.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "void_rift",
+    "name": "Void Rift",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-966774a3-872a-46b3-b3b6-7d82fcfc2451.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Void Rift. Jagged tilted obsidian arch containing a deep PURPLE swirling void tear, violet crystals and alchemical stabilizer pylons, red conduits on compact base. Large asymmetrical portal silhouette, no ghosts or house. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Yields Void Crystals.\"; consumes [ResourceType.CONCENTRATED_ESSENCE]: 2.0, [ResourceType.SOULS]: 40.0; produces resources [ResourceType.VOID_CRYSTALS]: 0.25; produces units none; stores [ResourceType.VOID_CRYSTALS]: 50. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "void_rift",
+      "name": "'Void Rift'",
+      "description": "\"Yields Void Crystals.\"",
+      "flavor": "\"Stare not too long, lest it stares back.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.CONCENTRATED_ESSENCE]: 2.0, [ResourceType.SOULS]: 40.0",
+      "outputs": "[ResourceType.VOID_CRYSTALS]: 0.25",
+      "outputsUnits": "",
+      "storage": "[ResourceType.VOID_CRYSTALS]: 50"
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "void_rift",
+      "name": "'Void Rift'",
+      "description": "\"Yields Void Crystals.\"",
+      "flavor": "\"Stare not too long, lest it stares back.\"",
+      "chain": "'Magic'",
+      "inputs": "[ResourceType.CONCENTRATED_ESSENCE]: 2.0, [ResourceType.SOULS]: 40.0",
+      "outputs": "[ResourceType.VOID_CRYSTALS]: 0.25",
+      "outputsUnits": "",
+      "storage": "[ResourceType.VOID_CRYSTALS]: 50"
+    }
+  },
+  {
+    "id": "necromancy_sanctum",
+    "name": "Necromancy Sanctum",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-253baced-8d8f-4ee2-aa2e-e70221e7499e.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Necromancy Sanctum. Small open necromantic ritual chamber with PURPLE resurrection circle and several small rising skeletons, violet phylactery jars, pointed black obsidian canopy and red blood channels. Bone limited to ritual subjects, no giant rib walls. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Automatically raises Skeletons.\"; consumes [ResourceType.BONE]: 100.0, [ResourceType.SOULS]: 10.0; produces resources none; produces units 'skeleton_warrior': 1.0; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "necromancy_sanctum",
+      "name": "'Necromancy Sanctum'",
+      "description": "\"Automatically raises Skeletons.\"",
+      "flavor": "\"The dead do not rest here. They enlist.\"",
+      "chain": "'Elite'",
+      "inputs": "[ResourceType.BONE]: 100.0, [ResourceType.SOULS]: 10.0",
+      "outputs": "",
+      "outputsUnits": "'skeleton_warrior': 1.0",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "necromancy_sanctum",
+      "name": "'Necromancy Sanctum'",
+      "description": "\"Automatically raises Skeletons.\"",
+      "flavor": "\"The dead do not rest here. They enlist.\"",
+      "chain": "'Elite'",
+      "inputs": "[ResourceType.BONE]: 100.0, [ResourceType.SOULS]: 10.0",
+      "outputs": "",
+      "outputsUnits": "'skeleton_warrior': 1.0",
+      "storage": ""
+    }
+  },
+  {
+    "id": "whispering_totem",
+    "name": "Whispering Totem",
+    "family": "blue",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-ce2a1cb7-3d53-4378-a47d-392e4c85b41b.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Whispering Totem. Crooked angular black standing monolith with several icy BLUE translucent whispering faces orbiting it, etched dark-red runes, low rough stone mound. A subtle spectral totem, no tower, palace, vegetation or green. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Corrupts enemy lands over time. Must be built on Enemy land.\"; consumes nothing; produces resources [ResourceType.INFLUENCE]: 5.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: icy BLUE ghosts, black stone and crimson. No green.",
+    "facts": {
+      "id": "whispering_totem",
+      "name": "'Whispering Totem'",
+      "description": "\"Corrupts enemy lands over time. Must be built on Enemy land.\"",
+      "flavor": "\"A subtle monument to madness.\"",
+      "chain": "'Parasitic'",
+      "inputs": "",
+      "outputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "whispering_totem",
+      "name": "'Whispering Totem'",
+      "description": "\"Corrupts enemy lands over time. Must be built on Enemy land.\"",
+      "flavor": "\"A subtle monument to madness.\"",
+      "chain": "'Parasitic'",
+      "inputs": "",
+      "outputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "shadow_siphon",
+    "name": "Shadow Siphon",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-41a686e1-4699-4fe5-b2f3-acd1bc27f499.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Shadow Siphon. Asymmetric parasitic pumping machine: long dark iron suction pipes burrow into dark ground and feed crimson glass collection tank, angular obsidian pump housing, one small icy-blue ghost in side collector. Resource extraction device, not castle. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Steals resources from local populace.\"; consumes nothing; produces resources [ResourceType.BLOOD]: 10.0, [ResourceType.SOULS]: 2.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "shadow_siphon",
+      "name": "'Shadow Siphon'",
+      "description": "\"Steals resources from local populace.\"",
+      "flavor": "\"They grow weak, we grow strong.\"",
+      "chain": "'Parasitic'",
+      "inputs": "",
+      "outputs": "[ResourceType.BLOOD]: 10.0, [ResourceType.SOULS]: 2.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "shadow_siphon",
+      "name": "'Shadow Siphon'",
+      "description": "\"Steals resources from local populace.\"",
+      "flavor": "\"They grow weak, we grow strong.\"",
+      "chain": "'Parasitic'",
+      "inputs": "",
+      "outputs": "[ResourceType.BLOOD]: 10.0, [ResourceType.SOULS]: 2.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "blood_tax_office",
+    "name": "Blood Tax Office",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-13ed5285-f37e-4a71-b73c-67a52ba618b9.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Blood Tax Office. Small stern obsidian administrative counting house with barred intake counter, barrels of blood tithe, crimson collection tank, scroll ledger on counter, narrow red window and steep black roof. Bureaucratic collection office, not cathedral. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Aggressively drains blood. High relationship penalty.\"; consumes [ResourceType.INFLUENCE]: 10.0; produces resources [ResourceType.BLOOD]: 50.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "blood_tax_office",
+      "name": "'Blood Tax Office'",
+      "description": "\"Aggressively drains blood. High relationship penalty.\"",
+      "flavor": "\"The bureaucracy of death.\"",
+      "chain": "'Parasitic'",
+      "inputs": "[ResourceType.INFLUENCE]: 10.0",
+      "outputs": "[ResourceType.BLOOD]: 50.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "blood_tax_office",
+      "name": "'Blood Tax Office'",
+      "description": "\"Aggressively drains blood. High relationship penalty.\"",
+      "flavor": "\"The bureaucracy of death.\"",
+      "chain": "'Parasitic'",
+      "inputs": "[ResourceType.INFLUENCE]: 10.0",
+      "outputs": "[ResourceType.BLOOD]: 50.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "cultist_lodge",
+    "name": "Cultist Lodge",
+    "family": "purple",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-64092198-0f8f-430e-9108-0d4c07611a8d.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Cultist Lodge. Low secretive dark lodge surrounding an open courtyard with PURPLE ritual circle and small fully clothed hooded adult cultists, violet alchemical braziers, crimson shuttered windows, steep black roof and blood-red offering bowls. No green flames. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"Symbiotic: Spreads corruption rapidly (+Influence area effect).\"; consumes [ResourceType.INFLUENCE]: 20.0; produces resources [ResourceType.SOULS]: 20.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: alchemical PURPLE, black and blood RED. No green.",
+    "facts": {
+      "id": "cultist_lodge",
+      "name": "'Cultist Lodge'",
+      "description": "\"Symbiotic: Spreads corruption rapidly (+Influence area effect).\"",
+      "flavor": "\"Open your mind to the darkness.\"",
+      "chain": "'Symbiotic'",
+      "inputs": "[ResourceType.INFLUENCE]: 20.0",
+      "outputs": "[ResourceType.SOULS]: 20.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "cultist_lodge",
+      "name": "'Cultist Lodge'",
+      "description": "\"Symbiotic: Spreads corruption rapidly (+Influence area effect).\"",
+      "flavor": "\"Open your mind to the darkness.\"",
+      "chain": "'Symbiotic'",
+      "inputs": "[ResourceType.INFLUENCE]: 20.0",
+      "outputs": "[ResourceType.SOULS]: 20.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  },
+  {
+    "id": "shadow_market",
+    "name": "Shadow Market",
+    "family": "red",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-4dbee666-da18-448e-8cbc-e353b296fd87.png",
+    "prompt": "Use case: stylized-concept. ONE standalone building sprite for Nocturnal Dominion dark vampire horror game. Reference is ONLY for coarse pixel technique, isometric camera and horror mood; NEVER copy its building shape, teeth or bones. Individual FUNCTION and silhouette described below are primary. Coarse deliberate square pixel clusters, hard stepped outlines, low-resolution retro game feel, around 128–192px logical resolution enlarged nearest-neighbor. Dark obsidian, black iron, strong crimson RED, fewer decorative bones, no green ANYWHERE, no green liquids, moss, grass, teal light or green flames. Upper-left light. Isometric three-quarter view, one compact complete ground footprint, fully inside square frame with transparent margins. Genuine transparency. Readable at small game size, no tiny noisy decorations, no smooth 3D or painted blur. No words, labels, UI, borders, watermark, surrounding scenery or extra buildings. No figures unless the brief requests them. All requested humans are adults and fully clothed. Individual brief: Shadow Market. Low illicit marketplace, several cramped stalls under dark-red awnings, obsidian arcades, visible black weapons and coin chests, small cloaked adult merchant figures, blood-stained cobbled footing. Market silhouette, not palace. AUTHORITATIVE GAME DATA (inform visible function, never draw text): description \"A hub for illicit trade and mercenaries.\"; consumes [ResourceType.INFLUENCE]: 5.0; produces resources [ResourceType.GOLD]: 10.0; produces units none; stores no dedicated storage. Do not confuse storage with production. Show equipment, intake and output materials consistent with this role.  Color family: black and crimson RED. No green.",
+    "facts": {
+      "id": "shadow_market",
+      "name": "'Shadow Market'",
+      "description": "\"A hub for illicit trade and mercenaries.\"",
+      "flavor": "\"Everything has a price. Even loyalty.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputs": "[ResourceType.GOLD]: 10.0",
+      "outputsUnits": "",
+      "storage": ""
+    },
+    "status": "generated preview",
+    "definition": {
+      "id": "shadow_market",
+      "name": "'Shadow Market'",
+      "description": "\"A hub for illicit trade and mercenaries.\"",
+      "flavor": "\"Everything has a price. Even loyalty.\"",
+      "chain": "'Construction'",
+      "inputs": "[ResourceType.INFLUENCE]: 5.0",
+      "outputs": "[ResourceType.GOLD]: 10.0",
+      "outputsUnits": "",
+      "storage": ""
+    }
+  }
+]
