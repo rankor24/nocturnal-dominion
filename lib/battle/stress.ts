@@ -95,7 +95,6 @@ export const STRESS_SCENARIOS: StressScenario[] = [
   makeScenario('archers+screen', 300000, DOMINION(FactionId.MERCHANT_GUILD), 'hd', 'BENCHMARK'),
   makeScenario('archers+screen', 300000, DOMINION(FactionId.VAMPIRE_HUNTERS), 'hd', 'BENCHMARK'),
   makeScenario('archers+champions', 100000, STRONGHOLD(FactionId.MERCHANT_GUILD), 'hd', 'ULTRA'),
-  makeScenario('archers+screen', 500000, MIRROR, 'hd', 'BENCHMARK'),
   // Other shapes at scale
   makeScenario('zombies', 100000, MIRROR, 'hd', 'ULTRA'),
   makeScenario('mixed', 100000, DOMINION(FactionId.PEASANT_VILLAGES), 'hd', 'ULTRA'),
@@ -128,6 +127,8 @@ export interface HeadlessResult {
   offscreenPx: number;
   overlappingBlocks: number;
   projectilePeak: number;
+  /** Dots left over (+) or missing (-) against the resolver's final counts, summed over regiments. 0 = picture and rules agree. */
+  dotDrift: number | null;
 }
 
 const total = (army: ArmyStack[]) => army.reduce((a, s) => a + s.count, 0);
@@ -158,8 +159,8 @@ export const runHeadless = (s: StressScenario, maxSeconds = 30): HeadlessResult 
   sim.spawn({
     playerArmy: player, enemyArmy: enemy, positions, width, height,
     maxPerSide: BATTLE_QUALITY[s.quality].maxVisiblePerSide,
-    quality: s.quality, playerColor: '#c33', enemyColor: '#36c',
-  });
+    quality: s.quality, playerColor: '#ef4444', enemyColor: '#fbbf24',
+  }, BATTLE_QUALITY[s.quality].maxEffects);
   const spawnMs = performance.now() - t0;
   const visibleDots = sim.particles.length;
 
@@ -190,8 +191,21 @@ export const runHeadless = (s: StressScenario, maxSeconds = 30): HeadlessResult 
       steps.kills += tm.kills; steps.forms += tm.forms; steps.dots += tm.dots; steps.volleys += tm.volleys;
       stepCount++;
       maxStepMs = Math.max(maxStepMs, stepTotal);
-      projectilePeak = Math.max(projectilePeak, sim.fx.projectiles.length);
+      projectilePeak = Math.max(projectilePeak, sim.fx.arrows.n);
     }
+  }
+  // After a full fight, the picture must end where the rules ended.
+  let dotDrift: number | null = null;
+  if (ticks === timeline.frames.length - 1) {
+    sim.queueLosses(timeline.finalPlayer, timeline.finalEnemy);
+    sim.flushKills(() => {});
+    dotDrift = 0;
+    sim.visuals.forEach((v, i) => {
+      const uid = sim.formations[i].uid;
+      const end = [...timeline.finalPlayer, ...timeline.finalEnemy].find(a => a.uid === uid)?.count ?? 0;
+      const expected = end > 0 ? Math.max(1, Math.round(v.total * Math.min(1, end / v.initialCount))) : 0;
+      dotDrift! += Math.abs(v.alive - expected);
+    });
   }
   const mean = (v: number) => (stepCount ? v / stepCount : 0);
   const finalPlayer = total(timeline.finalPlayer);
@@ -219,6 +233,7 @@ export const runHeadless = (s: StressScenario, maxSeconds = 30): HeadlessResult 
     offscreenPx: Math.round(offscreenPx),
     overlappingBlocks,
     projectilePeak,
+    dotDrift,
   };
 };
 

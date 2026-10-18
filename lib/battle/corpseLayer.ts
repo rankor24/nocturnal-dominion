@@ -1,23 +1,27 @@
-/** Offscreen canvas holding every corpse. One drawImage per frame instead of one per corpse. */
+import { PixelLayer } from './pixelLayer';
+
+/**
+ * Every corpse on the field, kept in a pixel buffer that is never cleared mid-battle.
+ * A death is one small write; drawing all of them is one drawImage per frame.
+ */
 export class CorpseLayer {
-  readonly canvas: HTMLCanvasElement = document.createElement('canvas');
-  private readonly ctx: CanvasRenderingContext2D | null = this.canvas.getContext('2d');
+  private readonly layer = new PixelLayer();
 
   resize(width: number, height: number, dpr: number) {
-    this.canvas.width = Math.max(1, Math.round(width * dpr));
-    this.canvas.height = Math.max(1, Math.round(height * dpr));
-    this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.layer.resize(width, height, dpr);
   }
 
   clear() {
-    if (!this.ctx) return;
-    this.ctx.save();
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.restore();
+    this.layer.clear();
   }
 
-  stamp(sprite: HTMLCanvasElement, x: number, y: number) {
-    this.ctx?.drawImage(sprite, x - sprite.width / 2, y - sprite.height / 2);
+  stamp(x: number, y: number, size: number, color: number) {
+    this.layer.plot(x, y, size, color);
+  }
+
+  /** Upload new corpses and draw the layer. */
+  drawTo(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    this.layer.flush();
+    this.layer.drawTo(ctx, width, height);
   }
 }

@@ -18,31 +18,12 @@ export interface BattleParticle {
   vy: number;
   team: Team;
   color: string;
+  /** `color` packed for the pixel buffer. */
+  color32: number;
   radius: number;
   dead: boolean;
   role: CombatRole;
   isFlying: boolean;
-}
-
-export interface GoreParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  color: string;
-}
-
-export interface Projectile {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  color: string;
-  size: number;
-  explodeOnImpact: boolean;
-  history: { x: number; y: number }[];
 }
 
 export interface Beam {

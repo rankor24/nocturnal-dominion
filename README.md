@@ -109,8 +109,8 @@ nocturnal-dominion/
 │  ├─ battleQuality.ts             # Visible-unit quality tiers
 │  └─ battle/
 │     ├─ deaths.ts                 # Indexed visual casualty application
-│     ├─ dotSprites.ts             # Cached dot sprites for faster Canvas drawing
-│     ├─ effects.ts                # Effect caps/helpers
+│     ├─ pixelLayer.ts             # Pixel-buffer layer: dots and corpses written as raw pixels
+│     ├─ effects.ts                # Arrow pool, gore ring, magic/breath effects
 │     ├─ perf.ts                   # Battle performance tracker + overlay
 │     ├─ roles.ts                  # Combat role, flying, formation discipline helpers
 │     └─ types.ts                  # Battle particle/effect data structures
@@ -180,14 +180,17 @@ Battle helpers live under `lib/battle/`:
 
 - `types.ts` — particle/effect interfaces
 - `roles.ts` — melee/ranged/magic, flying, formation discipline
-- `dotSprites.ts` — cached tiny canvases instead of `ctx.arc()` per unit
+- `pixelLayer.ts` / `color.ts` — dots and corpses are written into a `Uint32Array` and uploaded once per frame (~50–100× cheaper than one `drawImage` per dot)
+- `battleSim.ts` — all of a battle's dots, regiments, kill queue and effects; the canvas and the stress runner drive the same object
+- `playback.ts` — timeline sampling shared by the store and the stress page
+- `stress.ts` — stress scenarios; `npm run battle:stress` runs them headless, dev page `?stress=1` plays them on the real canvas
 - `perf.ts` — frame/simulation/render/effects counters
 - `formations.ts` — regiment blocks: march, face, stop at contact/range, block, slide, rout
 - `simulation.ts` — dots hold their slot; clash-line churn; volleys
 - `spawn.ts` — block layout (shared with deployment) + spawning
 - `deaths.ts` — kill queue; front rank falls, rear rank steps up
-- `effects.ts` — effects container, attack emitters, in-place compaction
-- `corpseLayer.ts` — offscreen canvas holding every corpse
+- `effects.ts` — arrow/shell pool (typed arrays, arcs, land on the man they were aimed at), gore ring, beams and breath
+- `corpseLayer.ts` — pixel buffer holding every corpse
 - `renderCanvas2d.ts` — deployment view + dot drawing
 
 Battle visual quality comes from `lib/battleQuality.ts`:

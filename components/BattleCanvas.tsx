@@ -5,12 +5,13 @@ import { PLAYBACK_STEP_MS } from '../store/battleStore';
 import { BATTLE_QUALITY } from '../lib/battleQuality';
 import { BattleParticle, Engagement, Team } from '../lib/battle/types';
 import { BattlePerfFrame, BattlePerfTracker, drawPerfOverlay } from '../lib/battle/perf';
-import { updateAndDrawEffects } from '../lib/battle/effects';
-import { DotSpriteCache } from '../lib/battle/dotSprites';
+import { effectCount, updateAndDrawEffects } from '../lib/battle/effects';
+import { dim32 } from '../lib/battle/color';
+import { PixelLayer } from '../lib/battle/pixelLayer';
 import { BattleSim } from '../lib/battle/battleSim';
 import { globalVisualScale, stackLayout } from '../lib/battle/spawn';
 import { CorpseLayer } from '../lib/battle/corpseLayer';
-import { drawDeployment, drawParticles } from '../lib/battle/renderCanvas2d';
+import { dotSize, drawDeployment, plotParticles } from '../lib/battle/renderCanvas2d';
 
 interface BattleCanvasProps {
     playerArmy: ArmyStack[];
@@ -37,7 +38,7 @@ interface BattleCanvasProps {
 }
 
 const TIME_BASE_SPEED = 0.3;
-const CORPSE_COLOR = '#1a0505';
+const CORPSE_DIM = 0.32;
 const MIN_HIT = 30;
 
 export const BattleCanvas = ({
@@ -54,9 +55,12 @@ export const BattleCanvas = ({
     const simRef = useRef(new BattleSim());
     const corpseLayerRef = useRef(new CorpseLayer());
     const perfTrackerRef = useRef(new BattlePerfTracker());
-    const dotSpritesRef = useRef(new DotSpriteCache());
+    const dotLayerRef = useRef(new PixelLayer());
     const animationFrameRef = useRef(0);
     const lastTimeRef = useRef(0);
+    /** Draw every n-th dot when the machine cannot keep up. 1 = everything. */
+    const strideRef = useRef(1);
+    const loadRef = useRef({ ema: 0, over: 0, under: 0 });
     const sizeRef = useRef({ width, height });
 
     // Live props for the rAF loop, so it doesn't restart on every playback step
@@ -131,6 +135,7 @@ export const BattleCanvas = ({
         sizeRef.current = { width, height };
         const corpses = corpseLayerRef.current;
         corpses.resize(width, height, dpr);
+        dotLayerRef.current.resize(width, height, dpr);
         const sim = simRef.current;
         if (!prev.width || !prev.height || sim.particles.length === 0) return;
         const sx = width / prev.width;
@@ -141,7 +146,7 @@ export const BattleCanvas = ({
         }
         for (const p of sim.particles) {
             p.x *= sx; p.y *= sy;
-            if (p.dead) corpses.stamp(dotSpritesRef.current.get(CORPSE_COLOR, p.radius), p.x, p.y);
+            if (p.dead) corpses.stamp(p.x, p.y, dotSize(p.radius, dpr), dim32(p.color32, CORPSE_DIM));
         }
     }, [width, height, dpr]);
 
@@ -158,8 +163,10 @@ export const BattleCanvas = ({
             quality,
             playerColor,
             enemyColor,
-        });
+        }, qualityConfig.maxEffects);
         corpseLayerRef.current.clear();
+        strideRef.current = 1;
+        loadRef.current = { ema: 0, over: 0, under: 0 };
         lastTimeRef.current = 0;
     }, [phase, quality, playerColor, enemyColor]);
 
@@ -168,6 +175,15 @@ export const BattleCanvas = ({
         if (phase === 'DEPLOYMENT') return;
         simRef.current.queueLosses(playerArmy, enemyArmy);
     }, [playerArmy, enemyArmy, phase]);
+
+    // --- RESULTS: no dot outlives the result. Whatever is still owed falls now. ---
+    useEffect(() => {
+        if (phase !== 'RESULTS') return;
+        const sim = simRef.current;
+        sim.flushKills(victim => {
+            corpseLayerRef.current.stamp(victim.x, victim.y, dotSize(victim.radius, dpr), dim32(victim.color32, CORPSE_DIM));
+        });
+    }, [phase, dpr]);
 
     // --- ENGAGEMENTS: which regiment marches on which, and who is taking melee hits ---
     useEffect(() => {
@@ -185,6 +201,25 @@ export const BattleCanvas = ({
         const schedule = () => {
             if (channel) channel.port2.postMessage(0);
             else animationFrameRef.current = requestAnimationFrame(loop);
+        };
+
+        // Dots are only a picture of the real armies: if drawing them blows the frame budget for a
+        // couple of seconds, draw fewer; if there is plenty of room again, bring them back.
+        const budget = 1000 / qualityConfig.targetFps;
+        const adaptDetail = (workMs: number) => {
+            const load = loadRef.current;
+            load.ema = load.ema * 0.9 + workMs * 0.1;
+            if (load.ema > budget * 0.85) { load.over++; load.under = 0; } else if (load.ema < budget * 0.35) { load.under++; load.over = 0; } else { load.over = 0; load.under = 0; }
+            if (load.over > 120 && strideRef.current < 4) { strideRef.current++; load.over = 0; }
+            if (load.under > 300 && strideRef.current > 1) { strideRef.current--; load.under = 0; }
+        };
+
+        const onDeath = (victim: BattleParticle) => {
+            const sim = simRef.current;
+            corpseLayerRef.current.stamp(victim.x, victim.y, dotSize(victim.radius, dpr), dim32(victim.color32, CORPSE_DIM));
+            for (let g = 0; g < 3; g++) {
+                sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, victim.color32);
+            }
         };
 
         const loop = (timestamp: number) => {
@@ -220,18 +255,14 @@ export const BattleCanvas = ({
             const sim = simRef.current;
             const particles = sim.particles;
             const fx = sim.fx;
-            const sprites = dotSpritesRef.current;
+            const corpses = corpseLayerRef.current;
+            const dots = dotLayerRef.current;
             const simStart = performance.now();
 
             if (!paused) {
                 // Show each step's deaths within the ~100 ms they happened in. A one-tick slaughter looks like one.
                 const share = Math.min(1, rawDt / (PLAYBACK_STEP_MS * 0.8));
-                sim.step(battleMs, share, liveRouting.current, victim => {
-                    corpseLayerRef.current.stamp(sprites.get(CORPSE_COLOR, victim.radius), victim.x, victim.y);
-                    for (let g = 0; g < 3; g++) {
-                        fx.gore.push({ x: victim.x, y: victim.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, life: 1.0, color: victim.color });
-                    }
-                });
+                sim.step(battleMs, share, liveRouting.current, onDeath);
             }
             const simMs = performance.now() - simStart;
 
@@ -244,8 +275,12 @@ export const BattleCanvas = ({
                 }
             }
 
-            ctx.drawImage(corpseLayerRef.current.canvas, 0, 0, width, height);
-            drawParticles(ctx, particles, sprites);
+            corpses.drawTo(ctx, width, height);
+            dots.clear();
+            fx.gore.updateAndPlot(dots, timeScale);
+            plotParticles(dots, particles, dpr, strideRef.current);
+            dots.flush();
+            dots.drawTo(ctx, width, height);
 
             const effectsStart = performance.now();
             updateAndDrawEffects(ctx, fx, timeScale, qualityConfig.maxEffects);
@@ -253,15 +288,14 @@ export const BattleCanvas = ({
             ctx.restore();
 
             if (showPerf || liveOnFrame.current) {
-                let alive = 0;
-                for (let i = 0; i < particles.length; i++) if (!particles[i].dead) alive++;
+                const alive = sim.aliveCount();
                 const frameMs = performance.now() - frameStart;
                 const frame: BattlePerfFrame = {
                     frameMs, simMs, effectsMs,
                     renderMs: Math.max(0, frameMs - simMs - effectsMs),
                     activeParticles: alive,
                     deadParticles: particles.length - alive,
-                    effects: fx.gore.length + fx.projectiles.length + fx.beams.length + fx.explosions.length + fx.breath.length,
+                    effects: effectCount(fx),
                     intervalMs: rawDt,
                 };
                 liveOnFrame.current?.(frame);
@@ -269,6 +303,17 @@ export const BattleCanvas = ({
                     perfTrackerRef.current.push(frame);
                     drawPerfOverlay(ctx, perfTrackerRef.current.average());
                 }
+            }
+
+            if (!uncapped && !paused) adaptDetail(performance.now() - frameStart);
+            if (strideRef.current > 1) {
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(width - 128, 8, 120, 18);
+                ctx.fillStyle = '#d1d5db';
+                ctx.font = '11px monospace';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText('reduced detail', width - 120, 21);
             }
 
             schedule();

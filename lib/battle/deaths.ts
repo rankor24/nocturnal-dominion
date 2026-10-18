@@ -60,13 +60,42 @@ const closeRanks = (particles: BattleParticle[], v: StackVisual, files: number, 
   }
 };
 
-/** Kill `share` of each stack's pending dots this frame (at least one). */
+/** Remove the dot in `slot` and close the ranks behind it. */
+export const killDot = (particles: BattleParticle[], v: StackVisual, f: Formation, slot: number, onDeath: (victim: BattleParticle) => void) => {
+  const victim = particles[v.slotOwner[slot]];
+  v.slotOwner[slot] = -1;
+  victim.dead = true;
+  v.alive--;
+  onDeath(victim);
+  closeRanks(particles, v, f.files, slot);
+  f.live = v.alive;
+};
+
+/**
+ * The occupied slot closest to `slot` in the same file. Holes collect at the back of each file,
+ * so an empty target slot means the man it was aimed at is gone: take the one in front of it.
+ */
+export const occupiedSlotNear = (v: StackVisual, files: number, slot: number): number => {
+  const len = v.slotOwner.length;
+  let s = Math.min(Math.max(0, slot), len - 1);
+  while (s >= 0 && v.slotOwner[s] < 0) s -= files;
+  if (s >= 0) return s;
+  for (let t = 0; t < len; t++) if (v.slotOwner[t] >= 0) return t;
+  return -1;
+};
+
+/**
+ * Kill `share` of each stack's pending dots this frame (at least one).
+ * `reserved[stackIndex]` is how many casualties of that stack are already owed to arrows still
+ * in the air: they are left for the arrows to deliver where they land.
+ */
 export const drainKills = (
   particles: BattleParticle[],
   index: StackVisualIndex,
   formations: Formation[],
   pending: Map<string, number>,
   meleeHit: Uint8Array,
+  reserved: Int32Array | null,
   share: number,
   onDeath: (victim: BattleParticle) => void,
 ) => {
@@ -75,25 +104,21 @@ export const drainKills = (
     const v = index.get(uid);
     if (!v) return;
     const f = formations[v.stackIndex];
-    const now = Math.min(count, Math.max(1, Math.ceil(count * share)));
+    const owed = reserved && !meleeHit[v.stackIndex] ? Math.max(0, count - reserved[v.stackIndex]) : count;
+    if (owed <= 0) return;
+    const now = Math.min(owed, Math.max(1, Math.ceil(owed * share)));
     let done = 0;
     for (let k = 0; k < now && v.alive > 0; k++) {
-      // Melee eats the front rank; arrows and spells land anywhere in the block.
+      // Melee eats the front rank; unaimed deaths (spells, fallback) land anywhere in the block.
       let slot = meleeHit[v.stackIndex] ? frontSlot(v, f.files) : -1;
       if (slot < 0) {
         const owner = randomLiveDot(v, f.files);
         if (owner < 0) break;
         slot = particles[owner].slot;
       }
-      const victim = particles[v.slotOwner[slot]];
-      v.slotOwner[slot] = -1;
-      victim.dead = true;
-      v.alive--;
+      killDot(particles, v, f, slot, onDeath);
       done++;
-      onDeath(victim);
-      closeRanks(particles, v, f.files, slot);
     }
-    f.live = v.alive;
     pending.set(uid, count - done);
   });
 };

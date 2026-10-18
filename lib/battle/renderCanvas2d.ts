@@ -1,5 +1,5 @@
 import { ArmyStack, GraphicsQuality, UNIT_DEFINITIONS } from '../../types';
-import { DotSpriteCache } from './dotSprites';
+import type { PixelLayer } from './pixelLayer';
 import { PLAYER_FRONT_MAX_Y } from './deploy';
 import { likelyTarget } from './resolve';
 import { getUnitRole } from './roles';
@@ -114,11 +114,17 @@ export const drawDeployment = (ctx: CanvasRenderingContext2D, v: DeploymentView)
   ctx.fillText('DRAG REGIMENTS TO POSITION · TAP TO INSPECT', width * 0.5, height - 20);
 };
 
-export const drawParticles = (ctx: CanvasRenderingContext2D, particles: BattleParticle[], sprites: DotSpriteCache) => {
-  for (let i = 0; i < particles.length; i++) {
+/** Device-pixel size of a dot with the given on-screen radius (CSS px). */
+export const dotSize = (radius: number, dpr: number) => Math.max(1, Math.round(radius * 2 * dpr * 0.85));
+
+/**
+ * Write every living dot into the pixel layer. `stride` > 1 draws every n-th dot a size larger,
+ * the fallback when a slow machine cannot keep up: dots are only a picture of the real armies.
+ */
+export const plotParticles = (layer: PixelLayer, particles: BattleParticle[], dpr: number, stride = 1) => {
+  for (let i = 0; i < particles.length; i += stride) {
     const p = particles[i];
     if (p.dead) continue;
-    const sprite = sprites.get(p.color, p.radius, p.isFlying);
-    ctx.drawImage(sprite, p.x - sprite.width / 2, p.y - sprite.height / 2);
+    layer.plot(p.x, p.y, dotSize(p.radius, dpr) + (stride > 1 ? 1 : 0), p.color32);
   }
 };

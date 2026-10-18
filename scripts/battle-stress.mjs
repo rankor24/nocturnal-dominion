@@ -39,7 +39,7 @@ for (const s of scenarios) {
   rows.push(r);
   const f = n => n.toFixed(2);
   console.log(
-    `${s.id.padEnd(52)} dots ${String(r.visibleDots).padStart(7)} | resolve ${r.resolverMs.toFixed(0).padStart(4)}ms | fight ${String(r.fightSeconds).padStart(5)}s ${r.winner.padEnd(6)} ${r.reason.padEnd(10)} loss ${r.playerLossPct}%/${r.enemyLossPct}% | step ${f(r.stepMs.total)}ms (max ${f(r.maxStepMs)}) | off ${r.offscreenPx}px overlap ${r.overlappingBlocks} | arrows ${r.projectilePeak}`,
+    `${s.id.padEnd(52)} dots ${String(r.visibleDots).padStart(7)} | resolve ${r.resolverMs.toFixed(0).padStart(4)}ms | fight ${String(r.fightSeconds).padStart(5)}s ${r.winner.padEnd(6)} ${r.reason.padEnd(10)} loss ${r.playerLossPct}%/${r.enemyLossPct}% | step ${f(r.stepMs.total)}ms (max ${f(r.maxStepMs)}) | off ${r.offscreenPx}px overlap ${r.overlappingBlocks} | arrows ${r.projectilePeak} | drift ${r.dotDrift}`,
   );
 }
 mkdirSync(path.join(root, 'docs/perf'), { recursive: true });

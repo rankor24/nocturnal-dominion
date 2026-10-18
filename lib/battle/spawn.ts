@@ -2,6 +2,7 @@ import { ArmyStack, GraphicsQuality, UNIT_DEFINITIONS } from '../../types';
 import type { StackVisual, StackVisualIndex } from './deaths';
 import { Formation, slotPosition } from './formations';
 import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
+import { packColor, shade } from './color';
 import { RULES } from './rules';
 import type { BattleParticle, Team } from './types';
 
@@ -63,7 +64,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
   const pos = { x: 0, y: 0 };
 
   const initSide = (army: ArmyStack[], team: Team) => {
-    const color = team === 'PLAYER' ? input.playerColor : input.enemyColor;
+    const teamColor = team === 'PLAYER' ? input.playerColor : input.enemyColor;
     const forwardY = team === 'PLAYER' ? -1 : 1;
 
     army.forEach(stack => {
@@ -75,6 +76,9 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
       const cy = deploy ? deploy.y * input.height : (team === 'PLAYER' ? input.height - 50 : 50);
       const role = getUnitRole(stack.defId);
       const isFlying = isUnitFlying(stack.defId);
+      // Same team colour, lighter for shooters and lighter still for flyers, so a block's job reads at a glance.
+      const color = shade(teamColor, isFlying ? 0.5 : role === 'RANGED' ? 0.38 : role === 'MAGIC' ? 0.2 : 0);
+      const color32 = packColor(color);
       const reach = role === 'RANGED' ? RULES.rangedReach : role === 'MAGIC' ? RULES.magicReach : RULES.meleeReach;
       const index = formations.length;
 
@@ -116,6 +120,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
           vy: 0,
           team,
           color,
+          color32,
           radius: layout.radius,
           dead: false,
           role,

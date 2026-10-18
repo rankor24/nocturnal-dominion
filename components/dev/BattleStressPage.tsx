@@ -172,6 +172,8 @@ export const BattleStressPage = () => {
   };
 
   const screen = view ? SCREENS[view.scenario.screen] : SCREENS.hd;
+  // Show the whole field in a narrower window. Drawing still happens at full size.
+  const fit = Math.min(1, (window.innerWidth - 20) / screen.width);
   return (
     <div style={{ background: '#0a0a0a', color: '#ddd', font: '12px monospace', minHeight: '100vh', padding: 8 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
@@ -185,7 +187,8 @@ export const BattleStressPage = () => {
         <span>dpr {typeof window !== 'undefined' ? window.devicePixelRatio : 1}</span>
       </div>
       {view && (
-        <div style={{ width: screen.width, height: screen.height, position: 'relative', border: '1px solid #333' }}>
+        <div style={{ width: screen.width * fit, height: screen.height * fit, position: 'relative', border: '1px solid #333', overflow: 'hidden' }}>
+         <div style={{ width: screen.width, height: screen.height, transform: `scale(${fit})`, transformOrigin: '0 0' }}>
           <React.Fragment key={view.key}>
           <BattleCanvas
             playerArmy={view.player}
@@ -207,6 +210,7 @@ export const BattleStressPage = () => {
             uncapped
           />
           </React.Fragment>
+         </div>
         </div>
       )}
       <table style={{ marginTop: 8, borderCollapse: 'collapse' }}>

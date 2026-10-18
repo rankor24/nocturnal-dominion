@@ -1,4 +1,4 @@
-import { BattleEffects, emitAttack } from './effects';
+import { ARROW, BattleEffects, BOLT, emitAttack, ProjectileKind, SHELL } from './effects';
 import { Formation, slotPosition } from './formations';
 import { randomLiveDot, StackVisual } from './deaths';
 import type { BattleParticle } from './types';
@@ -35,12 +35,20 @@ export const stepDots = (particles: BattleParticle[], formations: Formation[], m
   }
 };
 
+/** Casualties one arrow (or shell) can deliver where it lands; also what the kill queue holds back for it. */
+export const KILLS_PER_ARROW = 12;
+export const KILLS_PER_SHELL = 40;
+
+const isBolt = (defId: string) =>
+  defId.includes('crossbow') || defId.includes('arbalest') || defId.includes('marksman') || defId.includes('hunter');
+
 export const emitVolleys = (
   formations: Formation[],
   particles: BattleParticle[],
   visuals: StackVisual[],
   engaged: Int32Array,
   fx: BattleEffects,
+  inbound: Int32Array,
   ms: number,
 ) => {
   if (ms <= 0) return;
@@ -53,7 +61,27 @@ export const emitVolleys = (
     if (!shooter && !monster) continue;
     f.volleyCooldown -= ms;
     if (f.volleyCooldown > 0) continue;
-    f.volleyCooldown = 1200 + Math.random() * 600;
+    const mass = f.role === 'RANGED' && !monster;
+    f.volleyCooldown = mass ? 900 + Math.random() * 500 : 1200 + Math.random() * 600;
+
+    if (mass) {
+      // Archers, crossbows and cannon loose a volley whose size follows the army: 100 archers throw a
+      // handful of arrows, 100,000 throw a sheet. Each arrow is aimed at one man of the target block.
+      const shell = f.defId.includes('bombard');
+      const kind: ProjectileKind = shell ? SHELL : isBolt(f.defId) ? BOLT : ARROW;
+      const want = Math.min(400, Math.max(1, Math.round((shell ? 0.25 : 0.6) * Math.sqrt(f.live))));
+      const shots = Math.min(want, fx.arrows.free);
+      const team = f.team === 'PLAYER' ? 0 : 1;
+      for (let s = 0; s < shots; s++) {
+        const from = randomLiveDot(visuals[f.index], f.files);
+        const to = randomLiveDot(visuals[ti], formations[ti].files);
+        if (from < 0 || to < 0) break;
+        const a = particles[from];
+        const b = particles[to];
+        if (fx.arrows.add(kind, team, a.x, a.y, b.x, b.y, ti, b.slot)) inbound[ti]++;
+      }
+      continue;
+    }
 
     const shots = Math.min(24, Math.max(1, Math.ceil(f.live / 8)));
     for (let s = 0; s < shots; s++) {

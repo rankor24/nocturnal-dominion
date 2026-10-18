@@ -1,16 +1,128 @@
-import type { BattleParticle, Beam, BreathParticle, Explosion, GoreParticle, Projectile } from './types';
+import type { PixelLayer } from './pixelLayer';
+import { packColor } from './color';
+import type { BattleParticle, Beam, BreathParticle, Explosion } from './types';
+
+export const ARROW = 0;
+export const BOLT = 1;
+export const SHELL = 2;
+export type ProjectileKind = typeof ARROW | typeof BOLT | typeof SHELL;
+
+/** px per battle-ms and arc height as a share of the flight distance. */
+const FLIGHT: Record<ProjectileKind, { speed: number; arc: number }> = {
+  [ARROW]: { speed: 0.42, arc: 0.22 },
+  [BOLT]: { speed: 0.7, arc: 0.07 },
+  [SHELL]: { speed: 0.3, arc: 0.34 },
+};
+const MAX_ARC_PX = 140;
+const MIN_FLIGHT_MS = 260;
+
+/**
+ * Arrows, bolts and shells as parallel typed arrays: no object per projectile, no trail array,
+ * nothing for the garbage collector. A projectile is bound to a slot of the *target* regiment,
+ * so it follows that block as it moves and lands on the man it was aimed at.
+ */
+export class ProjectilePool {
+  readonly cap: number;
+  n = 0;
+  readonly sx: Float32Array;
+  readonly sy: Float32Array;
+  readonly ex: Float32Array;
+  readonly ey: Float32Array;
+  readonly t: Float32Array;
+  readonly rate: Float32Array;
+  readonly arc: Float32Array;
+  readonly target: Int32Array;
+  readonly slot: Int32Array;
+  readonly kind: Uint8Array;
+  readonly team: Uint8Array;
+
+  constructor(cap: number) {
+    this.cap = cap;
+    this.sx = new Float32Array(cap); this.sy = new Float32Array(cap);
+    this.ex = new Float32Array(cap); this.ey = new Float32Array(cap);
+    this.t = new Float32Array(cap); this.rate = new Float32Array(cap); this.arc = new Float32Array(cap);
+    this.target = new Int32Array(cap); this.slot = new Int32Array(cap);
+    this.kind = new Uint8Array(cap); this.team = new Uint8Array(cap);
+  }
+
+  get free() { return this.cap - this.n; }
+
+  add(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number): boolean {
+    if (this.n >= this.cap) return false;
+    const i = this.n++;
+    const dist = Math.hypot(ex - sx, ey - sy);
+    const f = FLIGHT[kind];
+    this.sx[i] = sx; this.sy[i] = sy; this.ex[i] = ex; this.ey[i] = ey;
+    this.t[i] = 0;
+    this.rate[i] = 1 / Math.max(MIN_FLIGHT_MS, dist / f.speed);
+    this.arc[i] = Math.min(MAX_ARC_PX, dist * f.arc);
+    this.target[i] = target; this.slot[i] = slot;
+    this.kind[i] = kind; this.team[i] = team;
+    return true;
+  }
+
+  /** Remove projectile `i` by moving the last one into its place. Call with i descending while iterating. */
+  remove(i: number) {
+    const last = --this.n;
+    if (i === last) return;
+    this.sx[i] = this.sx[last]; this.sy[i] = this.sy[last];
+    this.ex[i] = this.ex[last]; this.ey[i] = this.ey[last];
+    this.t[i] = this.t[last]; this.rate[i] = this.rate[last]; this.arc[i] = this.arc[last];
+    this.target[i] = this.target[last]; this.slot[i] = this.slot[last];
+    this.kind[i] = this.kind[last]; this.team[i] = this.team[last];
+  }
+}
+
+/** Blood specks and dust: a fixed ring of typed arrays, written into the dot layer as single pixels. */
+export class GoreRing {
+  readonly cap: number;
+  private head = 0;
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  readonly vx: Float32Array;
+  readonly vy: Float32Array;
+  readonly life: Float32Array;
+  readonly color: Uint32Array;
+
+  constructor(cap: number) {
+    this.cap = cap;
+    this.x = new Float32Array(cap); this.y = new Float32Array(cap);
+    this.vx = new Float32Array(cap); this.vy = new Float32Array(cap);
+    this.life = new Float32Array(cap); this.color = new Uint32Array(cap);
+  }
+
+  add(x: number, y: number, vx: number, vy: number, color: number) {
+    const i = this.head;
+    this.head = (this.head + 1) % this.cap;
+    this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.life[i] = 1; this.color[i] = color;
+  }
+
+  /** Advance and write the live specks into `layer`. */
+  updateAndPlot(layer: PixelLayer, timeScale: number) {
+    const decay = 0.02 * timeScale;
+    for (let i = 0; i < this.cap; i++) {
+      if (this.life[i] <= 0) continue;
+      this.x[i] += this.vx[i] * timeScale;
+      this.y[i] += this.vy[i] * timeScale;
+      this.life[i] -= decay;
+      if (this.life[i] > 0) layer.plot(this.x[i], this.y[i], 1, this.color[i]);
+    }
+  }
+}
 
 export interface BattleEffects {
-  gore: GoreParticle[];
-  projectiles: Projectile[];
+  arrows: ProjectilePool;
+  gore: GoreRing;
   beams: Beam[];
   explosions: Explosion[];
   breath: BreathParticle[];
   shake: number;
 }
 
-export const createEffects = (): BattleEffects => ({
-  gore: [], projectiles: [], beams: [], explosions: [], breath: [], shake: 0,
+export const createEffects = (maxProjectiles = 700): BattleEffects => ({
+  arrows: new ProjectilePool(maxProjectiles),
+  gore: new GoreRing(Math.max(2000, maxProjectiles * 8)),
+  beams: [], explosions: [], breath: [], shake: 0,
 });
 
 const hasLife = (e: { life: number }) => e.life > 0;
@@ -26,7 +138,12 @@ export const compactInPlace = <T>(items: T[], keep: (item: T) => boolean, max: n
   if (items.length > max) items.splice(0, items.length - max);
 };
 
-/** One attack's visual. Moved verbatim from BattleCanvas "E. COMBAT ACTIONS". */
+const GORE_RED = packColor('#7f1d1d');
+const DUST = packColor('#9ca3af');
+export const impactDust = () => DUST;
+export const impactBlood = () => GORE_RED;
+
+/** The visual of one magic cast, dragon breath or seraph strike. Arrows and shells go through the pool. */
 export const emitAttack = (fx: BattleEffects, p: BattleParticle, tx: number, ty: number, dist: number) => {
   if (p.defId.includes('dragon')) {
     const angle = Math.atan2(ty - p.y, tx - p.x);
@@ -45,18 +162,54 @@ export const emitAttack = (fx: BattleEffects, p: BattleParticle, tx: number, ty:
   } else if (p.defId.includes('seraphim') && dist < 30) {
     fx.shake += 2;
     fx.explosions.push({ x: (p.x + tx) / 2, y: (p.y + ty) / 2, radius: 5, maxRadius: 40, color: '#fbbf24', life: 1.0, type: 'FLASH' });
-  } else if (p.defId.includes('bombard')) {
-    fx.shake += 0.5;
-    fx.projectiles.push({ x: p.x, y: p.y, vx: (tx - p.x) / dist * 6, vy: (ty - p.y) / dist * 6, life: Math.max(6, dist / 6), color: '#1f2937', size: 3, explodeOnImpact: true, history: [] });
-  } else if (p.role === 'RANGED') {
-    fx.projectiles.push({ x: p.x, y: p.y, vx: (tx - p.x) / dist * 12, vy: (ty - p.y) / dist * 12, life: Math.max(4, dist / 12), color: '#e5e5e5', size: 0.4, explodeOnImpact: false, history: [] });
   } else if (p.role === 'MAGIC') {
     fx.beams.push({ x1: p.x, y1: p.y, x2: tx, y2: ty, color: p.team === 'PLAYER' ? '#a855f7' : '#fbbf24', life: 1.0, width: 1.5 });
     fx.explosions.push({ x: tx, y: ty, radius: 2, maxRadius: 15, color: p.team === 'PLAYER' ? '#d8b4fe' : '#fcd34d', life: 1.0, type: 'RING' });
   }
 };
 
-/** Advance and draw all effects. timeScale 0 = paused (draw frozen). */
+const ARROW_COLORS: [string, string] = ['#f4efe4', '#ffd98a'];
+
+/** Where `pool` projectile `i` is right now (writes into `out`). Shared by drawing and the landing check. */
+export const projectilePosition = (pool: ProjectilePool, i: number, t: number, out: { x: number; y: number }) => {
+  out.x = pool.sx[i] + (pool.ex[i] - pool.sx[i]) * t;
+  out.y = pool.sy[i] + (pool.ey[i] - pool.sy[i]) * t - pool.arc[i] * 4 * t * (1 - t);
+};
+
+const pos = { x: 0, y: 0 };
+const tail = { x: 0, y: 0 };
+
+/** Draw arrows as short bright strokes along their arc, one path per team. Shells are dark balls. */
+const drawProjectiles = (ctx: CanvasRenderingContext2D, pool: ProjectilePool) => {
+  if (pool.n === 0) return;
+  ctx.lineWidth = 1.1;
+  ctx.lineCap = 'round';
+  for (let team = 0; team < 2; team++) {
+    ctx.strokeStyle = ARROW_COLORS[team];
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i < pool.n; i++) {
+      if (pool.team[i] !== team || pool.kind[i] === SHELL) continue;
+      const t = pool.t[i];
+      projectilePosition(pool, i, t, pos);
+      projectilePosition(pool, i, Math.max(0, t - (pool.kind[i] === BOLT ? 0.05 : 0.07)), tail);
+      ctx.moveTo(tail.x, tail.y);
+      ctx.lineTo(pos.x, pos.y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#1f2937';
+  for (let i = 0; i < pool.n; i++) {
+    if (pool.kind[i] !== SHELL) continue;
+    projectilePosition(pool, i, pool.t[i], pos);
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
+/** Advance and draw the object effects, then draw the projectiles. Gore is plotted separately into the dot layer. */
 export const updateAndDrawEffects = (ctx: CanvasRenderingContext2D, fx: BattleEffects, timeScale: number, maxEffects: number) => {
   for (const b of fx.breath) {
     b.x += b.vx * timeScale;
@@ -90,35 +243,7 @@ export const updateAndDrawEffects = (ctx: CanvasRenderingContext2D, fx: BattleEf
   ctx.globalAlpha = 1;
   compactInPlace(fx.explosions, hasLife, maxEffects);
 
-  for (const proj of fx.projectiles) {
-    proj.x += proj.vx * timeScale;
-    proj.y += proj.vy * timeScale;
-    proj.life -= timeScale;
-    if (timeScale > 0) {
-      proj.history.push({ x: proj.x, y: proj.y });
-      if (proj.history.length > 5) proj.history.shift();
-    }
-    if (proj.life <= 0 && proj.explodeOnImpact) {
-      fx.shake += 3;
-      fx.explosions.push({ x: proj.x, y: proj.y, radius: 5, maxRadius: 30, color: '#ea580c', life: 1.0, type: 'CLOUD' });
-      fx.explosions.push({ x: proj.x, y: proj.y, radius: 5, maxRadius: 20, color: '#4b5563', life: 0.8, type: 'CLOUD' });
-    }
-    if (proj.history.length > 1) {
-      ctx.beginPath();
-      ctx.moveTo(proj.history[0].x, proj.history[0].y);
-      for (let i = 1; i < proj.history.length; i++) ctx.lineTo(proj.history[i].x, proj.history[i].y);
-      ctx.strokeStyle = proj.color;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.5;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    ctx.fillStyle = proj.color;
-    ctx.beginPath();
-    ctx.arc(proj.x, proj.y, proj.size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  compactInPlace(fx.projectiles, hasLife, maxEffects);
+  drawProjectiles(ctx, fx.arrows);
 
   for (const beam of fx.beams) {
     beam.life -= 0.05 * timeScale;
@@ -132,15 +257,6 @@ export const updateAndDrawEffects = (ctx: CanvasRenderingContext2D, fx: BattleEf
   }
   ctx.globalAlpha = 1;
   compactInPlace(fx.beams, hasLife, maxEffects);
-
-  for (const g of fx.gore) {
-    g.x += g.vx * timeScale;
-    g.y += g.vy * timeScale;
-    g.life -= 0.02 * timeScale;
-    ctx.fillStyle = g.color;
-    ctx.globalAlpha = Math.max(0, g.life);
-    ctx.fillRect(g.x, g.y, 2, 2);
-  }
-  ctx.globalAlpha = 1;
-  compactInPlace(fx.gore, hasLife, maxEffects);
 };
+
+export const effectCount = (fx: BattleEffects) => fx.arrows.n + fx.beams.length + fx.explosions.length + fx.breath.length;
