@@ -13,17 +13,51 @@ export const isFrontRank = (side: Team, pos: { x: number; y: number } | undefine
   return side === 'PLAYER' ? pos.y < PLAYER_FRONT_MAX_Y : pos.y > ENEMY_FRONT_MIN_Y;
 };
 
-/** Melee and flyers in front, ranged and casters behind, spread evenly left→right. */
-export const autoDeploy = (army: ArmyStack[], side: Team): DeployPositions => {
-  const front = army.filter(s => getUnitRole(s.defId) === 'MELEE' || isUnitFlying(s.defId));
-  const rear = army.filter(s => !front.includes(s));
-  const positions: DeployPositions = {};
-  const place = (stacks: ArmyStack[], y: number) => {
+/** Where a regiment stands by default, and how much of the row's width its block may use. */
+export interface RowPlan {
+  row: 'FRONT' | 'REAR';
+  /** Normalised centre of the block. */
+  x: number;
+  y: number;
+  /** Share of the row's width, 0..1. Rows sum to 1. Bigger armies get more, but never less than MIN_ROW_SHARE. */
+  share: number;
+}
+
+/** Normalised width of the field a row spreads over (5% margin each side). */
+export const ROW_SPAN = 0.9;
+const MIN_ROW_SHARE = 0.08;
+
+const isFrontline = (s: ArmyStack) => getUnitRole(s.defId) === 'MELEE' || isUnitFlying(s.defId);
+
+/**
+ * Melee and flyers in front, ranged and casters behind. Each row is cut into slots in proportion to
+ * army size, so a 100,000-man regiment and a 500-man one next to it both fit on the field.
+ * The canvas uses `share` to size each block and the deployment uses `x` to place it.
+ */
+export const planRows = (army: ArmyStack[], side: Team): Record<string, RowPlan> => {
+  const plans: Record<string, RowPlan> = {};
+  const place = (stacks: ArmyStack[], row: RowPlan['row'], y: number) => {
+    const total = stacks.reduce((a, s) => a + Math.max(1, s.count), 0);
+    const raw = stacks.map(s => Math.max(MIN_ROW_SHARE, Math.max(1, s.count) / total));
+    const sum = raw.reduce((a, v) => a + v, 0);
+    let cursor = 0;
     stacks.forEach((s, i) => {
-      positions[s.uid] = { x: 0.05 + ((i + 1) / (stacks.length + 1)) * 0.9, y };
+      const share = raw[i] / sum;
+      plans[s.uid] = { row, share, y, x: (1 - ROW_SPAN) / 2 + ROW_SPAN * (cursor + share / 2) };
+      cursor += share;
     });
   };
-  place(front, side === 'PLAYER' ? 0.62 : 0.35);
-  place(rear, side === 'PLAYER' ? 0.85 : 0.15);
+  const front = army.filter(isFrontline);
+  const rear = army.filter(s => !isFrontline(s));
+  place(front, 'FRONT', side === 'PLAYER' ? 0.62 : 0.35);
+  place(rear, 'REAR', side === 'PLAYER' ? 0.85 : 0.15);
+  return plans;
+};
+
+/** Default positions: every regiment at the centre of its slot. */
+export const autoDeploy = (army: ArmyStack[], side: Team): DeployPositions => {
+  const positions: DeployPositions = {};
+  const plans = planRows(army, side);
+  for (const s of army) positions[s.uid] = { x: plans[s.uid].x, y: plans[s.uid].y };
   return positions;
 };

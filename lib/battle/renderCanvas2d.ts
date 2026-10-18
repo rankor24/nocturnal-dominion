@@ -1,10 +1,12 @@
-import { ArmyStack, GraphicsQuality, UNIT_DEFINITIONS } from '../../types';
+import { ArmyStack, UNIT_DEFINITIONS } from '../../types';
 import type { PixelLayer } from './pixelLayer';
 import { PLAYER_FRONT_MAX_Y } from './deploy';
 import { likelyTarget } from './resolve';
 import { getUnitRole } from './roles';
-import { globalVisualScale, stackLayout } from './spawn';
-import type { BattleParticle } from './types';
+import type { StackVisual } from './deaths';
+import type { Formation } from './formations';
+import type { StackLayout } from './spawn';
+import type { BattleParticle, Team } from './types';
 
 export interface DeploymentView {
   width: number;
@@ -16,8 +18,8 @@ export interface DeploymentView {
   enemyColor: string;
   draggingId: string | null;
   selectedUid: string | null;
-  maxPerSide: number;
-  quality: GraphicsQuality;
+  /** Block footprints from `computeLayouts`, per side. */
+  layouts: Record<Team, Record<string, StackLayout>>;
 }
 
 export const drawDeployment = (ctx: CanvasRenderingContext2D, v: DeploymentView) => {
@@ -64,13 +66,13 @@ export const drawDeployment = (ctx: CanvasRenderingContext2D, v: DeploymentView)
   }
   ctx.setLineDash([]);
 
-  const scale = globalVisualScale(v.playerArmy, v.enemyArmy, v.maxPerSide);
   const drawBlocks = (army: ArmyStack[], isPlayer: boolean) => {
     army.forEach(stack => {
       const def = UNIT_DEFINITIONS[stack.defId];
       const pos = v.positions[stack.uid];
       if (!def || !pos) return;
-      const layout = stackLayout(stack, army, scale, v.quality);
+      const layout = v.layouts[isPlayer ? 'PLAYER' : 'ENEMY'][stack.uid];
+      if (!layout) return;
       const x = pos.x * width;
       const y = pos.y * height;
       const w = Math.max(12, layout.width);
@@ -126,5 +128,68 @@ export const plotParticles = (layer: PixelLayer, particles: BattleParticle[], dp
     const p = particles[i];
     if (p.dead) continue;
     layer.plot(p.x, p.y, dotSize(p.radius, dpr) + (stride > 1 ? 1 : 0), p.color32);
+  }
+};
+
+const compact = (n: number): string =>
+  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`
+  : n >= 10_000 ? `${Math.round(n / 1000)}k`
+  : n >= 1000 ? `${(n / 1000).toFixed(1)}k`
+  : String(Math.max(0, Math.round(n)));
+
+export interface BannerInput {
+  formations: Formation[];
+  visuals: StackVisual[];
+  /** Current real soldiers per stack uid. */
+  counts: Map<string, number>;
+  playerColor: string;
+  enemyColor: string;
+  width: number;
+  height: number;
+}
+
+const boxes: { x0: number; y0: number; x1: number; y1: number }[] = [];
+
+/**
+ * One small label per regiment, behind its block: unit, soldiers left, and a health bar.
+ * This is how a 100,000-man regiment stays readable when each man is two pixels.
+ */
+export const drawBanners = (ctx: CanvasRenderingContext2D, b: BannerInput) => {
+  ctx.font = '600 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  boxes.length = 0;
+  for (const f of b.formations) {
+    if (f.live <= 0) continue;
+    const def = UNIT_DEFINITIONS[f.defId];
+    const count = b.counts.get(f.uid) ?? 0;
+    if (!def || count <= 0) continue;
+    const start = b.visuals[f.index].initialCount;
+    const name = def.name.length > 15 ? `${def.name.slice(0, 14)}…` : def.name;
+    const text = `${name}  ${compact(count)}`;
+    const w = ctx.measureText(text).width + 12;
+    const h = 17;
+    const depth = Math.max(1, Math.ceil(f.live / f.files)) * f.gap;
+    // Behind the block (away from the enemy), so the label never covers the men.
+    let cx = f.x - f.fx * (depth + 12);
+    let cy = f.y - f.fy * (depth + 12);
+    cx = Math.max(w / 2 + 2, Math.min(b.width - w / 2 - 2, cx));
+    cy = Math.max(h / 2 + 2, Math.min(b.height - h / 2 - 2, cy));
+    // Nudge away from labels already placed.
+    const away = f.team === 'PLAYER' ? 1 : -1;
+    for (let tries = 0; tries < 6; tries++) {
+      const hit = boxes.find(o => cx - w / 2 < o.x1 && cx + w / 2 > o.x0 && cy - h / 2 < o.y1 && cy + h / 2 > o.y0);
+      if (!hit) break;
+      cy += away * (h + 2);
+    }
+    boxes.push({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 });
+
+    const color = f.state === 'ROUTING' ? '#9ca3af' : f.team === 'PLAYER' ? b.playerColor : b.enemyColor;
+    ctx.fillStyle = 'rgba(5,5,5,0.72)';
+    ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - w / 2, cy + h / 2 - 3, w * Math.max(0, Math.min(1, count / Math.max(1, start))), 3);
+    ctx.fillStyle = '#f3f4f6';
+    ctx.fillText(text, cx, cy - 1);
   }
 };

@@ -28,6 +28,8 @@ await build({
   platform: 'node',
   format: 'cjs',
   outfile: out,
+  // Vite provides import.meta.env in the app; give the headless bundle the same shape.
+  define: { 'import.meta.env': JSON.stringify({ BASE_URL: '/', DEV: false, PROD: true, MODE: 'production' }) },
   logLevel: 'warning',
 });
 const { STRESS_SCENARIOS, runHeadless } = createRequire(import.meta.url)(out);

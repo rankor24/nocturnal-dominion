@@ -31,7 +31,9 @@ export interface Formation {
   volleyCooldown: number;
 }
 
-const TURN_RATE = 0.003;   // radians per battle-ms
+const TURN_RATE = 0.003;   // radians per battle-ms, for a narrow block
+/** A line can swing this far from straight ahead while it fights. Routing blocks turn freely. */
+const MAX_SWING = 0.7;
 const CONTACT_SLOTS = 1.5; // melee lines stop this many dot-gaps apart
 
 export const widthOf = (f: Formation): number => f.files * f.gap;
@@ -45,13 +47,21 @@ export const slotPosition = (f: Formation, slot: number, out: { x: number; y: nu
   out.y = f.y + f.fx * lateral - f.fy * back;
 };
 
-const turnToward = (f: Formation, tx: number, ty: number, ms: number) => {
+const turnToward = (f: Formation, tx: number, ty: number, ms: number, free = false) => {
   const current = Math.atan2(f.fy, f.fx);
   let delta = Math.atan2(ty, tx) - current;
   while (delta > Math.PI) delta -= Math.PI * 2;
   while (delta < -Math.PI) delta += Math.PI * 2;
-  const maxTurn = TURN_RATE * ms;
-  const angle = current + Math.max(-maxTurn, Math.min(maxTurn, delta));
+  // A long line pivots slowly: the wider the block, the longer it takes to swing round.
+  const maxTurn = TURN_RATE * ms * Math.min(1, 160 / Math.max(160, widthOf(f)));
+  let angle = current + Math.max(-maxTurn, Math.min(maxTurn, delta));
+  if (!free) {
+    const straight = f.team === 'PLAYER' ? -Math.PI / 2 : Math.PI / 2;
+    let off = angle - straight;
+    while (off > Math.PI) off -= Math.PI * 2;
+    while (off < -Math.PI) off += Math.PI * 2;
+    angle = straight + Math.max(-MAX_SWING, Math.min(MAX_SWING, off));
+  }
   f.fx = Math.cos(angle);
   f.fy = Math.sin(angle);
 };
@@ -103,7 +113,7 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
 
     if (f.team === routingTeam) {
       f.state = 'ROUTING';
-      turnToward(f, 0, f.team === 'PLAYER' ? 1 : -1, ms);
+      turnToward(f, 0, f.team === 'PLAYER' ? 1 : -1, ms, true);
       f.x += f.fx * f.speed * 1.3 * ms;
       f.y += f.fy * f.speed * 1.3 * ms;
       continue;

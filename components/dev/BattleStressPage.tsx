@@ -45,6 +45,8 @@ interface RunOptions {
   speed?: 1 | 2 | 4 | 8;
   /** Keep the last frame on screen (for screenshots). */
   hold?: boolean;
+  /** Stop on the deployment view, before the battle starts. */
+  deploymentOnly?: boolean;
 }
 
 const pct = (sorted: number[], p: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))] : 0);
@@ -89,6 +91,10 @@ export const BattleStressPage = () => {
       const base: View = { key: Date.now(), scenario, phase: 'DEPLOYMENT', player, enemy, positions, engagements: [], speed, routingTeam: null };
       setView(base);
       await wait(500);
+      if (opts.deploymentOnly) {
+        setStatus(`deployment ${scenario.id}`);
+        return {} as BrowserStressResult;
+      }
 
       const t0 = performance.now();
       const timeline = resolveBattle({ player, enemy, positions, seed: 1 });

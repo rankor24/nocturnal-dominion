@@ -1,9 +1,10 @@
 import { ArmyStack, GraphicsQuality, UNIT_DEFINITIONS } from '../../types';
 import type { StackVisual, StackVisualIndex } from './deaths';
+import { planRows, ROW_SPAN, RowPlan } from './deploy';
 import { Formation, slotPosition } from './formations';
 import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
 import { packColor, shade } from './color';
-import { RULES } from './rules';
+import { reachOf, RULES } from './rules';
 import type { BattleParticle, Team } from './types';
 
 export interface StackLayout {
@@ -23,16 +24,76 @@ export const globalVisualScale = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[
   return largest > maxPerSide ? maxPerSide / largest : 1;
 };
 
-/** On-screen block of one regiment: a RULES.formationAspect (wide:deep) rectangle of dots. */
-export const stackLayout = (stack: ArmyStack, sideArmy: ArmyStack[], globalScale: number, quality: GraphicsQuality): StackLayout => {
-  const total = sideTotal(sideArmy);
-  const densityMod = quality === 'BENCHMARK' && total > 10000 ? 0.5 : total > 100000 ? 0.7 : total > 10000 ? 0.9 : 1.0;
-  const hp = UNIT_DEFINITIONS[stack.defId]?.baseStats.hp ?? 10;
-  const radius = Math.max(0.5, (hp > 100 ? 2.5 : hp > 40 ? 1.8 : 1.2) * densityMod);
-  const visualCount = stack.count > 0 ? Math.max(1, Math.ceil(stack.count * globalScale)) : 0;
-  const files = Math.max(1, Math.ceil(Math.sqrt(visualCount * RULES.formationAspect)));
-  const gap = Math.max(2.5, radius * 2 + 1.2);
-  return { visualCount, radius, files, gap, width: files * gap, depth: Math.ceil(visualCount / files) * gap };
+/** A dot needs at least this many device pixels between neighbours to stay a dot. */
+export const MIN_PITCH_DEVICE_PX = 2;
+/** Share of a side's half of the field its dots may cover, and the depth one block may use (share of height). */
+const FILL = 0.34;
+const ZONE_HEIGHT = 0.4;
+const BLOCK_DEPTH = 0.19;
+
+/** Most dots one side can show on this field without turning into a solid smear. */
+export const pixelCap = (width: number, height: number, dpr: number): number => {
+  const pitch = MIN_PITCH_DEVICE_PX / dpr;
+  return Math.floor((width * height * ZONE_HEIGHT * FILL) / (pitch * pitch));
+};
+
+export interface LayoutContext {
+  width: number;
+  height: number;
+  dpr: number;
+  quality: GraphicsQuality;
+  /** Real soldiers → visible dots, one ratio for both sides. */
+  globalScale: number;
+  plans: Record<Team, Record<string, RowPlan>>;
+}
+
+export interface LayoutOptions {
+  width: number;
+  height: number;
+  dpr: number;
+  /** The quality tier's cap per side. The field's own cap (`pixelCap`) applies on top. */
+  maxPerSide: number;
+  quality: GraphicsQuality;
+}
+
+export const makeLayoutContext = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[], o: LayoutOptions): LayoutContext => ({
+  width: o.width,
+  height: o.height,
+  dpr: o.dpr,
+  quality: o.quality,
+  globalScale: globalVisualScale(playerArmy, enemyArmy, Math.min(o.maxPerSide, pixelCap(o.width, o.height, o.dpr))),
+  plans: { PLAYER: planRows(playerArmy, 'PLAYER'), ENEMY: planRows(enemyArmy, 'ENEMY') },
+});
+
+/**
+ * On-screen blocks of one side. A block is a RULES.formationAspect (wide:deep) rectangle of dots,
+ * squeezed to fit the slot the deployment plan gives it: first the dots move closer together, down to
+ * MIN_PITCH_DEVICE_PX, and the block gets wider or deeper than 3:1 only as far as the slot needs.
+ * Picture only: the rules keep using real counts and the 3:1 frontage formula.
+ */
+export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext): Record<string, StackLayout> => {
+  const total = sideTotal(army);
+  const densityMod = ctx.quality === 'BENCHMARK' && total > 10000 ? 0.5 : total > 100000 ? 0.7 : total > 10000 ? 0.9 : 1.0;
+  const minGap = MIN_PITCH_DEVICE_PX / ctx.dpr;
+  const maxDepth = ctx.height * BLOCK_DEPTH;
+  const layouts: Record<string, StackLayout> = {};
+  for (const stack of army) {
+    const hp = UNIT_DEFINITIONS[stack.defId]?.baseStats.hp ?? 10;
+    const baseRadius = Math.max(0.5, (hp > 100 ? 2.5 : hp > 40 ? 1.8 : 1.2) * densityMod);
+    const visualCount = stack.count > 0 ? Math.max(1, Math.ceil(stack.count * ctx.globalScale)) : 0;
+    const share = ctx.plans[team][stack.uid]?.share ?? 1;
+    const maxWidth = share * ROW_SPAN * ctx.width * 0.97;
+    const naturalGap = baseRadius * 2 + 1.2;
+    const fitGap = Math.sqrt((maxWidth * maxDepth * 0.85) / Math.max(1, visualCount));
+    const gap = Math.max(minGap, Math.min(naturalGap, fitGap));
+    const radius = Math.max(0.4, Math.min(baseRadius, (gap - 1) / 2));
+    const preferred = Math.ceil(Math.sqrt(visualCount * RULES.formationAspect));
+    const deepEnough = Math.ceil((visualCount * gap) / maxDepth);
+    const wideEnough = Math.max(1, Math.floor(maxWidth / gap));
+    const files = Math.max(1, Math.min(visualCount || 1, Math.max(deepEnough, Math.min(preferred, wideEnough))));
+    layouts[stack.uid] = { visualCount, radius, files, gap, width: files * gap, depth: Math.ceil(visualCount / files) * gap };
+  }
+  return layouts;
 };
 
 export interface SpawnInput {
@@ -43,6 +104,8 @@ export interface SpawnInput {
   height: number;
   maxPerSide: number;
   quality: GraphicsQuality;
+  /** Device pixel ratio the dots will be drawn at. */
+  dpr?: number;
   playerColor: string;
   enemyColor: string;
 }
@@ -60,17 +123,20 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
   const formations: Formation[] = [];
   const stacks: StackVisualIndex = new Map();
   const visuals: StackVisual[] = [];
-  const globalScale = globalVisualScale(input.playerArmy, input.enemyArmy, input.maxPerSide);
+  const layoutCtx = makeLayoutContext(input.playerArmy, input.enemyArmy, {
+    width: input.width, height: input.height, dpr: input.dpr ?? 1, maxPerSide: input.maxPerSide, quality: input.quality,
+  });
   const pos = { x: 0, y: 0 };
 
   const initSide = (army: ArmyStack[], team: Team) => {
     const teamColor = team === 'PLAYER' ? input.playerColor : input.enemyColor;
     const forwardY = team === 'PLAYER' ? -1 : 1;
+    const layouts = computeLayouts(army, team, layoutCtx);
 
     army.forEach(stack => {
       const def = UNIT_DEFINITIONS[stack.defId];
       if (!def || stack.count <= 0) return;
-      const layout = stackLayout(stack, army, globalScale, input.quality);
+      const layout = layouts[stack.uid];
       const deploy = input.positions[stack.uid];
       const cx = deploy ? deploy.x * input.width : input.width / 2;
       const cy = deploy ? deploy.y * input.height : (team === 'PLAYER' ? input.height - 50 : 50);
@@ -79,7 +145,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
       // Same team colour, lighter for shooters and lighter still for flyers, so a block's job reads at a glance.
       const color = shade(teamColor, isFlying ? 0.5 : role === 'RANGED' ? 0.38 : role === 'MAGIC' ? 0.2 : 0);
       const color32 = packColor(color);
-      const reach = role === 'RANGED' ? RULES.rangedReach : role === 'MAGIC' ? RULES.magicReach : RULES.meleeReach;
+      const reach = reachOf(stack.defId);
       const index = formations.length;
 
       const formation: Formation = {

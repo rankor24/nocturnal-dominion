@@ -1,4 +1,5 @@
 import { ArmyStack, UNIT_DEFINITIONS, UnitKind } from '../../types';
+import { getUnitRole } from './roles';
 
 export const RULES = {
   /** 5 min at 1×. Only 100k-scale grinds come near it. */
@@ -13,6 +14,8 @@ export const RULES = {
   meleeReach: 0.03,
   rangedReach: 0.5,
   magicReach: 0.42,
+  /** Longbows outrange crossbows: the archers' edge is time under fire, not stronger arrows. */
+  rangedReachByUnit: { skeleton_archer: 0.62, crossbowman: 0.45, heavy_arbalest: 0.5, bombard_cannon: 0.5, vampire_marksman: 0.52, vampire_hunter: 0.5 } as Record<string, number>,
   /** Regiment block shape, wide:deep. */
   formationAspect: 3,
   /** Ranks of a melee block that actually fight. */
@@ -22,10 +25,17 @@ export const RULES = {
    * Sanity check: 1000 vs 1000 Town Guards ≈ 30 s; 200 Bone Dragons vs 200 peasants = one tick after contact.
    */
   tickDamageScale: 0.15,
+  /**
+   * Ranged and magic units fire with every rank (melee only with its front ranks), so on the melee scale a
+   * volley duel is over in 1-3 s at any army size. This keeps a barrage lasting, so arrows are seen and a
+   * screen of melee in front of the archers has time to matter.
+   */
+  rangedDamageScale: 0.045,
   /** Higher = stacks fight what is directly opposite them on the field. */
   flankFalloff: 4,
   /** Ranged/magic weight multiplier for rear-rank targets. */
-  rangedRearBias: 1.5,
+  /** Below 1: shooters prefer the nearer front-rank screen over the rear rank behind it. */
+  rangedRearBias: 0.5,
   damageJitter: 0.2,
   defenseDivisor: 20,
   lifestealRatio: 0.2,
@@ -62,3 +72,11 @@ export const isFearless = (stack: ArmyStack): boolean =>
 /** Men of a melee regiment in contact: its front ranks. Same 3:1 block shape the canvas draws. */
 export const fightingMen = (count: number): number =>
   Math.min(count, Math.ceil(Math.sqrt(count * RULES.formationAspect)) * RULES.fightingRanks);
+
+/** Normalised reach of a unit type: melee must touch, shooters fire from range. Shared by the resolver and the canvas. */
+export const reachOf = (defId: string): number => {
+  const role = getUnitRole(defId);
+  if (role === 'MELEE') return RULES.meleeReach;
+  if (role === 'MAGIC') return RULES.magicReach;
+  return RULES.rangedReachByUnit[defId] ?? RULES.rangedReach;
+};

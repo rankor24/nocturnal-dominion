@@ -125,7 +125,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     name: 'Skeleton Archer',
     tier: UnitTier.SWARM,
     kind: UnitKind.UNDEAD,
-    baseStats: { damage: 3, hp: 6, speed: 5, defense: 1 },
+    baseStats: { damage: 8, hp: 10, speed: 5, defense: 1 },
     special: UnitSpecial.NONE, // Ranged logic handled by ID check in battle
     cost: { [ResourceType.BONE]: 80 },
     summonBatchSize: 100,

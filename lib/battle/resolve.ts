@@ -3,7 +3,7 @@ import { calculateStackStats, itemBonus } from '../armyUtils';
 import { DeployPositions, isFrontRank } from './deploy';
 import { createRng, Rng } from './rng';
 import { getUnitRole, isUnitFlying } from './roles';
-import { isFearless, RULES } from './rules';
+import { isFearless, reachOf, RULES } from './rules';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, StackFrame, Team, TimelineFrame } from './types';
 
 export interface ResolveInput {
@@ -73,10 +73,6 @@ export const likelyTarget = (attacker: ArmyStack, side: Team, enemies: ArmyStack
 const unitSpeed = (s: ArmyStack): number =>
   (UNIT_DEFINITIONS[s.defId]?.baseStats.speed ?? 5) * (isUnitFlying(s.defId) ? RULES.flyingSpeedMult : 1);
 
-const reachOf = (s: ArmyStack): number => {
-  const role = getUnitRole(s.defId);
-  return role === 'RANGED' ? RULES.rangedReach : role === 'MAGIC' ? RULES.magicReach : RULES.meleeReach;
-};
 
 /**
  * Distance still between two stacks after `tick` ticks of both sides advancing.
@@ -159,7 +155,7 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
     for (const { stack: attacker, side } of order) {
       if (attacker.count <= 0) continue;
       const foeSide = foe(side);
-      const reach = reachOf(attacker);
+      const reach = reachOf(attacker.defId);
       const inReach = armies[foeSide].filter(t => t.count > 0 && gapAt(attacker, t, input.positions, tick) <= reach);
       if (inReach.length === 0) {
         // Still closing in: record where we're heading so the canvas marches the right way.
@@ -176,7 +172,8 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
       const jitter = 1 - RULES.damageJitter / 2 + rng() * RULES.damageJitter;
       // Fractional HP on purpose: small stacks still chip away inside short ticks.
       const damage =
-        (atk.effectiveDamage * jitter * damageMultiplierAgainst(attacker, target) * RULES.tickDamageScale) /
+        (atk.effectiveDamage * jitter * damageMultiplierAgainst(attacker, target) *
+          (getUnitRole(attacker.defId) === 'MELEE' ? RULES.tickDamageScale : RULES.rangedDamageScale)) /
         (1 + defense / RULES.defenseDivisor);
 
       const before = target.count;

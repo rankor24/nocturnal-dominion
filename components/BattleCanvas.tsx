@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArmyStack } from '../types';
 import { useGameStore } from '../store/gameStore';
 import { PLAYBACK_STEP_MS } from '../store/battleStore';
@@ -9,9 +9,10 @@ import { effectCount, updateAndDrawEffects } from '../lib/battle/effects';
 import { dim32 } from '../lib/battle/color';
 import { PixelLayer } from '../lib/battle/pixelLayer';
 import { BattleSim } from '../lib/battle/battleSim';
-import { globalVisualScale, stackLayout } from '../lib/battle/spawn';
+import { computeLayouts, makeLayoutContext } from '../lib/battle/spawn';
 import { CorpseLayer } from '../lib/battle/corpseLayer';
-import { dotSize, drawDeployment, plotParticles } from '../lib/battle/renderCanvas2d';
+import { dotSize, drawBanners, drawDeployment, plotParticles } from '../lib/battle/renderCanvas2d';
+import { ClashHeat } from '../lib/battle/clashHeat';
 
 interface BattleCanvasProps {
     playerArmy: ArmyStack[];
@@ -56,6 +57,8 @@ export const BattleCanvas = ({
     const corpseLayerRef = useRef(new CorpseLayer());
     const perfTrackerRef = useRef(new BattlePerfTracker());
     const dotLayerRef = useRef(new PixelLayer());
+    const heatRef = useRef(new ClashHeat());
+    const countsRef = useRef(new Map<string, number>());
     const animationFrameRef = useRef(0);
     const lastTimeRef = useRef(0);
     /** Draw every n-th dot when the machine cannot keep up. 1 = everything. */
@@ -83,12 +86,18 @@ export const BattleCanvas = ({
     const dragOffset = useRef({ x: 0, y: 0 });
 
     // --- INPUT (deployment): hit-test the real block footprint ---
-    const hitStack = (army: ArmyStack[], x: number, y: number) => {
-        const scale = globalVisualScale(livePlayerArmy.current, liveEnemyArmy.current, qualityConfig.maxVisiblePerSide);
+    const layouts = useMemo(() => {
+        const layoutCtx = makeLayoutContext(playerArmy, enemyArmy, { width, height, dpr, maxPerSide: qualityConfig.maxVisiblePerSide, quality });
+        return { PLAYER: computeLayouts(playerArmy, 'PLAYER', layoutCtx), ENEMY: computeLayouts(enemyArmy, 'ENEMY', layoutCtx) };
+    }, [playerArmy, enemyArmy, width, height, dpr, quality]);
+    const liveLayouts = useRef(layouts);
+    liveLayouts.current = layouts;
+
+    const hitStack = (army: ArmyStack[], team: Team, x: number, y: number) => {
         return army.find(stack => {
             const pos = livePositions.current[stack.uid];
-            if (!pos) return false;
-            const layout = stackLayout(stack, army, scale, quality);
+            const layout = liveLayouts.current[team][stack.uid];
+            if (!pos || !layout) return false;
             return Math.abs(x - pos.x * width) < Math.max(MIN_HIT, layout.width) / 2
                 && Math.abs(y - pos.y * height) < Math.max(MIN_HIT, layout.depth) / 2;
         });
@@ -101,7 +110,7 @@ export const BattleCanvas = ({
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        const own = hitStack(livePlayerArmy.current, x, y);
+        const own = hitStack(livePlayerArmy.current, 'PLAYER', x, y);
         if (own) {
             const pos = livePositions.current[own.uid];
             setDraggingId(own.uid);
@@ -110,7 +119,7 @@ export const BattleCanvas = ({
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
             return;
         }
-        const foe = hitStack(liveEnemyArmy.current, x, y);
+        const foe = hitStack(liveEnemyArmy.current, 'ENEMY', x, y);
         onSelectStack(foe ? foe.uid : null);
     };
 
@@ -118,7 +127,10 @@ export const BattleCanvas = ({
         if (phase !== 'DEPLOYMENT' || !draggingId) return;
         const rect = canvasRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const newX = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left - dragOffset.current.x) / width));
+        // A wide block stops at the edge of the field instead of hanging over it.
+        const halfWidth = Math.min(0.5, (liveLayouts.current.PLAYER[draggingId]?.width ?? 0) / 2 / width);
+        const minX = Math.max(0.05, halfWidth);
+        const newX = Math.max(minX, Math.min(1 - minX, (e.clientX - rect.left - dragOffset.current.x) / width));
         const newY = Math.max(0.55, Math.min(0.95, (e.clientY - rect.top - dragOffset.current.y) / height));
         onUpdatePosition(draggingId, newX, newY);
     };
@@ -136,6 +148,7 @@ export const BattleCanvas = ({
         const corpses = corpseLayerRef.current;
         corpses.resize(width, height, dpr);
         dotLayerRef.current.resize(width, height, dpr);
+        heatRef.current.resize(width, height);
         const sim = simRef.current;
         if (!prev.width || !prev.height || sim.particles.length === 0) return;
         const sx = width / prev.width;
@@ -161,10 +174,12 @@ export const BattleCanvas = ({
             height: sizeRef.current.height,
             maxPerSide: qualityConfig.maxVisiblePerSide,
             quality,
+            dpr,
             playerColor,
             enemyColor,
         }, qualityConfig.maxEffects);
         corpseLayerRef.current.clear();
+        heatRef.current.clear();
         strideRef.current = 1;
         loadRef.current = { ema: 0, over: 0, under: 0 };
         lastTimeRef.current = 0;
@@ -217,6 +232,7 @@ export const BattleCanvas = ({
         const onDeath = (victim: BattleParticle) => {
             const sim = simRef.current;
             corpseLayerRef.current.stamp(victim.x, victim.y, dotSize(victim.radius, dpr), dim32(victim.color32, CORPSE_DIM));
+            heatRef.current.add(victim.x, victim.y);
             for (let g = 0; g < 3; g++) {
                 sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, victim.color32);
             }
@@ -245,8 +261,7 @@ export const BattleCanvas = ({
                     enemyArmy: liveEnemyArmy.current,
                     positions: livePositions.current,
                     playerColor, enemyColor, draggingId, selectedUid,
-                    maxPerSide: qualityConfig.maxVisiblePerSide,
-                    quality,
+                    layouts: liveLayouts.current,
                 });
                 schedule();
                 return;
@@ -275,6 +290,8 @@ export const BattleCanvas = ({
                 }
             }
 
+            heatRef.current.step(battleMs);
+            heatRef.current.draw(ctx, width, height);
             corpses.drawTo(ctx, width, height);
             dots.clear();
             fx.gore.updateAndPlot(dots, timeScale);
@@ -286,6 +303,12 @@ export const BattleCanvas = ({
             updateAndDrawEffects(ctx, fx, timeScale, qualityConfig.maxEffects);
             const effectsMs = performance.now() - effectsStart;
             ctx.restore();
+
+            const counts = countsRef.current;
+            counts.clear();
+            for (const st of livePlayerArmy.current) counts.set(st.uid, st.count);
+            for (const st of liveEnemyArmy.current) counts.set(st.uid, st.count);
+            drawBanners(ctx, { formations: sim.formations, visuals: sim.visuals, counts, playerColor, enemyColor, width, height });
 
             if (showPerf || liveOnFrame.current) {
                 const alive = sim.aliveCount();

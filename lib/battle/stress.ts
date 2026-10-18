@@ -6,7 +6,7 @@ import { autoDeploy } from './deploy';
 import { sampleTimeline } from './playback';
 import { resolveBattle } from './resolve';
 import { garrisonSeed } from './rng';
-import { globalVisualScale } from './spawn';
+import { makeLayoutContext } from './spawn';
 import type { BattleTimeline } from './types';
 
 /** Largest army the game allows (store/gameStore.ts GLOBAL_ARMY_CAP). */
@@ -159,7 +159,7 @@ export const runHeadless = (s: StressScenario, maxSeconds = 30): HeadlessResult 
   sim.spawn({
     playerArmy: player, enemyArmy: enemy, positions, width, height,
     maxPerSide: BATTLE_QUALITY[s.quality].maxVisiblePerSide,
-    quality: s.quality, playerColor: '#ef4444', enemyColor: '#fbbf24',
+    quality: s.quality, dpr: 1, playerColor: '#ef4444', enemyColor: '#fbbf24',
   }, BATTLE_QUALITY[s.quality].maxEffects);
   const spawnMs = performance.now() - t0;
   const visibleDots = sim.particles.length;
@@ -240,5 +240,6 @@ export const runHeadless = (s: StressScenario, maxSeconds = 30): HeadlessResult 
 /** Visible-dot scale for a scenario without running it (quick check of how hard the cap bites). */
 export const visibleScale = (s: StressScenario): number => {
   const { player, enemy } = buildArmies(s);
-  return globalVisualScale(player, enemy, BATTLE_QUALITY[s.quality].maxVisiblePerSide);
+  const { width, height } = SCREENS[s.screen];
+  return makeLayoutContext(player, enemy, { width, height, dpr: 1, maxPerSide: BATTLE_QUALITY[s.quality].maxVisiblePerSide, quality: s.quality }).globalScale;
 };
