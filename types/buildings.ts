@@ -42,8 +42,7 @@ export interface ActiveBuilding {
   paused?: boolean;
 }
 
-// Helper for placeholders to ensure the game looks good immediately
-const PH = (text: string, color: string) => `https://placehold.co/128x128/transparent/${color}.png?text=${encodeURIComponent(text)}&font=playfair-display`;
+const buildingImage = (id: string) => `${import.meta.env.BASE_URL}assets/buildings/${id}.png`;
 
 export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
   // --- CITADEL START ---
@@ -61,7 +60,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.2,
     maxSlavesBase: 2000, 
     unique: true,
-    image: 'https://storage.googleapis.com/nocturnal24/images/Dark%20citadel.png'
+    image: buildingImage('dark_citadel')
   },
 
   // --- STORAGE CHAIN (TIER 1) ---
@@ -79,7 +78,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Silo', 'ef4444')
+    image: buildingImage('blood_silo')
   },
   ossuary: {
     id: 'ossuary',
@@ -95,7 +94,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Ossuary', 'd4d4d8')
+    image: buildingImage('ossuary')
   },
   soul_cairn: {
     id: 'soul_cairn',
@@ -111,7 +110,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Cairn', '3b82f6')
+    image: buildingImage('soul_cairn')
   },
   treasury: {
     id: 'treasury',
@@ -127,7 +126,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Vault', 'eab308')
+    image: buildingImage('treasury')
   },
   warehouse: {
     id: 'warehouse',
@@ -143,7 +142,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Depot', '71717a')
+    image: buildingImage('warehouse')
   },
   armory_storage: { // Renamed from armory to avoid conflict if any, though necrotic_armory exists
     id: 'armory_storage',
@@ -159,7 +158,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'basic_logistics',
-    image: PH('Armory', '9ca3af')
+    image: buildingImage('armory_storage')
   },
 
   // --- STORAGE CHAIN (TIER 2 - UPGRADES) ---
@@ -178,7 +177,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     requiredTech: 'deep_storage',
     requires: ['blood_silo'],
-    image: PH('Crimson', '991b1b')
+    image: buildingImage('crimson_vault')
   },
   spirit_tower: {
     id: 'spirit_tower',
@@ -195,7 +194,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     requiredTech: 'deep_storage',
     requires: ['soul_cairn'],
-    image: PH('Tower', '8b5cf6')
+    image: buildingImage('spirit_tower')
   },
   fortified_depot: {
     id: 'fortified_depot',
@@ -212,7 +211,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     requiredTech: 'deep_storage',
     requires: ['warehouse'],
-    image: PH('Fort', '52525b')
+    image: buildingImage('fortified_depot')
   },
   dimensional_pocket: {
     id: 'dimensional_pocket',
@@ -232,7 +231,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 0,
     requiredTech: 'void_manipulation',
-    image: PH('Pocket', 'c026d3')
+    image: buildingImage('dimensional_pocket')
   },
 
   // --- SURVIVAL CHAIN (TIER 1) ---
@@ -249,7 +248,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.3,
     productionScaling: 1.0,
     maxSlavesBase: 500, 
-    image: 'https://storage.googleapis.com/nocturnal24/images/blood%20font2.png'
+    image: buildingImage('blood_font')
   },
   human_pen: {
     id: 'human_pen',
@@ -265,7 +264,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500, 
     requires: ['blood_font'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/pen2.png'
+    image: buildingImage('human_pen')
   },
   feeding_pit: {
     id: 'feeding_pit',
@@ -281,7 +280,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requires: ['human_pen'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/Souls.png'
+    image: buildingImage('feeding_pit')
   },
   slave_quarters: {
     id: 'slave_quarters',
@@ -298,7 +297,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 2000, 
     requiredTech: 'dark_architecture',
     requires: ['human_pen'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/quarters2.png'
+    image: buildingImage('slave_quarters')
   },
 
   // --- SURVIVAL CHAIN (TIER 2 - UPGRADES) ---
@@ -317,7 +316,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 1500,
     requiredTech: 'crimson_engineering',
     requires: ['blood_font'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/Blood%20Pool.png'
+    image: buildingImage('crimson_reservoir')
   },
   soul_conduit: {
     id: 'soul_conduit',
@@ -334,7 +333,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 1000,
     requiredTech: 'soul_harvesting',
     requires: ['feeding_pit'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/soul%20conduit.png'
+    image: buildingImage('soul_conduit')
   },
 
   // --- CONSTRUCTION CHAIN (TIER 1) ---
@@ -351,7 +350,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.3,
     productionScaling: 1.0,
     maxSlavesBase: 500,
-    image: 'https://storage.googleapis.com/nocturnal24/images/graveyard2.png'
+    image: buildingImage('graveyard')
   },
   quarry: {
     id: 'quarry',
@@ -366,7 +365,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.3,
     productionScaling: 1.0,
     maxSlavesBase: 500,
-    image: 'https://storage.googleapis.com/nocturnal24/images/obsidian%20quarry.png'
+    image: buildingImage('quarry')
   },
   bone_carver: {
     id: 'bone_carver',
@@ -381,7 +380,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.1,
     maxSlavesBase: 400,
     requiredTech: 'skeletal_mastery',
-    image: 'https://storage.googleapis.com/nocturnal24/images/Bone%20carver.png'
+    image: buildingImage('bone_carver')
   },
 
   // --- CONSTRUCTION CHAIN (TIER 2) ---
@@ -400,7 +399,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 3000,
     requiredTech: 'deep_excavation',
     requires: ['graveyard', 'quarry'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/Catacombs.png'
+    image: buildingImage('catacomb_complex')
   },
 
   // --- METAL & WAR CHAIN ---
@@ -418,7 +417,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requires: ['quarry'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/Blood%20forge.png'
+    image: buildingImage('blood_forge')
   },
   obsidian_smelter: {
     id: 'obsidian_smelter',
@@ -433,7 +432,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requires: ['blood_forge'],
-    image: 'https://storage.googleapis.com/nocturnal24/images/smelter2.png'
+    image: buildingImage('obsidian_smelter')
   },
   necrotic_armory: {
     id: 'necrotic_armory',
@@ -449,7 +448,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 400,
     requires: ['obsidian_smelter'],
     requiredTech: 'necrotic_metallurgy',
-    image: 'https://storage.googleapis.com/nocturnal24/images/armory2.png'
+    image: buildingImage('necrotic_armory')
   },
 
   // --- CITADEL & HEROES ---
@@ -467,7 +466,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 1000, 
     requiredTech: 'noble_lineage',
-    image: 'https://storage.googleapis.com/nocturnal24/images/manor.png'
+    image: buildingImage('vampire_manor')
   },
   throne_of_night: {
     id: 'throne_of_night',
@@ -485,7 +484,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     unique: true,
     requiredTech: 'dark_sovereignty',
     requires: ['vampire_manor'],
-    image: PH('Throne', 'facc15')
+    image: buildingImage('throne_of_night')
   },
 
   // --- MILITARY INFRASTRUCTURE ---
@@ -503,7 +502,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 200,
     requiredTech: 'ethereal_binding',
-    image: 'https://storage.googleapis.com/nocturnal24/images/spire.png'
+    image: buildingImage('spire_of_wailing')
   },
   dueling_grounds: {
     id: 'dueling_grounds',
@@ -518,7 +517,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requiredTech: 'sanguine_aristocracy',
-    image: 'https://storage.googleapis.com/nocturnal24/images/Dueling%20sands.png'
+    image: buildingImage('dueling_grounds')
   },
   bone_bowyer: {
     id: 'bone_bowyer',
@@ -534,7 +533,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 400,
     requiredTech: 'skeletal_archery',
-    image: PH('Bowyer', 'f5f5f4')
+    image: buildingImage('bone_bowyer')
   },
   sanguine_fletcher: {
     id: 'sanguine_fletcher',
@@ -551,7 +550,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 300,
     requiredTech: 'blood_ballistics',
     requires: ['dueling_grounds'],
-    image: PH('Fletcher', '7f1d1d')
+    image: buildingImage('sanguine_fletcher')
   },
   cursed_library: {
     id: 'cursed_library',
@@ -567,7 +566,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 300,
     requiredTech: 'phylactery_crafting',
-    image: PH('Library', '818cf8')
+    image: buildingImage('cursed_library')
   },
   hall_of_lords: { 
     id: 'hall_of_lords',
@@ -581,7 +580,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requiredTech: 'dark_court',
-    image: PH('Hall', 'c026d3')
+    image: buildingImage('hall_of_lords')
   },
 
   // --- MAGIC CHAIN ---
@@ -600,7 +599,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 500, 
     requires: ['blood_forge'],
     requiredTech: 'blood_sorcery',
-    image: 'https://storage.googleapis.com/nocturnal24/images/altar.png'
+    image: buildingImage('blood_altar')
   },
   alchemy_wing: {
     id: 'alchemy_wing',
@@ -616,7 +615,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 400,
     requires: ['blood_altar'],
     requiredTech: 'alchemy_basics',
-    image: 'https://storage.googleapis.com/nocturnal24/images/Lab.png'
+    image: buildingImage('alchemy_wing')
   },
   void_rift: {
     id: 'void_rift',
@@ -633,7 +632,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 500,
     requires: ['alchemy_wing'],
     requiredTech: 'void_manipulation',
-    image: 'https://storage.googleapis.com/nocturnal24/images/rift.png'
+    image: buildingImage('void_rift')
   },
 
   // --- ELITE TRAINING CHAIN ---
@@ -652,7 +651,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 300,
     requires: ['blood_altar'],
     requiredTech: 'skeletal_mastery',
-    image: PH('Sanctum', '22c55e')
+    image: buildingImage('necromancy_sanctum')
   },
 
   // --- PARASITIC CHAIN (On Enemy Territory) ---
@@ -670,7 +669,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     placement: BuildingPlacement.ENEMY,
     requiredTech: 'subversive_influence',
-    image: PH('Totem', '84cc16')
+    image: buildingImage('whispering_totem')
   },
   shadow_siphon: {
     id: 'shadow_siphon',
@@ -686,7 +685,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     placement: BuildingPlacement.ENEMY,
     requiredTech: 'resource_leeching',
-    image: PH('Siphon', '14b8a6')
+    image: buildingImage('shadow_siphon')
   },
   blood_tax_office: {
     id: 'blood_tax_office',
@@ -702,7 +701,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     placement: BuildingPlacement.ENEMY,
     requiredTech: 'blood_tithe_rights',
-    image: PH('Tax', 'eab308')
+    image: buildingImage('blood_tax_office')
   },
 
   // --- SYMBIOTIC CHAIN (On Enemy Territory) ---
@@ -720,7 +719,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     maxSlavesBase: 0,
     placement: BuildingPlacement.ENEMY,
     requiredTech: 'cult_propagation',
-    image: PH('Lodge', '6366f1')
+    image: buildingImage('cultist_lodge')
   },
   
   // --- ECONOMY / MERCENARY CHAIN ---
@@ -737,6 +736,6 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     productionScaling: 1.0,
     maxSlavesBase: 500,
     requiredTech: 'mercenary_contracts',
-    image: PH('Market', 'd4af37')
+    image: buildingImage('shadow_market')
   }
 };

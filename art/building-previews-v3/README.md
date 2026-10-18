@@ -18,5 +18,6 @@
 - 41 files decoded successfully; 41 unique IDs match all 41 source definitions. All four corners of every file have alpha <= 1/255. Six files have faint 1/255 alpha at one or two corners.
 - Pixel density, padding and apparent scale vary among generated masters; exact source pixel grids are not guaranteed. The gallery provides small-size comparisons; actual in-game readability is not yet verified.
 - Browser security policy prevented automated inspection of the local gallery. The HTML is saved and can be opened manually.
-- No application source or game image references were changed. Earlier/rejected generations remain separate.
+- Building art is now installed under public/assets/buildings/ and all 41 definitions in types/buildings.ts use those local images. Earlier/rejected generations remain separate.
+- Integration check: all 41 public PNGs match their selected source hashes, are included in the production build, and return HTTP 200 with image/png from the live game server. Build passed. The live Blood Font inspector was visually inspected; its image decoded successfully and the browser console had no errors. Other building screens were not exhaustively clicked through. Type-checking reports icon-prop errors in untouched files; there is no lint script.
 

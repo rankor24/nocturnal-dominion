@@ -1,0 +1,92 @@
+[
+  {
+    "id": "zombie",
+    "name": "Rotting Zombie",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d68627af-cf70-4f85-89c4-b10e14e270aa.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: A single stocky shambling reanimated infantry corpse, heavy dull shoulders and slack menacing face, ashen grey and bruised maroon decaying skin, ragged dark burial clothes and blood-stained hands. Tough expendable fodder, not a muscular giant or elite knight. No green skin. Upper torso close portrait.. ACTUAL GAME DEFINITION: Rotting Zombie; \"Cheap fodder. High HP, low damage.\", Role TANK; special NONE; damage: 2, hp: 18, speed: 2, defense: 2. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "zombie",
+      "name": "Rotting Zombie",
+      "description": "\"Cheap fodder. High HP, low damage.\",",
+      "special": "NONE",
+      "tier": "TANK",
+      "kind": "UNDEAD",
+      "stats": "damage: 2, hp: 18, speed: 2, defense: 2",
+      "cost": "[ResourceType.SOULS]: 20, [ResourceType.BLOOD]: 20",
+      "requiredBuilding": ""
+    },
+    "status": "portrait direction candidate; not installed"
+  },
+  {
+    "id": "skeleton_warrior",
+    "name": "Skeleton Warrior",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-172dd477-c1e7-4b1a-b596-1bdb231d5705.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One expendable skeletal infantry soldier, weathered ivory skull and visible upper ribs, rusty simple iron helmet, battered round shield and notched sword, scraps of crimson cloth. Lean bony silhouette, ordinary rank-and-file infantry, not a royal armored champion. Upper torso and shield.. ACTUAL GAME DEFINITION: Skeleton Warrior; \"Basic infantry. Scales with numbers.\", Role SWARM; special SWARM_TACTICS; damage: 4, hp: 8, speed: 5, defense: 3. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "skeleton_warrior",
+      "name": "Skeleton Warrior",
+      "description": "\"Basic infantry. Scales with numbers.\",",
+      "special": "SWARM_TACTICS",
+      "tier": "SWARM",
+      "kind": "UNDEAD",
+      "stats": "damage: 4, hp: 8, speed: 5, defense: 3",
+      "cost": "[ResourceType.BONE]: 50",
+      "requiredBuilding": ""
+    },
+    "status": "portrait direction candidate; not installed"
+  },
+  {
+    "id": "blood_knight",
+    "name": "Blood Knight",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d9996c5b-b5fe-4791-b682-0d141b785a1c.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One imposing adult female vampire warrior, pale angular aristocratic face, subtle visible fangs, long dark hair, elaborate but functional blackened Gothic plate armor with deep crimson lacquer, crimson cape and blood-stained longsword beside face. Fierce disciplined elite lifestealing warrior, fully armored, strong shoulders and elegant menace. Upper torso and sword.. ACTUAL GAME DEFINITION: Blood Knight; \"Vampiric warriors who heal on hit.\", Role ELITE; special LIFESTEAL; damage: 25, hp: 90, speed: 7, defense: 10. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "blood_knight",
+      "name": "Blood Knight",
+      "description": "\"Vampiric warriors who heal on hit.\",",
+      "special": "LIFESTEAL",
+      "tier": "ELITE",
+      "kind": "UNDEAD",
+      "stats": "damage: 25, hp: 90, speed: 7, defense: 10",
+      "cost": "[ResourceType.BLOOD]: 1000, [ResourceType.IRON]: 200, [ResourceType.DARK_ARMOR]: 50",
+      "requiredBuilding": "dueling_grounds"
+    },
+    "status": "portrait direction candidate; not installed"
+  },
+  {
+    "id": "spectre",
+    "name": "Wailing Spectre",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-c05fcf79-8613-4b4a-8463-3f8c8f535f80.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One incorporeal wailing spirit with an elongated pale spectral face and hollow eyes beneath torn translucent hooded burial robes. Body trails into icy BLUE mist, one spectral hand reaching forward, haunted tragic menace rather than cartoon ghost. Clearly intangible evasive unit, no solid armor. Upper body close portrait.. ACTUAL GAME DEFINITION: Wailing Spectre; \"Incorporeal spirits. 33% Evasion.\", Role SUPPORT; special EVASION; damage: 8, hp: 15, speed: 8, defense: 0. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "spectre",
+      "name": "Wailing Spectre",
+      "description": "\"Incorporeal spirits. 33% Evasion.\",",
+      "special": "EVASION",
+      "tier": "SUPPORT",
+      "kind": "UNDEAD",
+      "stats": "damage: 8, hp: 15, speed: 8, defense: 0",
+      "cost": "[ResourceType.SOULS]: 150, [ResourceType.ESSENCE]: 10",
+      "requiredBuilding": "spire_of_wailing"
+    },
+    "status": "portrait direction candidate; not installed"
+  },
+  {
+    "id": "lich",
+    "name": "Arch Lich",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-dd4d1bb2-285d-4f08-996a-4d34aa40cbc7.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One ancient skeletal dark caster with coherent ivory skull features, dark ornate high-collared robes, black obsidian shoulder guards, staff topped with a violet phylactery, restrained PURPLE necromantic fire in one skeletal hand, blood-red cloth lining. Regenerating sorcerer, not a melee knight. Upper torso, skull and staff close portrait.. ACTUAL GAME DEFINITION: Arch Lich; \"Dark casters with regeneration.\", Role CASTER; special REGENERATION; damage: 40, hp: 50, speed: 5, defense: 5. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "lich",
+      "name": "Arch Lich",
+      "description": "\"Dark casters with regeneration.\",",
+      "special": "REGENERATION",
+      "tier": "CASTER",
+      "kind": "UNDEAD",
+      "stats": "damage: 40, hp: 50, speed: 5, defense: 5",
+      "cost": "[ResourceType.CONCENTRATED_ESSENCE]: 20, [ResourceType.BONE]: 1000",
+      "requiredBuilding": "cursed_library"
+    },
+    "status": "portrait direction candidate; not installed"
+  }
+]
