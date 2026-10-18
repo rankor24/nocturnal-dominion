@@ -6,6 +6,8 @@ export interface BattlePerfFrame {
   activeParticles: number;
   deadParticles: number;
   effects: number;
+  /** Real time since the previous frame (what the player feels as fps). */
+  intervalMs?: number;
 }
 
 const EMPTY_FRAME: BattlePerfFrame = {

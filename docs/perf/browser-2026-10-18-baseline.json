@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-18",
+  "label": "baseline (before Phase R/V/A)",
+  "env": "Claude desktop built-in browser pane, Chrome 152, 16 cores, dpr 1.25, 1280x720 canvas",
+  "method": "?stress=1 page, uncapped frame loop (frames back to back), 8 s of battle per row. frameMs = CPU milliseconds per frame (sim + draw submission). capacityFps = 1000 / frameMs. Real display fps was not measurable: the pane throttles animation frames to ~1/s when the window is not in front.",
+  "rows": [
+    { "scenario": "archers+screen 1k vs mirror, MEDIUM",     "dots": 2000,   "frameMs": 1.8,   "renderMs": 1.5,   "simMs": 0.1,  "capacityFps": 540.6, "fxPeak": 731 },
+    { "scenario": "archers+screen 5k vs mirror, MEDIUM",     "dots": 10000,  "frameMs": 14.6,  "renderMs": 14.1,  "simMs": 0.3,  "capacityFps": 68.5,  "fxPeak": 748 },
+    { "scenario": "archers+screen 15k vs mirror, HIGH",      "dots": 24992,  "frameMs": 44.1,  "renderMs": 42.3,  "simMs": 1.2,  "capacityFps": 22.7,  "fxPeak": 1247 },
+    { "scenario": "archers+screen 50k vs mirror, ULTRA",     "dots": 100000, "frameMs": 150.5, "renderMs": 135.3, "simMs": 12.5, "capacityFps": 6.6,   "fxPeak": 2047 },
+    { "scenario": "archers+screen 100k vs mirror, BENCHMARK","dots": 200000, "frameMs": 485.7, "renderMs": 428.4, "simMs": 50.6, "capacityFps": 2.1,   "fxPeak": 2500 },
+    { "scenario": "archers+screen 500k vs mirror, BENCHMARK","dots": 200000, "frameMs": 425.9, "renderMs": 372.7, "simMs": 24.8, "capacityFps": 2.3,   "fxPeak": 2500 }
+  ]
+}

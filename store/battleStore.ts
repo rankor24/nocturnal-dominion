@@ -6,7 +6,8 @@ import { createRng, garrisonSeed, hashString } from '../lib/battle/rng';
 import { autoDeploy } from '../lib/battle/deploy';
 import { resolveBattle, unitHp } from '../lib/battle/resolve';
 import { RULES } from '../lib/battle/rules';
-import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, StackFrame, Team } from '../lib/battle/types';
+import { battleDuration, sampleTimeline } from '../lib/battle/playback';
+import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, Team } from '../lib/battle/types';
 export type { CombatLogEntry } from '../lib/battle/types';
 
 export type PlaybackSpeed = 1 | 2 | 4 | 8;
@@ -139,26 +140,6 @@ export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier, s
 /** How often playback updates the store, in real ms. */
 export const PLAYBACK_STEP_MS = RULES.tickMs;
 
-/**
- * Whole fight at 1×: a fixed RULES.tickMs per tick, no clamp. An overwhelming army
- * finishes in a blink; an even grind takes as long as it really takes.
- */
-export const battleDuration = (timeline: BattleTimeline): number =>
-    Math.max(RULES.tickMs, (timeline.frames.length - 1) * RULES.tickMs);
-
-/** Blend two tick snapshots so counts fall smoothly — one continuous fight, no steps. */
-const blendArmy = (initial: ArmyStack[], a: StackFrame[], b: StackFrame[], t: number): ArmyStack[] =>
-    initial.map(s => {
-        const fa = a.find(fr => fr.uid === s.uid);
-        const fb = b.find(fr => fr.uid === s.uid) ?? fa;
-        if (!fa || !fb) return s;
-        return {
-            ...s,
-            count: Math.round(fa.count + (fb.count - fa.count) * t),
-            totalHp: fa.totalHp + (fb.totalHp - fa.totalHp) * t,
-        };
-    });
-
 const LOG_CAP = 200;
 
 const finishBattle = (set: SetFn, get: GetFn) => {
@@ -231,27 +212,20 @@ const scheduleNextStep = (set: SetFn, get: GetFn) => {
         if (!st.timeline || !st.isFighting || st.isPaused) return;
         const { frames } = st.timeline;
         const elapsedMs = st.elapsedMs + PLAYBACK_STEP_MS * st.playbackSpeed;
-        const position = (elapsedMs / battleDuration(st.timeline)) * (frames.length - 1);
-        if (position >= frames.length - 1) {
+        const sample = sampleTimeline(st.timeline, elapsedMs, st.initialPlayerArmy, st.initialEnemyArmy);
+        if (sample.done) {
             finishBattle(set, get);
             return;
         }
-        const i = Math.floor(position);
-        const t = position - i;
-        const a = frames[i];
-        const b = frames[i + 1];
         // Events from every tick passed since the last step (several at 4×).
-        const newLogs = frames.slice(st.frameIndex + 1, i + 1).flatMap(f => f.log);
+        const newLogs = frames.slice(st.frameIndex + 1, sample.frameIndex + 1).flatMap(f => f.log);
         set({
             elapsedMs,
-            frameIndex: i,
-            playerArmy: blendArmy(st.initialPlayerArmy, a.player, b.player, t),
-            enemyArmy: blendArmy(st.initialEnemyArmy, a.enemy, b.enemy, t),
-            engagements: a.engagements,
-            morale: {
-                PLAYER: a.morale.PLAYER + (b.morale.PLAYER - a.morale.PLAYER) * t,
-                ENEMY: a.morale.ENEMY + (b.morale.ENEMY - a.morale.ENEMY) * t,
-            },
+            frameIndex: sample.frameIndex,
+            playerArmy: sample.player,
+            enemyArmy: sample.enemy,
+            engagements: sample.engagements,
+            morale: sample.morale,
             logs: newLogs.length > 0 ? [...st.logs, ...newLogs].slice(-LOG_CAP) : st.logs,
             playbackTimer: null,
         });

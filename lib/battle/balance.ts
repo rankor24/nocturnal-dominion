@@ -1,7 +1,8 @@
 import { calculateArmyPower } from '../armyUtils';
 import { useGameStore } from '../../store/gameStore';
 import { useTerritoryStore } from '../../store/territoryStore';
-import { battleDuration, generateEnemyGarrison } from '../../store/battleStore';
+import { generateEnemyGarrison } from '../../store/battleStore';
+import { battleDuration } from './playback';
 import { autoDeploy } from './deploy';
 import { resolveBattle } from './resolve';
 import { garrisonSeed } from './rng';

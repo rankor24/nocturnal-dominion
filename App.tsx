@@ -193,4 +193,9 @@ const App = () => {
 };
 
 const root = createRoot(document.getElementById('root')!);
-root.render(<App />);
+// Dev-only battle benchmark page: http://localhost:3000/?stress=1
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('stress')) {
+  import('./components/dev/BattleStressPage').then(m => root.render(<m.BattleStressPage />));
+} else {
+  root.render(<App />);
+}

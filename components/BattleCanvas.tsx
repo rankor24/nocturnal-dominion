@@ -4,13 +4,11 @@ import { useGameStore } from '../store/gameStore';
 import { PLAYBACK_STEP_MS } from '../store/battleStore';
 import { BATTLE_QUALITY } from '../lib/battleQuality';
 import { BattleParticle, Engagement, Team } from '../lib/battle/types';
-import { BattlePerfTracker, drawPerfOverlay } from '../lib/battle/perf';
-import { createEffects, updateAndDrawEffects } from '../lib/battle/effects';
+import { BattlePerfFrame, BattlePerfTracker, drawPerfOverlay } from '../lib/battle/perf';
+import { updateAndDrawEffects } from '../lib/battle/effects';
 import { DotSpriteCache } from '../lib/battle/dotSprites';
-import { drainKills, queueStackLosses, StackVisual, StackVisualIndex } from '../lib/battle/deaths';
-import { Formation, stepFormations } from '../lib/battle/formations';
-import { globalVisualScale, spawnParticles, stackLayout } from '../lib/battle/spawn';
-import { emitVolleys, stepDots } from '../lib/battle/simulation';
+import { BattleSim } from '../lib/battle/battleSim';
+import { globalVisualScale, stackLayout } from '../lib/battle/spawn';
 import { CorpseLayer } from '../lib/battle/corpseLayer';
 import { drawDeployment, drawParticles } from '../lib/battle/renderCanvas2d';
 
@@ -32,6 +30,10 @@ interface BattleCanvasProps {
     routingTeam: Team | null;
     selectedUid: string | null;
     onSelectStack: (uid: string | null) => void;
+    /** Per-frame timing, for the stress page. Costs nothing when omitted. */
+    onFrame?: (frame: BattlePerfFrame) => void;
+    /** Run frames back to back instead of on the display's refresh. Stress page only: measures headroom even in a background window. */
+    uncapped?: boolean;
 }
 
 const TIME_BASE_SPEED = 0.3;
@@ -40,7 +42,7 @@ const MIN_HIT = 30;
 
 export const BattleCanvas = ({
     playerArmy, enemyArmy, width, height, isPaused, playerColor, enemyColor, phase,
-    deploymentPositions, onUpdatePosition, engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack,
+    deploymentPositions, onUpdatePosition, engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, onFrame, uncapped = false,
 }: BattleCanvasProps) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const quality = useGameStore(s => s.settings.graphics);
@@ -49,14 +51,7 @@ export const BattleCanvas = ({
     const dpr = Math.min(2, window.devicePixelRatio || 1);
 
     // Battle state lives in refs: mutated every frame, never triggers React renders
-    const particlesRef = useRef<BattleParticle[]>([]);
-    const formationsRef = useRef<Formation[]>([]);
-    const stacksRef = useRef<StackVisualIndex>(new Map());
-    const visualsRef = useRef<StackVisual[]>([]);
-    const pendingKillsRef = useRef(new Map<string, number>());
-    const engagedRef = useRef(new Int32Array(0));
-    const meleeHitRef = useRef(new Uint8Array(0));
-    const fxRef = useRef(createEffects());
+    const simRef = useRef(new BattleSim());
     const corpseLayerRef = useRef(new CorpseLayer());
     const perfTrackerRef = useRef(new BattlePerfTracker());
     const dotSpritesRef = useRef(new DotSpriteCache());
@@ -77,6 +72,8 @@ export const BattleCanvas = ({
     livePaused.current = isPaused;
     liveSpeed.current = playbackSpeed;
     liveRouting.current = routingTeam;
+    const liveOnFrame = useRef(onFrame);
+    liveOnFrame.current = onFrame;
 
     const [draggingId, setDraggingId] = useState<string | null>(null);
     const dragOffset = useRef({ x: 0, y: 0 });
@@ -134,14 +131,15 @@ export const BattleCanvas = ({
         sizeRef.current = { width, height };
         const corpses = corpseLayerRef.current;
         corpses.resize(width, height, dpr);
-        if (!prev.width || !prev.height || particlesRef.current.length === 0) return;
+        const sim = simRef.current;
+        if (!prev.width || !prev.height || sim.particles.length === 0) return;
         const sx = width / prev.width;
         const sy = height / prev.height;
-        for (const f of formationsRef.current) {
+        for (const f of sim.formations) {
             f.x *= sx; f.y *= sy;
             f.speed *= sy; f.range *= sy;
         }
-        for (const p of particlesRef.current) {
+        for (const p of sim.particles) {
             p.x *= sx; p.y *= sy;
             if (p.dead) corpses.stamp(dotSpritesRef.current.get(CORPSE_COLOR, p.radius), p.x, p.y);
         }
@@ -150,7 +148,7 @@ export const BattleCanvas = ({
     // --- SPAWN when combat begins or quality changes ---
     useEffect(() => {
         if (phase !== 'COMBAT') return;
-        const spawned = spawnParticles({
+        simRef.current.spawn({
             playerArmy: livePlayerArmy.current,
             enemyArmy: liveEnemyArmy.current,
             positions: livePositions.current,
@@ -161,14 +159,6 @@ export const BattleCanvas = ({
             playerColor,
             enemyColor,
         });
-        particlesRef.current = spawned.particles;
-        formationsRef.current = spawned.formations;
-        stacksRef.current = spawned.stacks;
-        visualsRef.current = spawned.visuals;
-        engagedRef.current = new Int32Array(spawned.formations.length).fill(-1);
-        meleeHitRef.current = new Uint8Array(spawned.formations.length);
-        pendingKillsRef.current.clear();
-        fxRef.current = createEffects();
         corpseLayerRef.current.clear();
         lastTimeRef.current = 0;
     }, [phase, quality, playerColor, enemyColor]);
@@ -176,23 +166,12 @@ export const BattleCanvas = ({
     // --- LOSSES: each playback step's counts top up the kill queue ---
     useEffect(() => {
         if (phase === 'DEPLOYMENT') return;
-        queueStackLosses(playerArmy, 'PLAYER', stacksRef.current, pendingKillsRef.current);
-        queueStackLosses(enemyArmy, 'ENEMY', stacksRef.current, pendingKillsRef.current);
+        simRef.current.queueLosses(playerArmy, enemyArmy);
     }, [playerArmy, enemyArmy, phase]);
 
     // --- ENGAGEMENTS: which regiment marches on which, and who is taking melee hits ---
     useEffect(() => {
-        const engaged = engagedRef.current;
-        const meleeHit = meleeHitRef.current;
-        engaged.fill(-1);
-        meleeHit.fill(0);
-        for (const e of engagements) {
-            const a = stacksRef.current.get(e.attackerUid);
-            const t = stacksRef.current.get(e.targetUid);
-            if (!a || !t) continue;
-            engaged[a.stackIndex] = t.stackIndex;
-            if (e.kills > 0 && formationsRef.current[a.stackIndex]?.role === 'MELEE') meleeHit[t.stackIndex] = 1;
-        }
+        simRef.current.setEngagements(engagements);
     }, [engagements, phase]);
 
     // --- MAIN LOOP ---
@@ -201,7 +180,15 @@ export const BattleCanvas = ({
         const ctx = canvas?.getContext('2d');
         if (!canvas || !ctx) return;
 
+        let stopped = false;
+        const channel = uncapped ? new MessageChannel() : null;
+        const schedule = () => {
+            if (channel) channel.port2.postMessage(0);
+            else animationFrameRef.current = requestAnimationFrame(loop);
+        };
+
         const loop = (timestamp: number) => {
+            if (stopped) return;
             const frameStart = performance.now();
             if (!lastTimeRef.current) lastTimeRef.current = timestamp;
             const rawDt = timestamp - lastTimeRef.current;
@@ -226,28 +213,25 @@ export const BattleCanvas = ({
                     maxPerSide: qualityConfig.maxVisiblePerSide,
                     quality,
                 });
-                animationFrameRef.current = requestAnimationFrame(loop);
+                schedule();
                 return;
             }
 
-            const particles = particlesRef.current;
-            const formations = formationsRef.current;
-            const fx = fxRef.current;
+            const sim = simRef.current;
+            const particles = sim.particles;
+            const fx = sim.fx;
             const sprites = dotSpritesRef.current;
             const simStart = performance.now();
 
             if (!paused) {
                 // Show each step's deaths within the ~100 ms they happened in. A one-tick slaughter looks like one.
                 const share = Math.min(1, rawDt / (PLAYBACK_STEP_MS * 0.8));
-                drainKills(particles, stacksRef.current, formations, pendingKillsRef.current, meleeHitRef.current, share, victim => {
+                sim.step(battleMs, share, liveRouting.current, victim => {
                     corpseLayerRef.current.stamp(sprites.get(CORPSE_COLOR, victim.radius), victim.x, victim.y);
                     for (let g = 0; g < 3; g++) {
                         fx.gore.push({ x: victim.x, y: victim.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, life: 1.0, color: victim.color });
                     }
                 });
-                stepFormations(formations, engagedRef.current, liveRouting.current, battleMs);
-                stepDots(particles, formations, battleMs);
-                emitVolleys(formations, particles, visualsRef.current, engagedRef.current, fx, battleMs);
             }
             const simMs = performance.now() - simStart;
 
@@ -268,26 +252,36 @@ export const BattleCanvas = ({
             const effectsMs = performance.now() - effectsStart;
             ctx.restore();
 
-            if (showPerf) {
+            if (showPerf || liveOnFrame.current) {
                 let alive = 0;
                 for (let i = 0; i < particles.length; i++) if (!particles[i].dead) alive++;
                 const frameMs = performance.now() - frameStart;
-                perfTrackerRef.current.push({
+                const frame: BattlePerfFrame = {
                     frameMs, simMs, effectsMs,
                     renderMs: Math.max(0, frameMs - simMs - effectsMs),
                     activeParticles: alive,
                     deadParticles: particles.length - alive,
                     effects: fx.gore.length + fx.projectiles.length + fx.beams.length + fx.explosions.length + fx.breath.length,
-                });
-                drawPerfOverlay(ctx, perfTrackerRef.current.average());
+                    intervalMs: rawDt,
+                };
+                liveOnFrame.current?.(frame);
+                if (showPerf) {
+                    perfTrackerRef.current.push(frame);
+                    drawPerfOverlay(ctx, perfTrackerRef.current.average());
+                }
             }
 
-            animationFrameRef.current = requestAnimationFrame(loop);
+            schedule();
         };
 
-        animationFrameRef.current = requestAnimationFrame(loop);
-        return () => cancelAnimationFrame(animationFrameRef.current);
-    }, [width, height, dpr, phase, quality, playerColor, enemyColor, draggingId, selectedUid, showPerf]);
+        if (channel) channel.port1.onmessage = () => loop(performance.now());
+        schedule();
+        return () => {
+            stopped = true;
+            cancelAnimationFrame(animationFrameRef.current);
+            channel?.port1.close();
+        };
+    }, [width, height, dpr, phase, quality, playerColor, enemyColor, draggingId, selectedUid, showPerf, uncapped]);
 
     return (
         <canvas
