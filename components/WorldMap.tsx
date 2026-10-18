@@ -89,7 +89,10 @@ export const WorldMap = ({
       renderer: L.canvas()
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
+    // CARTO basemaps need a (free) API key: VITE_CARTO_API_KEY in .env.local. Without it the tiles carry an "API KEY REQUIRED" watermark.
+    const cartoKey = import.meta.env.VITE_CARTO_API_KEY as string | undefined;
+    const cartoQuery = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
+    L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png${cartoQuery}`, {
       maxZoom: 16,
       subdomains: 'abcd',
     }).addTo(map);
