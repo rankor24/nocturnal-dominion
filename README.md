@@ -191,7 +191,8 @@ Battle helpers live under `lib/battle/`:
 - `deaths.ts` — kill queue; front rank falls, rear rank steps up
 - `effects.ts` — arrow/shell pool (typed arrays, arcs, land on the man they were aimed at), gore ring, beams and breath
 - `corpseLayer.ts` — pixel buffer holding every corpse
-- `renderCanvas2d.ts` — deployment view + dot drawing
+- `renderCanvas2d.ts` — deployment view, dot plotting, regiment labels (unit, soldiers left, health)
+- `clashHeat.ts` — glow where men are falling, so a 100,000-dot fight shows where it is heaviest
 
 Battle visual quality comes from `lib/battleQuality.ts`:
 
@@ -203,7 +204,18 @@ Battle visual quality comes from `lib/battleQuality.ts`:
 | Ultra | 50,000 | Stress/strong desktop target |
 | Benchmark | 100,000 | Stress mode, not normal play |
 
-Important: visible units are not real units. A dot can represent multiple soldiers when armies are large.
+Important: visible units are not real units. A dot can represent multiple soldiers when armies are large. The field also caps the dots: `pixelCap` in `spawn.ts` keeps at least 2 device pixels between neighbours, so a small window shows fewer dots than the tier allows (about 31k per side at 1280×720, 48k at 1920×1080 with dpr 1). Blocks take a slot of the field in proportion to army size (`planRows` in `deploy.ts`) and tighten their spacing before they would leave the screen or overlap a neighbour. If drawing the dots blows the frame budget for ~2 s, the canvas draws every n-th dot and shows "reduced detail".
+
+### Battle stress tests
+
+Dev tools, not a test suite: they print numbers.
+
+```bash
+npm run battle:stress                    # headless: real resolver, regiments and kill queue, every scenario in lib/battle/stress.ts
+npm run battle:stress -- archers --label my-change   # only scenarios whose id contains "archers"; saves docs/perf/stress-<date>-my-change.json
+```
+
+In dev mode, open `http://localhost:3000/?stress=1` to play the same scenarios on the real canvas and read frame times (CPU ms per frame, split into sim / render / effects, heap before and after). From DevTools: `await __stress.run(0, { seconds: 10 })`, or `await __stress.run(__stress.make('archers+screen', 100000, 'MERCHANT_GUILD:4', 'hd', 'BENCHMARK'), { seconds: 8, hold: true })`. Results of the 2026-10-18 pass are in `docs/perf/`.
 
 ### Map and territory
 

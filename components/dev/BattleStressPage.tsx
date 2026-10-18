@@ -179,7 +179,7 @@ export const BattleStressPage = () => {
 
   const screen = view ? SCREENS[view.scenario.screen] : SCREENS.hd;
   // Show the whole field in a narrower window. Drawing still happens at full size.
-  const fit = Math.min(1, (window.innerWidth - 20) / screen.width);
+  const fit = Math.min(1, (window.innerWidth - 20) / screen.width, (window.innerHeight - 70) / screen.height);
   return (
     <div style={{ background: '#0a0a0a', color: '#ddd', font: '12px monospace', minHeight: '100vh', padding: 8 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>

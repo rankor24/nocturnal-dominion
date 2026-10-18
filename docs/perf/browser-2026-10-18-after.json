@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-18",
+  "label": "after Phase R + V + A",
+  "env": "Claude desktop built-in browser pane, Chrome 152, 16 cores, dpr 1.25, 1280x720 canvas unless stated",
+  "method": "?stress=1 page, uncapped frame loop, 7-8 s of battle per row. frameMs = CPU milliseconds per frame (sim + draw submission). capacityFps = 1000 / frameMs. This pane's CPU speed varied by up to 2-3x between runs (background load), so each row below is the better of two runs; compare rows to the baseline file as 'roughly', not to the decimal.",
+  "baselineForComparison": "browser-2026-10-18-baseline.json",
+  "rows": [
+    { "scenario": "archers+screen 1k vs mirror, MEDIUM",      "dots": 2000,   "frameMs": 1.4,  "capacityFps": 737, "baselineFrameMs": 1.8 },
+    { "scenario": "archers+screen 5k vs mirror, MEDIUM",      "dots": 10000,  "frameMs": 2.1,  "capacityFps": 474, "baselineFrameMs": 14.6 },
+    { "scenario": "archers+screen 15k vs mirror, HIGH",       "dots": 30000,  "frameMs": 4.9,  "capacityFps": 202, "baselineFrameMs": 44.1 },
+    { "scenario": "archers+screen 50k vs mirror, ULTRA",      "dots": 97920,  "frameMs": 10.1, "capacityFps": 99,  "baselineFrameMs": 150.5 },
+    { "scenario": "archers+screen 100k vs mirror, BENCHMARK", "dots": 97920,  "frameMs": 11.9, "capacityFps": 84,  "baselineFrameMs": 485.7 },
+    { "scenario": "archers+screen 500k vs mirror, BENCHMARK", "dots": 97920,  "frameMs": 15.3, "capacityFps": 65,  "baselineFrameMs": 425.9 },
+    { "scenario": "archers+screen 300k vs Merchant Dominion", "dots": 89634,  "frameMs": 11.6, "capacityFps": 86 },
+    { "scenario": "archers+screen 300k vs Church Dominion",   "dots": 86864,  "frameMs": 17.4, "capacityFps": 58 },
+    { "scenario": "zombies 100k vs mirror, ULTRA",            "dots": 97919,  "frameMs": 11.0, "capacityFps": 91 },
+    { "scenario": "flyers 50k vs mirror, HIGH",               "dots": 30000,  "frameMs": 11.7, "capacityFps": 85 },
+    { "scenario": "archers+screen 100k vs mirror, 800x600 modal, ULTRA", "dots": 48300, "frameMs": 12.5, "capacityFps": 80 },
+    { "scenario": "archers+screen 100k vs mirror, 1920x1080, BENCHMARK",  "dots": 193453, "frameMs": 38.3, "capacityFps": 26, "note": "slowest row; the only one under its budget (30 fps)" }
+  ],
+  "heap": "No growth across rows; values fall between runs as the garbage collector runs (arrows, gore and dots no longer allocate per frame)."
+}
