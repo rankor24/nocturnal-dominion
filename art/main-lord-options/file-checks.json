@@ -1,0 +1,30 @@
+[
+  {
+    "id": "blood_lord",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "315872E76E8A74090E6002CA516377327F6F54439EEDE0A2EA4DE066A2082502",
+    "promptExists": true
+  },
+  {
+    "id": "cannibal_cook",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "8A23FFDC0C6F33AC3AB1754D44E9EEAFB9C87BC594D98F3370E9C68CB88A1C44",
+    "promptExists": true
+  },
+  {
+    "id": "cold_lord",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "F073350F3FC524BAC0AFBF6A6C42E9BDB03A6CF18A6333AA07F0EFACB0FAE1B0",
+    "promptExists": true
+  },
+  {
+    "id": "raven_lord",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "007538E4E855CD173C9974CD0761D241806CA2D36B8389AEF1FA435431876EC8",
+    "promptExists": true
+  }
+]
