@@ -2,6 +2,8 @@ import { ArmyStack, UNIT_DEFINITIONS, UnitSpecial } from '../../types';
 import { calculateStackStats, itemBonus } from '../armyUtils';
 import { DeployPositions, isFrontRank } from './deploy';
 import { createRng, Rng } from './rng';
+import { FIELD_DEPTH_M, FIELD_WIDTH_M, unitMps } from './movement';
+import { computeLayouts, makeLayoutContext } from './spawn';
 import { getUnitRole, isUnitFlying } from './roles';
 import { isFearless, reachOf, RULES } from './rules';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, StackFrame, Team, TimelineFrame } from './types';
@@ -70,19 +72,36 @@ export const likelyTarget = (attacker: ArmyStack, side: Team, enemies: ArmyStack
   return best;
 };
 
-const unitSpeed = (s: ArmyStack): number =>
-  (UNIT_DEFINITIONS[s.defId]?.baseStats.speed ?? 5) * (isUnitFlying(s.defId) ? RULES.flyingSpeedMult : 1);
-
+/** Footprint of a regiment on the ground, in metres: the same block the picture draws (lib/battle/spawn.ts at a fixed field and quality, so the result never depends on the device). */
+type Footprints = Record<string, { w: number; d: number }>;
+const footprints = (player: ArmyStack[], enemy: ArmyStack[]): Footprints => {
+  const px = { width: 960, height: 600 };
+  const ctx = makeLayoutContext(player, enemy, { ...px, dpr: 1, maxPerSide: 50000, quality: 'ULTRA' });
+  const out: Footprints = {};
+  for (const [army, side] of [[player, 'PLAYER'], [enemy, 'ENEMY']] as const) {
+    const layouts = computeLayouts(army, side, ctx);
+    for (const s of army) out[s.uid] = { w: (layouts[s.uid].width * FIELD_WIDTH_M) / px.width, d: (layouts[s.uid].depth * FIELD_DEPTH_M) / px.height };
+  }
+  return out;
+};
 
 /**
- * Distance still between two stacks after `tick` ticks of both sides advancing.
+ * Metres of open ground still between the blocks of two stacks after `tick` ticks of both sides advancing:
+ * the distance between the edges of the two rectangles, so contact is when the blocks touch, as on the map.
  * Starts from their deployment positions, so rear ranks and slow units arrive later.
  */
-const gapAt = (a: ArmyStack, t: ArmyStack, positions: DeployPositions, tick: number): number => {
+const gapAt = (a: ArmyStack, t: ArmyStack, positions: DeployPositions, sizes: Footprints, tick: number): number => {
   const pa = positions[a.uid];
   const pt = positions[t.uid];
-  const start = pa && pt ? Math.hypot(pa.x - pt.x, pa.y - pt.y) : 0.3;
-  return Math.max(0, start - (unitSpeed(a) + unitSpeed(t)) * RULES.closingPerSpeed * tick);
+  let start = 0.3 * FIELD_DEPTH_M;
+  if (pa && pt) {
+    const sa = sizes[a.uid];
+    const st = sizes[t.uid];
+    const dx = Math.max(0, Math.abs(pa.x - pt.x) * FIELD_WIDTH_M - (sa.w + st.w) / 2);
+    const dy = Math.max(0, Math.abs(pa.y - pt.y) * FIELD_DEPTH_M - (sa.d + st.d) / 2);
+    start = Math.hypot(dx, dy);
+  }
+  return Math.max(0, start - (unitMps(a.defId) + unitMps(t.defId)) * (RULES.tickMs / 1000) * tick);
 };
 
 const damageMultiplierAgainst = (attacker: ArmyStack, target: ArmyStack): number => {
@@ -121,6 +140,7 @@ export const shouldRout = (army: ArmyStack[]): boolean => {
 export const resolveBattle = (input: ResolveInput): BattleTimeline => {
   const rng = createRng(input.seed);
   const maxTicks = input.maxTicks ?? RULES.maxTicks;
+  const sizes = footprints(input.player, input.enemy);
   const armies: Record<Team, ArmyStack[]> = { PLAYER: cloneArmy(input.player), ENEMY: cloneArmy(input.enemy) };
   const initialHp = new Map<string, number>();
   [...armies.PLAYER, ...armies.ENEMY].forEach(s => initialHp.set(s.uid, s.totalHp));
@@ -155,8 +175,8 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
     for (const { stack: attacker, side } of order) {
       if (attacker.count <= 0) continue;
       const foeSide = foe(side);
-      const reach = reachOf(attacker.defId);
-      const inReach = armies[foeSide].filter(t => t.count > 0 && gapAt(attacker, t, input.positions, tick) <= reach);
+      const reachM = reachOf(attacker.defId) * FIELD_DEPTH_M;
+      const inReach = armies[foeSide].filter(t => t.count > 0 && gapAt(attacker, t, input.positions, sizes, tick) <= reachM);
       if (inReach.length === 0) {
         // Still closing in: record where we're heading so the canvas marches the right way.
         const heading = likelyTarget(attacker, side, armies[foeSide], input.positions);

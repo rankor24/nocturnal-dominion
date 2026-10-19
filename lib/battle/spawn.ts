@@ -5,6 +5,7 @@ import { Formation, slotPosition } from './formations';
 import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
 import { packColor, shade } from './color';
 import { reachOf, RULES } from './rules';
+import { FIELD_DEPTH_M, unitMps } from './movement';
 import type { BattleParticle, Team } from './types';
 
 export interface StackLayout {
@@ -182,7 +183,8 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         fy: forwardY,
         files: layout.files,
         gap: layout.gap,
-        speed: (RULES.closingPerSpeed * (def.baseStats.speed || 5) * (isFlying ? RULES.flyingSpeedMult : 1) * input.height) / RULES.tickMs,
+        // px per battle-ms: real metres per second, on a field whose full height stands for FIELD_DEPTH_M metres
+        speed: (unitMps(stack.defId) * input.height) / (FIELD_DEPTH_M * 1000),
         range: reach * input.height,
         discipline: getFormationDiscipline(stack.defId),
         live: layout.visualCount,

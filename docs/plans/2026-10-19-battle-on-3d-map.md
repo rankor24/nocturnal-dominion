@@ -27,3 +27,21 @@ Build; typecheck (only the 52 old icon errors); real flow in the browser: raid a
 ## Try it
 
 Game: map tab -> tap an enemy territory -> Raid or Conquer. Dev page: `http://localhost:3020/?mapbattle=1` (presets, pause, speed; `__mapBattle.start/advance/pause` from DevTools).
+
+## Real speeds and morale (same day, second pass)
+
+Boris: realistic movement speed per unit type now that the map is real size; less running away, more fighting to the death; is the battle still an animation of a pre-calculated result?
+
+- **Speeds.** `lib/battle/movement.ts`: metres per second for all 28 unit types (zombie 0.8, infantry 1.4-1.8, knights 3.5-4, wraiths 7, banshee 9, dragons 14-16, seraphim 12, cannon 0.6). Before, a speed-5 infantry unit closed at 9 m/s (a sprint). The field is 240 x 150 m (`FIELD_WIDTH_M`, `FIELD_DEPTH_M`); the formation speed and the resolver use the same numbers.
+- **Resolver clock fixed.** It used to count contact when regiment *centres* were 4.5 m apart, the picture when their *edges* touched (about 20 m earlier). It now measures the distance between block edges in metres, from the same block sizes the picture draws (fixed field and quality, so the result never depends on the device); melee reach is 1.5 m.
+- **Morale.** `moraleLossScale` 150 -> 110, `moraleStackDestroyed` 10 -> 3. A human army without a leader now breaks at about 91% dead (was about 70%); undead and leader armies never broke early.
+- **Measured** with `npm run battle:matchups` (40 seeds per matchup, `docs/perf/matchups-before|speeds|morale.json`): loser dead at the end 68-74% -> 91-92%; long fights 12 s -> 16 s; first sword blow 1-3.5 s -> 1.1-3.3 s (see limits).
+
+## Is it a real simulation? (answer given to Boris)
+
+No. `resolveBattle` (lib/battle/resolve.ts) computes the whole fight before the first frame, per regiment: every 100 ms tick each regiment deals damage to one other regiment from its count, hit points, damage and defence; only the regiments' deployment positions (and now speeds and block sizes) decide who is in reach. The soldiers on the map are a picture of those counts; nothing a soldier does changes the result.
+
+## Limits
+
+- Blocks of big armies fill most of the 150 m field, so the two lines start only about 10 m apart and meet within 1-3 s whatever the speeds. A longer approach needs a bigger open field (or smaller blocks).
+- Many matchups are very one-sided (0% or 100% wins): a balance pass is still open.

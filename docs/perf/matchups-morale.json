@@ -1,0 +1,86 @@
+[
+  {
+    "id": "archers+screen-20k-church_inquisition-t3-hd-ultra",
+    "samples": 40,
+    "playerWins": 0,
+    "routs": 0,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": -1,
+    "fightS": 3.9,
+    "loserDeadPct": 100,
+    "winnerDeadPct": 7
+  },
+  {
+    "id": "mixed-10k-mirror-hd-ultra",
+    "samples": 40,
+    "playerWins": 5,
+    "routs": 5,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 1.5,
+    "fightS": 14.5,
+    "loserDeadPct": 100,
+    "winnerDeadPct": 61
+  },
+  {
+    "id": "zombies-50k-mirror-hd-ultra",
+    "samples": 40,
+    "playerWins": 0,
+    "routs": 0,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 3,
+    "fightS": 12.4,
+    "loserDeadPct": 100,
+    "winnerDeadPct": 1
+  },
+  {
+    "id": "flyers-6k-mirror-hd-ultra",
+    "samples": 40,
+    "playerWins": 0,
+    "routs": 0,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 1.1,
+    "fightS": 21.9,
+    "loserDeadPct": 100,
+    "winnerDeadPct": 48
+  },
+  {
+    "id": "archers+screen-100k-merchant_guild-t3-hd-ultra",
+    "samples": 40,
+    "playerWins": 100,
+    "routs": 100,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 3.3,
+    "fightS": 7.3,
+    "loserDeadPct": 91,
+    "winnerDeadPct": 36
+  },
+  {
+    "id": "mixed-100k-peasant_villages-t4-hd-ultra",
+    "samples": 40,
+    "playerWins": 100,
+    "routs": 100,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 1.7,
+    "fightS": 16.4,
+    "loserDeadPct": 91,
+    "winnerDeadPct": 9
+  },
+  {
+    "id": "artillery-20k-mirror-hd-ultra",
+    "samples": 40,
+    "playerWins": 100,
+    "routs": 100,
+    "stalemates": 0,
+    "firstBlowS": 0.1,
+    "firstMeleeS": 2.5,
+    "fightS": 3.7,
+    "loserDeadPct": 92,
+    "winnerDeadPct": 42
+  }
+]

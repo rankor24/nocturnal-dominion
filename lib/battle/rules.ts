@@ -6,12 +6,8 @@ export const RULES = {
   maxTicks: 3000,
   /** Real time per tick. Fixed: the armies decide fight length, playback never stretches or squeezes it. */
   tickMs: 100,
-  /** Normalised field distance closed per tick per point of unit speed (≈ canvas march speed on a 600 px tall field). */
-  closingPerSpeed: 0.0012,
-  /** Flyers close the distance this much faster. */
-  flyingSpeedMult: 1.5,
-  /** Normalised reach. Melee must touch; ranged and magic fire from distance. */
-  meleeReach: 0.03,
+  /** Reach as a share of the field's depth (FIELD_DEPTH_M metres). Melee must touch (the edges of the blocks meet); ranged and magic fire from distance. Speeds are in lib/battle/movement.ts, in metres per second. */
+  meleeReach: 0.01,
   rangedReach: 0.5,
   magicReach: 0.42,
   /** Longbows outrange crossbows: the archers' edge is time under fire, not stronger arrows. */
@@ -50,9 +46,13 @@ export const RULES = {
   swarmBonusPer: 5000,
   swarmBonusStep: 0.1,
   swarmBonusCap: 0.5,
-  /** Morale lost per tick = (units lost / starting units) × this. */
-  moraleLossScale: 150,
-  moraleStackDestroyed: 10,
+  /**
+   * Morale lost per tick = (units lost / starting units) × this. 110 means a side that fights on without a leader only
+   * breaks when about nine in ten of its men are dead: armies fight nearly to the last man instead of running at 70%.
+   */
+  moraleLossScale: 110,
+  /** Extra morale lost when a whole regiment is wiped out. */
+  moraleStackDestroyed: 3,
   /** Morale loss multiplier while a LEADER stack lives. */
   leaderMoraleShield: 0.5,
   /** A side at 0 morale holds if at least this share of its living units is fearless. */
