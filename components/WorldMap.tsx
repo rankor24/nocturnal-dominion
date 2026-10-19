@@ -89,8 +89,8 @@ export const WorldMap = ({
       renderer: L.canvas()
     });
 
-    // CARTO basemaps need a (free) API key: VITE_CARTO_API_KEY in .env.local. Without it the tiles carry an "API KEY REQUIRED" watermark.
-    const cartoKey = import.meta.env.VITE_CARTO_API_KEY as string | undefined;
+    // CARTO basemaps need a basemaps key (carto.com/basemaps/apikey): CARTO_API_KEY in .env.local (mapped in vite.config.ts). Without a valid one the tiles carry an "API KEY REQUIRED" watermark.
+    const cartoKey = process.env.CARTO_API_KEY;
     const cartoQuery = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
     L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png${cartoQuery}`, {
       maxZoom: 16,

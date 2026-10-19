@@ -62,10 +62,11 @@ If no key exists, `services/geminiService.ts` falls back to simple text for seve
 CARTO basemap key for the world map tiles (free at https://carto.com/basemaps/apikey/, 5M tile requests a month, non-commercial):
 
 ```env
-VITE_CARTO_API_KEY=your_key_here
+CARTO_API_KEY=your_key_here
+CARTO_API_NAME=label_of_the_key_in_the_carto_dashboard
 ```
 
-Put it in `.env.local` (git-ignored) and restart `npm run dev`. `components/WorldMap.tsx` appends it as `?key=` to the tile URL. Without it the tiles show an "API KEY REQUIRED" watermark. The key ends up in the browser bundle, so restrict it to your site in the CARTO dashboard. CARTO's terms also require "© OpenStreetMap contributors, © CARTO" on the map.
+Put them in `.env.local` (git-ignored) and restart `npm run dev`. `vite.config.ts` maps `CARTO_API_KEY` into the browser build and `components/WorldMap.tsx` appends it as `?key=` to the tile URL. `CARTO_API_NAME` is only a label for you; the code does not use it. `CARTO_API_KEY` must be the **basemaps key** from the page above (free, no account, arrives by email). A CARTO Platform access token (a long `eyJ…` JWT from the CARTO workspace) is a different credential: the tile server ignores it and keeps drawing the watermark. Without it the tiles show an "API KEY REQUIRED" watermark. The key ends up in the browser bundle, so restrict it to your site in the CARTO dashboard. CARTO's terms also require "© OpenStreetMap contributors, © CARTO" on the map.
 
 ## Project structure
 
