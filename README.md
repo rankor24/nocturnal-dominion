@@ -8,7 +8,7 @@ You play as a vampire ruler expanding a night empire: build lairs, manage resour
 
 - Main app: React/Vite web game.
 - State: local browser save via Zustand stores.
-- Map: tilted 3D world/territory map (MapLibre GL) with Riga's buildings extruded from open city data.
+- Map: tilted 3D world/territory map (MapLibre GL) with Riga's buildings from open city data: extruded everywhere, real roofs in the historic centre.
 - AI flavor text: optional Google Gemini integration.
 - Battle renderer: optimized Canvas 2D subsystem with visible-unit quality tiers and performance overlay.
 - Native experiment: `android-native/` contains Kotlin/Gradle migration work, not the main runtime.
@@ -114,6 +114,7 @@ nocturnal-dominion/
 │  ├─ armyUtils.ts                 # Army calculations
 │  ├─ geoUtils.ts                  # Map/geography helpers
 │  ├─ mapStyle.ts                  # Map style: CARTO ground + extruded Riga buildings, camera defaults
+│  ├─ lod2Layer.ts                 # WebGL layer: the historic centre with real roofs, drawn as one mesh
 │  ├─ icons.ts                     # Central icon exports
 │  ├─ resourceUtils.ts             # Resource/time/night calculations
 │  ├─ battleQuality.ts             # Visible-unit quality tiers
@@ -229,7 +230,7 @@ In dev mode, open `http://localhost:3000/?stress=1` to play the same scenarios o
 
 ### Map and territory
 
-`components/WorldMap.tsx`, `components/MapTab.tsx`, `store/territoryStore.ts`, `lib/mapStyle.ts` and `lib/geoUtils.ts` support world-map play. Riga's 116,000 buildings come from `public/riga-buildings.pmtiles` (5.8 MB, four detail levels, built by `tools/riga-3d/` from Riga City Council's open LOD1 model, CC BY 4.0, credited in the map's attribution control). The map starts tilted at 58°; drag with two fingers / right mouse to rotate and tilt.
+`components/WorldMap.tsx`, `components/MapTab.tsx`, `store/territoryStore.ts`, `lib/mapStyle.ts` and `lib/geoUtils.ts` support world-map play. Riga's 116,000 buildings come from `public/riga-buildings.pmtiles` (5.8 MB, four detail levels). From zoom 15 the historic centre (Old Town + Art Nouveau district) is drawn with real roofs as one 3D mesh, `public/riga-centre-lod2.bin.gz` (9.2 MB, 1.5 million triangles, `lib/lod2Layer.ts`). Both are built by `tools/riga-3d/` from Riga City Council's open LOD1/LOD2 models (CC BY 4.0, credited in the map's attribution control). The map starts tilted at 58°; drag with two fingers / right mouse to rotate and tilt.
 
 `vite.config.ts` excludes `maplibre-gl` from dependency pre-bundling: MapLibre starts its tile worker from a path next to its own file, and pre-bundling moves the file.
 

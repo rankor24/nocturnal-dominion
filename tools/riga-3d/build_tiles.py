@@ -4,7 +4,10 @@ Footprints + heights (out_footprints.pkl) -> riga-buildings.pmtiles (Mapbox vect
 Four detail levels, like zooming a plan: z13 keeps only the big buildings with very coarse outlines,
 z14/z15 add smaller ones, z16 has everything with fine outlines. MapLibre overzooms beyond z16.
 
-  python build_tiles.py
+  python build_tiles.py [lod2_footprints.pkl ...]
+
+Give it the outlines written by extract_lod2.py and every LOD1 building that is mostly covered by a LOD2 building
+gets l2=1, so the map can hide the plain copy once the detailed one is drawn.
 """
 import gzip
 import math
@@ -18,12 +21,14 @@ import numpy as np
 import shapely
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import write
-from shapely import Polygon
+from shapely import Polygon, STRtree
 
 R = 6378137.0
 ORIGIN = math.pi * R
 EXTENT = 4096
 BUFFER = 64  # tile units of overlap so extrusions don't show seams
+# A LOD1 block counts as replaced when LOD2 buildings cover at least this share of it (LOD2 roofs are smaller than LOD1 footprints).
+COVERED = 0.5
 MERCATOR_STRETCH = 1.0 / math.cos(math.radians(57.0))  # ground metres -> mercator metres at Riga's latitude
 
 # zoom: (min footprint m2 unless tall, tall height m, simplify tolerance in ground metres)
@@ -54,7 +59,20 @@ def main():
         areas.append(area)
     heights = np.array(heights)
     areas = np.array(areas)
-    print('mercator polygons', len(polys), f'{time.time() - t0:.0f}s')
+
+    # LOD1 buildings that a LOD2 building already covers (same bit of ground): flag them
+    l2 = np.zeros(len(polys), dtype=bool)
+    detailed = []
+    for path in sys.argv[1:]:
+        # Safe: written by extract_lod2.py in this same folder, never downloaded.
+        detailed += [shapely.from_wkb(w) for w in pickle.load(open(path, 'rb')).values()]
+    if detailed:
+        tree = STRtree(detailed)
+        for i, poly in enumerate(polys):
+            hits = tree.query(poly, predicate='intersects')
+            if len(hits) and poly.intersection(shapely.unary_union([detailed[j] for j in hits])).area >= COVERED * poly.area:
+                l2[i] = True
+        print(f'{len(detailed)} LOD2 buildings; {int(l2.sum())} LOD1 buildings replaced')
 
     lons = np.concatenate([r[0][0][:, 0] for r in rows])
     lats = np.concatenate([r[0][0][:, 1] for r in rows])
@@ -75,7 +93,7 @@ def main():
             y0 = int((ORIGIN - maxy) // size); y1 = int((ORIGIN - miny) // size)
             for tx in range(x0, x1 + 1):
                 for ty in range(y0, y1 + 1):
-                    buckets[(tx, ty)].append((g, float(heights[i])))
+                    buckets[(tx, ty)].append((g, float(heights[i]), bool(l2[i])))
         nbytes = 0
         for (tx, ty), feats in buckets.items():
             left = tx * size - ORIGIN
@@ -83,11 +101,11 @@ def main():
             pad = size * BUFFER / EXTENT
             box = (left - pad, top - size - pad, left + size + pad, top + pad)
             layer_feats = []
-            for g, h in feats:
+            for g, h, covered in feats:
                 clipped = shapely.clip_by_rect(g, *box) if not shapely.box(*box).contains(g) else g
                 if clipped.is_empty or clipped.geom_type not in ('Polygon', 'MultiPolygon'):
                     continue
-                layer_feats.append({'geometry': clipped, 'properties': {'h': round(h * 2) / 2}})
+                layer_feats.append({'geometry': clipped, 'properties': {'h': round(h * 2) / 2, 'l2': 1} if covered else {'h': round(h * 2) / 2}})
             if not layer_feats:
                 continue
             data = mapbox_vector_tile.encode(
@@ -118,7 +136,7 @@ def main():
                 'name': 'Riga buildings (LOD1)',
                 'description': 'Building footprints extruded to height. Source: Riga City Council open data "Rigas LOD1 modelis" (data.gov.lv), CC BY 4.0, from 2021 aerial laser scanning by LGIA.',
                 'attribution': 'Building data © Rīgas dome, CC BY 4.0',
-                'vector_layers': [{'id': 'buildings', 'fields': {'h': 'Number'}, 'minzoom': min(LEVELS), 'maxzoom': max(LEVELS)}],
+                'vector_layers': [{'id': 'buildings', 'fields': {'h': 'Number', 'l2': 'Number'}, 'minzoom': min(LEVELS), 'maxzoom': max(LEVELS)}],
             },
         )
     print('done', f'{time.time() - t0:.0f}s')

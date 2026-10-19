@@ -11,12 +11,17 @@ import { useBattleStore, generateEnemyGarrison } from '../store/battleStore';
 import { garrisonSeed } from '../lib/battle/rng';
 import { calculateArmyPower } from '../lib/armyUtils';
 import { circleRing } from '../lib/geoUtils';
-import { buildMapStyle, DEFAULT_BEARING, DEFAULT_PITCH, DEFAULT_ZOOM, EMPTY_FEATURES, ensurePmtilesProtocol } from '../lib/mapStyle';
+import { buildMapStyle, DEFAULT_BEARING, DEFAULT_PITCH, DEFAULT_ZOOM, EMPTY_FEATURES, ensurePmtilesProtocol, LOD2_MIN_ZOOM } from '../lib/mapStyle';
+import { createLod2Layer } from '../lib/lod2Layer';
 import { formatResource } from '../lib/resourceUtils';
 import { GiCastle, GiUpgrade, GiSkullCrossedBones, GiRadarSweep, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+/** Territory colour washes fade as you zoom in, so close-up buildings are not drowned in colour (borders stay). */
+const washOpacity = (): maplibregl.ExpressionSpecification =>
+  ['interpolate', ['linear'], ['zoom'], 14, ['get', 'fillOpacity'], 16, ['*', ['get', 'fillOpacity'], 0.25]];
 
 interface WorldMapProps {
   lat: number;
@@ -96,10 +101,13 @@ export const WorldMap = ({
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     map.on('load', () => {
+      if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map; // dev only: poke the camera from DevTools
+      // Real roofs for the historic centre, drawn right after the extruded buildings and before the territory washes.
+      map.addLayer(createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM));
       map.addSource('territories', { type: 'geojson', data: EMPTY_FEATURES });
       map.addSource('corruption', { type: 'geojson', data: EMPTY_FEATURES });
-      map.addLayer({ id: 'corruption-fill', type: 'fill', source: 'corruption', paint: { 'fill-color': '#ef4444', 'fill-opacity': ['get', 'fillOpacity'] } });
-      map.addLayer({ id: 'territories-fill', type: 'fill', source: 'territories', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } });
+      map.addLayer({ id: 'corruption-fill', type: 'fill', source: 'corruption', paint: { 'fill-color': '#ef4444', 'fill-opacity': washOpacity() } });
+      map.addLayer({ id: 'territories-fill', type: 'fill', source: 'territories', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': washOpacity() } });
       map.addLayer({ id: 'territories-line', type: 'line', source: 'territories', paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'weight'] } });
       // The player's border breathes, as the old CSS pulse did.
       map.addLayer({ id: 'player-pulse', type: 'line', source: 'territories', filter: ['==', ['get', 'isPlayer'], true], paint: { 'line-color': '#ef4444', 'line-width': 3, 'line-opacity': 0.8 } });
@@ -107,7 +115,6 @@ export const WorldMap = ({
     });
 
     mapInstanceRef.current = map;
-    if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map; // dev only: poke the camera from DevTools
     const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(mapContainerRef.current);
 
