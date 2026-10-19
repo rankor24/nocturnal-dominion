@@ -1,0 +1,107 @@
+[
+  {
+    "path": "art/dominion-variants/exports/4k/desktop_day_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/2k/desktop_day_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/desktop_day_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/4k/desktop_night_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/2k/desktop_night_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/desktop_night_16x9.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/4k/mobile_day_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/2k/mobile_day_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/mobile_day_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/4k/mobile_night_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/2k/mobile_night_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/mobile_night_9x16.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/4k/near_black_leather_glyphs.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/exports/2k/near_black_leather_glyphs.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "art/dominion-variants/near_black_leather_glyphs.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  }
+]

@@ -1,0 +1,240 @@
+{
+  "prompt": [
+    0,
+    "3da449d1-5d07-454c-a9b3-fc080cae24e0",
+    {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "nocturnal-dominion-variants-20261019/desktop_day_16x9.png"
+        }
+      },
+      "2": {
+        "class_type": "UpscaleModelLoader",
+        "inputs": {
+          "model_name": "4x-UltraSharp.pth"
+        }
+      },
+      "3": {
+        "class_type": "ImageUpscaleWithModel",
+        "inputs": {
+          "upscale_model": [
+            "2",
+            0
+          ],
+          "image": [
+            "1",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "3",
+            0
+          ],
+          "upscale_method": "lanczos",
+          "width": 3840,
+          "height": 2160,
+          "crop": "center"
+        }
+      },
+      "5": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "4",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/desktop_day_16x9_4k"
+        }
+      },
+      "6": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "4",
+            0
+          ],
+          "upscale_method": "lanczos",
+          "width": 2048,
+          "height": 1152,
+          "crop": "disabled"
+        }
+      },
+      "7": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "6",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/desktop_day_16x9_2k"
+        }
+      },
+      "8": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "1",
+            0
+          ],
+          "upscale_method": "lanczos",
+          "width": 3840,
+          "height": 2160,
+          "crop": "center"
+        }
+      },
+      "9": {
+        "class_type": "ImageCrop",
+        "inputs": {
+          "image": [
+            "4",
+            0
+          ],
+          "width": 768,
+          "height": 768,
+          "x": 2100,
+          "y": 500
+        }
+      },
+      "10": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "9",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/trial_candidate_crop"
+        }
+      },
+      "11": {
+        "class_type": "ImageCrop",
+        "inputs": {
+          "image": [
+            "8",
+            0
+          ],
+          "width": 768,
+          "height": 768,
+          "x": 2100,
+          "y": 500
+        }
+      },
+      "12": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "11",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/trial_lanczos_baseline_crop"
+        }
+      }
+    },
+    {
+      "client_id": "nocturnal-dominion-art-20261019",
+      "create_time": 1792428472469
+    },
+    [
+      "7",
+      "10",
+      "5",
+      "12"
+    ]
+  ],
+  "outputs": {
+    "12": {
+      "images": [
+        {
+          "filename": "trial_lanczos_baseline_crop_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    },
+    "5": {
+      "images": [
+        {
+          "filename": "desktop_day_16x9_4k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    },
+    "7": {
+      "images": [
+        {
+          "filename": "desktop_day_16x9_2k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    },
+    "10": {
+      "images": [
+        {
+          "filename": "trial_candidate_crop_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "3da449d1-5d07-454c-a9b3-fc080cae24e0",
+          "timestamp": 1792428472473
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [],
+          "prompt_id": "3da449d1-5d07-454c-a9b3-fc080cae24e0",
+          "timestamp": 1792428472494
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "3da449d1-5d07-454c-a9b3-fc080cae24e0",
+          "timestamp": 1792428496175
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "12": {
+      "node_id": "12",
+      "display_node": "12",
+      "parent_node": null,
+      "real_node_id": "12"
+    },
+    "5": {
+      "node_id": "5",
+      "display_node": "5",
+      "parent_node": null,
+      "real_node_id": "5"
+    },
+    "7": {
+      "node_id": "7",
+      "display_node": "7",
+      "parent_node": null,
+      "real_node_id": "7"
+    },
+    "10": {
+      "node_id": "10",
+      "display_node": "10",
+      "parent_node": null,
+      "real_node_id": "10"
+    }
+  }
+}

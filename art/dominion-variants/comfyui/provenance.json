@@ -1,0 +1,12 @@
+{
+  "sceneMethod": "ComfyUI ImageUpscaleWithModel 4x-UltraSharp then Lanczos exact-size export",
+  "textureMethod": "ComfyUI bicubic resize to preserve low-contrast leather and glyphs",
+  "modelFile": "C:\\Users\\Boris\\Documents\\ComfyUI\\models\\upscale_models\\4x-UltraSharp.pth",
+  "modelSha256": "A5812231FC936B42AF08A5EDBA784195495D303D5B3248C24489EF0C4021FE01",
+  "comfyuiVersion": "0.22.3",
+  "device": "NVIDIA GeForce RTX 3060 12GB",
+  "nativeSceneDimensions": "1672x941 / 941x1672",
+  "nativeTextureDimensions": "1254x1254",
+  "nativeFilesPreserved": true,
+  "installedInGame": false
+}
