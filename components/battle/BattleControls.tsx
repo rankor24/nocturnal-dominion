@@ -8,7 +8,7 @@ const pill = 'px-4 py-3 rounded-full border backdrop-blur-md flex items-center g
 export const BattleControls = ({ onToggleLog, logOpen }: { onToggleLog: () => void; logOpen: boolean }) => {
     const {
         battlePhase, isFighting, isPaused, playbackSpeed, battleOutcome,
-        startBattle, pauseBattle, resumeBattle, setPlaybackSpeed, skipBattle, retreat, autoDeployPlayer,
+        startBattle, pauseBattle, resumeBattle, setPlaybackSpeed, skipBattle, retreat, autoDeployPlayer, autoResolve,
     } = useBattleStore();
 
     return (
@@ -21,6 +21,9 @@ export const BattleControls = ({ onToggleLog, logOpen }: { onToggleLog: () => vo
                 <>
                     <button onClick={autoDeployPlayer} className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
                         Auto-deploy
+                    </button>
+                    <button onClick={autoResolve} title="Fight it out at once, without watching" className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
+                        Auto-resolve
                     </button>
                     <button onClick={startBattle} className={`${pill} px-10 bg-yellow-900 text-white border-yellow-600 hover:bg-yellow-800 font-bold`}>
                         <GiSwordsEmblem /> START BATTLE

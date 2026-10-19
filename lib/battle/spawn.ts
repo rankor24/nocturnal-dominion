@@ -30,7 +30,7 @@ export const MIN_PITCH_DEVICE_PX = 2;
 /** Share of a side's half of the field its dots may cover, and the depth one block may use (share of height). */
 const FILL = 0.34;
 const ZONE_HEIGHT = 0.4;
-const BLOCK_DEPTH = 0.19;
+const BLOCK_DEPTH = 0.15; // fits between the front row (0.68) and the rear row (0.87) of lib/battle/deploy.ts
 
 /** Most dots one side can show on this field without turning into a solid smear. */
 export const pixelCap = (width: number, height: number, dpr: number): number => {
@@ -45,6 +45,8 @@ export interface LayoutContext {
   quality: GraphicsQuality;
   /** Real soldiers → visible dots, one ratio for both sides. */
   globalScale: number;
+  /** The same ratio at the reference density: decides how much ground a regiment covers, whatever the quality setting. */
+  refScale: number;
   plans: Record<Team, Record<string, RowPlan>>;
 }
 
@@ -57,12 +59,16 @@ export interface LayoutOptions {
   quality: GraphicsQuality;
 }
 
+/** Dots per side the ground footprint of a regiment is worked out for (the field's own cap applies on top). */
+const REF_PER_SIDE = 50000;
+
 export const makeLayoutContext = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[], o: LayoutOptions): LayoutContext => ({
   width: o.width,
   height: o.height,
   dpr: o.dpr,
   quality: o.quality,
   globalScale: globalVisualScale(playerArmy, enemyArmy, Math.min(o.maxPerSide, pixelCap(o.width, o.height, o.dpr))),
+  refScale: globalVisualScale(playerArmy, enemyArmy, Math.min(REF_PER_SIDE, pixelCap(o.width, o.height, o.dpr))),
   plans: { PLAYER: planRows(playerArmy, 'PLAYER'), ENEMY: planRows(enemyArmy, 'ENEMY') },
 });
 
@@ -74,14 +80,16 @@ export const makeLayoutContext = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[
  */
 export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext): Record<string, StackLayout> => {
   const total = sideTotal(army);
-  const densityMod = ctx.quality === 'BENCHMARK' && total > 10000 ? 0.5 : total > 100000 ? 0.7 : total > 10000 ? 0.9 : 1.0;
+  const densityMod = total > 100000 ? 0.7 : total > 10000 ? 0.9 : 1.0;
   const minGap = MIN_PITCH_DEVICE_PX / ctx.dpr;
   const maxDepth = ctx.height * BLOCK_DEPTH;
   const layouts: Record<string, StackLayout> = {};
   for (const stack of army) {
     const hp = UNIT_DEFINITIONS[stack.defId]?.baseStats.hp ?? 10;
     const baseRadius = Math.max(0.5, (hp > 100 ? 2.5 : hp > 40 ? 1.8 : 1.2) * densityMod);
-    const visualCount = stack.count > 0 ? Math.max(1, Math.ceil(stack.count * ctx.globalScale)) : 0;
+    // The block is laid out at the reference density, so it covers the same ground at every quality setting:
+    // a live battle (lib/battle/live.ts) fights with that ground, and the result must not depend on the graphics.
+    const visualCount = stack.count > 0 ? Math.max(1, Math.ceil(stack.count * ctx.refScale)) : 0;
     const share = ctx.plans[team][stack.uid]?.share ?? 1;
     const maxWidth = share * ROW_SPAN * ctx.width * 0.97;
     const naturalGap = baseRadius * 2 + 1.2;
@@ -92,9 +100,19 @@ export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext
     const deepEnough = Math.ceil((visualCount * gap) / maxDepth);
     const wideEnough = Math.max(1, Math.floor(maxWidth / gap));
     const files = Math.max(1, Math.min(visualCount || 1, Math.max(deepEnough, Math.min(preferred, wideEnough))));
-    layouts[stack.uid] = { visualCount, radius, files, gap, width: files * gap, depth: Math.ceil(visualCount / files) * gap };
+    const ref: StackLayout = { visualCount, radius, files, gap, width: files * gap, depth: Math.ceil(visualCount / files) * gap };
+    layouts[stack.uid] = ctx.globalScale === ctx.refScale ? ref : refit(ref, stack.count > 0 ? Math.max(1, Math.ceil(stack.count * ctx.globalScale)) : 0, baseRadius);
   }
   return layouts;
+};
+
+/** Fewer (or more) dots spread over the same ground as `ref`: a lower quality setting draws a thinner crowd, not a smaller regiment. */
+const refit = (ref: StackLayout, visualCount: number, baseRadius: number): StackLayout => {
+  if (visualCount <= 0) return { ...ref, visualCount: 0 };
+  const gap = Math.sqrt((ref.width * ref.depth) / visualCount);
+  const files = Math.max(1, Math.min(visualCount, Math.round(ref.width / gap)));
+  const g = ref.width / files;
+  return { visualCount, radius: Math.max(0.4, Math.min(baseRadius, (g - 1) / 2)), files, gap: g, width: files * g, depth: Math.ceil(visualCount / files) * g };
 };
 
 /**
@@ -190,6 +208,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         live: layout.visualCount,
         state: 'HOLDING',
         contact: Infinity,
+        contactPx: Math.max(2, RULES.meleeReach * input.height * 0.6),
         volleyCooldown: Math.random() * 1000,
       };
       formations.push(formation);

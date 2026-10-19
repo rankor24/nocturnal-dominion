@@ -7,6 +7,8 @@ import { UNIT_DEFINITIONS } from '../../types';
  */
 export const FIELD_WIDTH_M = 240;
 export const FIELD_DEPTH_M = 150;
+/** The simulation field in px: 0.25 m per px both ways. */
+export const FIELD_PX = { width: 960, height: 600 } as const;
 
 /**
  * How fast each unit type advances in battle, in metres per second. Walking pace is about 1.4 m/s, a formation

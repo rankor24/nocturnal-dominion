@@ -2,8 +2,8 @@ import { ArmyStack, UNIT_DEFINITIONS, UnitKind } from '../../types';
 import { getUnitRole } from './roles';
 
 export const RULES = {
-  /** 5 min at 1×. Only 100k-scale grinds come near it. */
-  maxTicks: 3000,
+  /** 15 min at 1×: after that dawn ends the fight. Only the biggest grinds come near it. */
+  maxTicks: 9000,
   /** Real time per tick. Fixed: the armies decide fight length, playback never stretches or squeezes it. */
   tickMs: 100,
   /** Reach as a share of the field's depth (FIELD_DEPTH_M metres). Melee must touch (the edges of the blocks meet); ranged and magic fire from distance. Speeds are in lib/battle/movement.ts, in metres per second. */
@@ -32,6 +32,26 @@ export const RULES = {
   /** Ranged/magic weight multiplier for rear-rank targets. */
   /** Below 1: shooters prefer the nearer front-rank screen over the rear rank behind it. */
   rangedRearBias: 0.5,
+  /**
+   * Live battles (lib/battle/live.ts), per second of battle:
+   * melee = share of a regiment's fighting front (fightingMen x damage) that lands, scaled by how much of its front
+   * touches the enemy; ranged and magic = share of the whole regiment's damage, i.e. a shot every few seconds per man
+   * at full accuracy (accuracy falls to half at the edge of range).
+   */
+  meleePerSecond: 2,
+  rangedPerSecond: 0.03,
+  magicPerSecond: 0.05,
+  /**
+   * Weight of shooters' and casters' damage in the strength score (lib/armyUtils.ts calculateArmyPower), calibrated with
+   * `npm run battle:matchups` so armies of equal strength fight close to even: they shoot through the whole approach and
+   * from behind their screen without being hit back, so they are worth more than their rate alone says.
+   */
+  rangedPowerWeight: 2.5,
+  /** A shooter caught in melee fights hand to hand at this share of a melee regiment's strength. */
+  shooterInMelee: 0.5,
+  /** Blows landing on a block's flank, or from behind it. */
+  flankHitMult: 1.3,
+  rearHitMult: 1.6,
   damageJitter: 0.2,
   defenseDivisor: 20,
   lifestealRatio: 0.2,
@@ -55,8 +75,8 @@ export const RULES = {
   moraleStackDestroyed: 3,
   /** Morale loss multiplier while a LEADER stack lives. */
   leaderMoraleShield: 0.5,
-  /** A side at 0 morale holds if at least this share of its living units is fearless. */
-  fearlessShareToHold: 0.5,
+  /** Undead lose morale at this share of the human rate (Boris, 2026-10-19). In practice an undead host fights to the end. */
+  undeadMoraleFactor: 0.5,
   /** Extra losses on the routing side while fleeing. */
   routPursuitLoss: 0.2,
   /** Player losses when retreating mid-battle. */
@@ -65,9 +85,9 @@ export const RULES = {
   cannibalizeRecovery: 0.15,
 } as const;
 
-/** Undead don't feel fear. Humans and mercenaries do. */
-export const isFearless = (stack: ArmyStack): boolean =>
-  UNIT_DEFINITIONS[stack.defId]?.kind === UnitKind.UNDEAD;
+/** How much a loss of this unit type shakes its side: undead half as much as the living. */
+export const moraleWeight = (defId: string): number =>
+  UNIT_DEFINITIONS[defId]?.kind === UnitKind.UNDEAD ? RULES.undeadMoraleFactor : 1;
 
 /** Men of a melee regiment in contact: its front ranks. Same 3:1 block shape the canvas draws. */
 export const fightingMen = (count: number): number =>

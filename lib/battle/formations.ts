@@ -30,10 +30,11 @@ export interface Formation {
   state: FormationState;
   /** px still to close before this block touches the one it fights (0 = in contact, Infinity = no target). */
   contact: number;
+  /** px between two melee lines in contact (fixed on the ground, the same at every quality setting). */
+  contactPx: number;
   volleyCooldown: number;
 }
 
-const CONTACT_SLOTS = 1.5; // melee lines stop this many dot-gaps apart
 
 export const widthOf = (f: Formation): number => f.files * f.gap;
 export const depthOf = (f: Formation): number => Math.max(1, Math.ceil(f.live / f.files)) * f.gap;
@@ -64,7 +65,7 @@ const blockedAt = (f: Formation, x: number, y: number, formations: Formation[], 
     const alongBack = along - (o.fx * f.fx + o.fy * f.fy) * depthOf(o);
     const nearAlong = Math.min(along, alongBack);
     const lateral = -dx * f.fy + dy * f.fx;
-    if (nearAlong > -f.gap && nearAlong < f.gap * CONTACT_SLOTS && Math.abs(lateral) < (widthOf(f) + widthOf(o)) / 2) {
+    if (nearAlong > -f.contactPx && nearAlong < f.contactPx && Math.abs(lateral) < (widthOf(f) + widthOf(o)) / 2) {
       return true;
     }
   }
@@ -118,7 +119,7 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     const dist = Math.hypot(dx, dy) || 1;
 
     const isShooter = f.role !== 'MELEE';
-    const stopAt = isShooter ? f.range : f.gap * CONTACT_SLOTS;
+    const stopAt = isShooter ? f.range : f.contactPx;
     f.contact = Math.max(0, dist - stopAt);
     if (dist <= stopAt) {
       f.state = isShooter ? 'HOLDING' : 'ENGAGED';

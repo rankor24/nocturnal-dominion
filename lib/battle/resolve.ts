@@ -5,7 +5,7 @@ import { createRng, Rng } from './rng';
 import { FIELD_DEPTH_M, FIELD_WIDTH_M, unitMps } from './movement';
 import { computeLayouts, makeLayoutContext } from './spawn';
 import { getUnitRole, isUnitFlying } from './roles';
-import { isFearless, reachOf, RULES } from './rules';
+import { moraleWeight, reachOf, RULES } from './rules';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, StackFrame, Team, TimelineFrame } from './types';
 
 export interface ResolveInput {
@@ -104,7 +104,7 @@ const gapAt = (a: ArmyStack, t: ArmyStack, positions: DeployPositions, sizes: Fo
   return Math.max(0, start - (unitMps(a.defId) + unitMps(t.defId)) * (RULES.tickMs / 1000) * tick);
 };
 
-const damageMultiplierAgainst = (attacker: ArmyStack, target: ArmyStack): number => {
+export const damageMultiplierAgainst = (attacker: ArmyStack, target: ArmyStack): number => {
   const targetDef = UNIT_DEFINITIONS[target.defId];
   let mult = 1;
   if (targetDef.special === UnitSpecial.EVASION) mult *= 1 - (RULES.evasionByUnit[target.defId] ?? RULES.evasion);
@@ -114,7 +114,7 @@ const damageMultiplierAgainst = (attacker: ArmyStack, target: ArmyStack): number
   return mult;
 };
 
-const effectiveDefense = (target: ArmyStack, baseDefense: number, initialHp: number): number => {
+export const effectiveDefense = (target: ArmyStack, baseDefense: number, initialHp: number): number => {
   const isLastStand = UNIT_DEFINITIONS[target.defId].special === UnitSpecial.LAST_STAND;
   if (isLastStand && initialHp > 0 && target.totalHp / initialHp < RULES.lastStandThreshold) {
     return baseDefense * RULES.lastStandDefenseMult;
@@ -123,18 +123,19 @@ const effectiveDefense = (target: ArmyStack, baseDefense: number, initialHp: num
 };
 
 /**
- * BORIS CONTRIBUTION POINT — the rout rule.
- * Called only when a side's morale has hit 0. Return true if the side breaks and flees.
- * Reference version: a living LEADER holds the line; otherwise the side holds only if
- * at least half its living units are fearless (undead).
+ * The rout rule. Called only when a side's morale has hit 0: a living LEADER holds the line, otherwise the side breaks.
+ * Undead lose morale at half the rate (see moraleWeight), so an undead host practically never gets here.
  */
 export const shouldRout = (army: ArmyStack[]): boolean => {
   const alive = living(army);
-  const total = totalCount(alive);
-  if (total === 0) return false;
-  if (alive.some(s => UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER)) return false;
-  const fearless = totalCount(alive.filter(isFearless));
-  return fearless / total < RULES.fearlessShareToHold;
+  if (totalCount(alive) === 0) return false;
+  return !alive.some(s => UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER);
+};
+
+/** Morale a side loses in one tick, from its losses weighted by kind (undead half). */
+export const moraleLoss = (lostWeighted: number, destroyedWeighted: number, initialUnits: number, leaderAlive: boolean): number => {
+  const loss = (lostWeighted / Math.max(1, initialUnits)) * RULES.moraleLossScale + destroyedWeighted * RULES.moraleStackDestroyed;
+  return leaderAlive ? loss * RULES.leaderMoraleShield : loss;
 };
 
 export const resolveBattle = (input: ResolveInput): BattleTimeline => {
@@ -200,11 +201,11 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
       target.totalHp = Math.max(0, target.totalHp - damage);
       target.count = Math.ceil(target.totalHp / unitHp(target));
       const kills = before - target.count;
-      lost[foeSide] += kills;
+      lost[foeSide] += kills * moraleWeight(target.defId);
       engagements.push({ attackerUid: attacker.uid, targetUid: target.uid, damage, kills });
 
       if (before > 0 && target.count === 0) {
-        destroyed[foeSide]++;
+        destroyed[foeSide] += moraleWeight(target.defId);
         log.push({
           tick,
           type: 'death',
@@ -230,9 +231,7 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
     // Morale.
     SIDES.forEach(side => {
       const leaderAlive = living(armies[side]).some(s => UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER);
-      let loss = (lost[side] / Math.max(1, initialUnits[side])) * RULES.moraleLossScale + destroyed[side] * RULES.moraleStackDestroyed;
-      if (leaderAlive) loss *= RULES.leaderMoraleShield;
-      morale[side] = Math.max(0, morale[side] - loss);
+      morale[side] = Math.max(0, morale[side] - moraleLoss(lost[side], destroyed[side], initialUnits[side], leaderAlive));
     });
 
     const playerAlive = living(armies.PLAYER).length > 0;
@@ -277,24 +276,27 @@ export const resolveBattle = (input: ResolveInput): BattleTimeline => {
     if (ended) break;
   }
 
-  const finalize = (side: Team): ArmyStack[] => {
-    const original = side === 'PLAYER' ? input.player : input.enemy;
-    return armies[side].flatMap(s => {
-      const special = UNIT_DEFINITIONS[s.defId].special;
-      const initialCount = original.find(o => o.uid === s.uid)?.count ?? s.count;
-      if (winner === side && special === UnitSpecial.CANNIBALIZE) {
-        const regained = Math.floor((initialCount - s.count) * RULES.cannibalizeRecovery);
-        s.count += regained;
-        s.totalHp += regained * unitHp(s);
-      }
-      if (s.count <= 0 && special === UnitSpecial.SURVIVOR) {
-        s.count = 1;
-        s.totalHp = unitHp(s);
-      }
-      s.totalHp = Math.round(s.totalHp);
-      return s.count > 0 ? [s] : [];
-    });
+  return {
+    seed: input.seed, frames, winner, reason,
+    finalPlayer: finalizeArmy(armies.PLAYER, input.player, winner === 'PLAYER'),
+    finalEnemy: finalizeArmy(armies.ENEMY, input.enemy, winner === 'ENEMY'),
   };
-
-  return { seed: input.seed, frames, winner, reason, finalPlayer: finalize('PLAYER'), finalEnemy: finalize('ENEMY') };
 };
+
+/** What walks home: cannibals regain some of their dead after a win, a SURVIVOR stack always keeps one. Mutates `army`. */
+export const finalizeArmy = (army: ArmyStack[], original: ArmyStack[], won: boolean): ArmyStack[] =>
+  army.flatMap(s => {
+    const special = UNIT_DEFINITIONS[s.defId].special;
+    const initialCount = original.find(o => o.uid === s.uid)?.count ?? s.count;
+    if (won && special === UnitSpecial.CANNIBALIZE) {
+      const regained = Math.floor((initialCount - s.count) * RULES.cannibalizeRecovery);
+      s.count += regained;
+      s.totalHp += regained * unitHp(s);
+    }
+    if (s.count <= 0 && special === UnitSpecial.SURVIVOR) {
+      s.count = 1;
+      s.totalHp = unitHp(s);
+    }
+    s.totalHp = Math.round(s.totalHp);
+    return s.count > 0 ? [s] : [];
+  });

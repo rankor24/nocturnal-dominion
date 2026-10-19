@@ -1,0 +1,365 @@
+import { ArmyStack, GraphicsQuality, UNIT_DEFINITIONS, UnitSpecial } from '../../types';
+import { calculateStackStats } from '../armyUtils';
+import { BATTLE_QUALITY } from '../battleQuality';
+import { BattleSim } from './battleSim';
+import type { DeployPositions } from './deploy';
+import { Formation, stepFormations, widthOf } from './formations';
+import { FIELD_DEPTH_M, FIELD_PX, FIELD_WIDTH_M } from './movement';
+import { createRng, Rng } from './rng';
+import { getUnitRole } from './roles';
+import { damageMultiplierAgainst, effectiveDefense, finalizeArmy, moraleLoss, shouldRout, unitHp } from './resolve';
+import { fightingMen, moraleWeight, reachOf, RULES } from './rules';
+import type { BattleEndReason, CombatLogEntry, Engagement, Team } from './types';
+
+/**
+ * A battle fought live, from where the regiments really are (option B, 2026-10-19).
+ *
+ * Every 100 ms tick:
+ *  1. each regiment picks its target from the real ground: whoever touches it, otherwise the nearest enemy block
+ *     (shooters: the nearest in range);
+ *  2. the regiments march (lib/battle/formations.ts, in fixed sub-steps, so the result never depends on the frame rate);
+ *  3. melee damage only where blocks touch: the regiment's fighting front times the share of its width that meets the
+ *     enemy block, more from the flank or from behind; shooters loose a believable rate of arrows, less accurate at
+ *     long range, and a shooter caught in melee fights hand to hand at half strength;
+ *  4. morale per side from losses weighted by kind (undead half), a leader halves it, a side at 0 breaks.
+ * The watched battle runs it tick by tick; auto-resolve runs the same ticks to the end without drawing, so both agree.
+ * Regiment-level, like the calculator: a regiment is one fighting unit with a count and hit points. The soldiers on
+ * the map show it (BattleSim): they die as the counts fall, at the front where blocks touch, or where arrows land.
+ */
+
+const SUBSTEPS = 4;
+
+/**
+ * How many men one blow can kill. A sword stroke kills one man however hard it lands; only the great monsters cleave
+ * through several. Without this a 20-damage knight "kills" 2.5 skeletons of 8 hit points per stroke.
+ */
+const cleaveOf = (defId: string) => {
+  const hp = UNIT_DEFINITIONS[defId]?.baseStats.hp ?? 10;
+  return hp >= 1000 ? 6 : hp >= 150 ? 2 : 1;
+};
+const ATTACK = { FRONT: 1, FLANK: RULES.flankHitMult, REAR: RULES.rearHitMult } as const;
+
+export interface LiveOptions {
+  player: ArmyStack[];
+  enemy: ArmyStack[];
+  positions: DeployPositions;
+  seed: number;
+  quality: GraphicsQuality;
+  playerColor: string;
+  enemyColor: string;
+}
+
+export interface LiveFrame {
+  tick: number;
+  player: ArmyStack[];
+  enemy: ArmyStack[];
+  engagements: Engagement[];
+  morale: Record<Team, number>;
+  log: CombatLogEntry[];
+}
+
+export interface LiveResult {
+  winner: Team | 'NONE';
+  reason: BattleEndReason;
+  finalPlayer: ArmyStack[];
+  finalEnemy: ArmyStack[];
+}
+
+interface Rect { l: number; r: number; t: number; b: number; w: number; d: number }
+
+const clone = (army: ArmyStack[]) => army.map(s => ({ ...s, upgrades: [...(s.upgrades ?? [])], equippedItems: [...(s.equippedItems ?? [])] }));
+const total = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
+const nameOf = (s: ArmyStack) => UNIT_DEFINITIONS[s.defId]?.name ?? s.defId;
+
+export class LiveBattle {
+  readonly sim = new BattleSim();
+  readonly armies: Record<Team, ArmyStack[]>;
+  readonly initialArmies: Record<Team, ArmyStack[]>;
+  tick = 0;
+  morale: Record<Team, number> = { PLAYER: 100, ENEMY: 100 };
+  winner: Team | 'NONE' = 'NONE';
+  reason: BattleEndReason | null = null;
+  ended = false;
+
+  private readonly rng: Rng;
+  private readonly initialHp = new Map<string, number>();
+  private readonly initialUnits: Record<Team, number>;
+  /** The army stack each regiment (by formation index) stands for. */
+  private readonly stackOf: ArmyStack[];
+  private readonly target: Int32Array;
+  private readonly mx = FIELD_WIDTH_M / FIELD_PX.width;
+  private readonly my = FIELD_DEPTH_M / FIELD_PX.height;
+  private result: LiveResult | null = null;
+
+  constructor(o: LiveOptions) {
+    this.rng = createRng(o.seed);
+    this.armies = { PLAYER: clone(o.player), ENEMY: clone(o.enemy) };
+    this.initialArmies = { PLAYER: clone(o.player), ENEMY: clone(o.enemy) };
+    [...this.armies.PLAYER, ...this.armies.ENEMY].forEach(s => this.initialHp.set(s.uid, s.totalHp));
+    this.initialUnits = { PLAYER: total(this.armies.PLAYER), ENEMY: total(this.armies.ENEMY) };
+    const q = BATTLE_QUALITY[o.quality];
+    this.sim.spawn({
+      playerArmy: this.armies.PLAYER, enemyArmy: this.armies.ENEMY, positions: o.positions,
+      width: FIELD_PX.width, height: FIELD_PX.height, maxPerSide: q.maxVisiblePerSide, quality: o.quality, dpr: 1,
+      playerColor: o.playerColor, enemyColor: o.enemyColor,
+    }, q.maxEffects);
+    this.sim.driveFormations = false;
+    const byUid = new Map([...this.armies.PLAYER, ...this.armies.ENEMY].map(s => [s.uid, s] as const));
+    this.stackOf = this.sim.formations.map(f => byUid.get(f.uid)!);
+    this.target = new Int32Array(this.sim.formations.length).fill(-1);
+  }
+
+  // ------------------------------------------------------------------ geometry (px of the 960 x 600 field; metres via mx, my)
+
+  private alive(i: number) {
+    return this.stackOf[i].count > 0;
+  }
+
+  /** The ground a regiment covers. Its depth follows its real head-count, so a shrinking block lets the enemy in. */
+  private rect(f: Formation): Rect {
+    const w = widthOf(f);
+    const s = this.stackOf[f.index];
+    const v = this.sim.stacks.get(f.uid);
+    const shown = v && v.initialCount > 0 ? Math.max(1, Math.round((v.total * s.count) / v.initialCount)) : f.live;
+    const d = Math.max(1, Math.ceil(shown / f.files)) * f.gap;
+    const back = f.y - f.fy * d;
+    return { l: f.x - w / 2, r: f.x + w / 2, t: Math.min(f.y, back), b: Math.max(f.y, back), w, d };
+  }
+
+  /** Metres of open ground between two blocks (0 when they touch or overlap). */
+  private gapM(a: Rect, b: Rect) {
+    const dx = Math.max(0, a.l - b.r, b.l - a.r);
+    const dy = Math.max(0, a.t - b.b, b.t - a.b);
+    return Math.hypot(dx * this.mx, dy * this.my);
+  }
+
+  /** Share of A's front that meets B: the overlap along the front, or along the flank for a side-on contact. */
+  private contactShare(a: Rect, b: Rect) {
+    const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+    const oy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    const len = ox > 0 ? ox : oy;
+    return Math.min(1, Math.max(0.1, len / Math.max(1, a.w)));
+  }
+
+  /**
+   * Share of A's front that folds round B's ends when A overhangs it: the wings of a wider host wrap onto the enemy
+   * flanks (each wing at most as far as B is deep), so a mass that outflanks a smaller line fights with more of its men.
+   */
+  private wrapShare(a: Rect, b: Rect) {
+    const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+    if (ox <= 0) return 0;
+    const overhang = Math.max(0, b.l - a.l) + Math.max(0, a.r - b.r);
+    const wrap = Math.min(overhang, 2 * b.d);
+    return Math.min(1 - ox / Math.max(1, a.w), wrap / Math.max(1, a.w));
+  }
+
+  /** Where A hits B from, seen from B: its front, its flank or its back. */
+  private attackSide(a: Rect, b: Rect, fb: Formation): number {
+    const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+    const oy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    if (ox <= 0 && oy > 0) return ATTACK.FLANK;
+    const along = ((a.t + a.b) / 2 - fb.y) * fb.fy; // > 0: A stands in front of B's front edge
+    return along < -b.d * 0.5 ? ATTACK.REAR : ATTACK.FRONT;
+  }
+
+  // ------------------------------------------------------------------ one tick
+
+  /** Advance one tick (RULES.tickMs). `draw` = feed the soldiers on the map (off for auto-resolve). */
+  step(draw = true): LiveFrame | null {
+    if (this.ended) return null;
+    this.tick++;
+    const forms = this.sim.formations;
+    const n = forms.length;
+    const log: CombatLogEntry[] = [];
+    const meleeReachM = RULES.meleeReach * FIELD_DEPTH_M + 0.5;
+
+    // 1. Targets from the ground as it is.
+    let rects = forms.map(f => this.rect(f));
+    for (let i = 0; i < n; i++) {
+      if (!this.alive(i)) { this.target[i] = -1; continue; }
+      const f = forms[i];
+      const shooter = getUnitRole(f.defId) !== 'MELEE';
+      const reachM = reachOf(f.defId) * FIELD_DEPTH_M;
+      let best = -1;
+      let bestGap = Infinity;
+      for (let j = 0; j < n; j++) {
+        if (forms[j].team === f.team || !this.alive(j)) continue;
+        let g = this.gapM(rects[i], rects[j]);
+        // Shooters prefer whoever they can already hit; everyone sticks to his foe unless another is clearly closer.
+        if (shooter && g > reachM) g += 10_000;
+        if (j === this.target[i]) g *= 0.75;
+        if (g < bestGap) { bestGap = g; best = j; }
+      }
+      this.target[i] = best;
+    }
+
+    // 2. March, in fixed sub-steps.
+    for (let k = 0; k < SUBSTEPS; k++) stepFormations(forms, this.target, null, RULES.tickMs / SUBSTEPS);
+    rects = forms.map(f => this.rect(f));
+
+    // 3. Blows and arrows, all worked out from the same moment, then applied together.
+    const dt = RULES.tickMs / 1000;
+    const stats = forms.map((f, i) => (this.alive(i) ? calculateStackStats(this.stackOf[i], this.armies[f.team]) : null));
+    const dmgTo = new Float64Array(n);
+    const hits: { a: number; t: number; dmg: number }[] = [];
+    const engagements: Engagement[] = [];
+    for (let i = 0; i < n; i++) {
+      const st = stats[i];
+      if (!st) continue;
+      const f = forms[i];
+      const s = this.stackOf[i];
+      const role = getUnitRole(f.defId);
+      // Everyone touching us gets the part of our front that meets him (a block hit by two regiments fights both).
+      const touching: { j: number; share: number }[] = [];
+      for (let j = 0; j < n; j++) {
+        if (forms[j].team === f.team || !this.alive(j)) continue;
+        if (this.gapM(rects[i], rects[j]) > meleeReachM) continue;
+        touching.push({ j, share: this.contactShare(rects[i], rects[j]) });
+      }
+      // Blows per second and the damage of one blow (one man's damage with all bonuses).
+      const blows: { t: number; perSec: number }[] = [];
+      const perBlow = st.effectiveDamage / Math.max(1, role === 'MELEE' ? fightingMen(s.count) : s.count);
+      if (touching.length > 0) {
+        const men = fightingMen(s.count) * (role === 'MELEE' ? 1 : RULES.shooterInMelee);
+        const shareSum = touching.reduce((a, c) => a + c.share, 0);
+        const scale = shareSum > 1 ? 1 / shareSum : 1; // never more than the whole front
+        for (const c of touching) {
+          // A lone opponent that our wider front overhangs gets our wings round his flanks too.
+          const wrap = touching.length === 1 ? this.wrapShare(rects[i], rects[c.j]) : 0;
+          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * this.attackSide(rects[i], rects[c.j], forms[c.j]) + wrap * ATTACK.FLANK) });
+        }
+      } else if (role !== 'MELEE' && this.target[i] >= 0) {
+        const g = this.gapM(rects[i], rects[this.target[i]]);
+        const reachM = reachOf(f.defId) * FIELD_DEPTH_M;
+        if (g <= reachM) {
+          const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));
+          blows.push({ t: this.target[i], perSec: s.count * (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * accuracy });
+        }
+      }
+      if (blows.length === 0) {
+        if (this.target[i] >= 0) engagements.push({ attackerUid: f.uid, targetUid: forms[this.target[i]].uid, damage: 0, kills: 0 });
+        continue;
+      }
+      for (const { t, perSec } of blows) {
+        if (perSec <= 0) continue;
+        const ts = this.stackOf[t];
+        const defense = effectiveDefense(ts, stats[t]!.defense, this.initialHp.get(ts.uid) ?? ts.totalHp);
+        const jitter = 1 - RULES.damageJitter / 2 + this.rng() * RULES.damageJitter;
+        const landed = (perBlow * jitter * damageMultiplierAgainst(s, ts)) / (1 + defense / RULES.defenseDivisor);
+        const dmg = perSec * dt * Math.min(landed, unitHp(ts) * cleaveOf(s.defId)); // a blow kills at most `cleave` men
+        dmgTo[t] += dmg;
+        hits.push({ a: i, t, dmg });
+      }
+    }
+
+    const lost: Record<Team, number> = { PLAYER: 0, ENEMY: 0 };
+    const destroyed: Record<Team, number> = { PLAYER: 0, ENEMY: 0 };
+    const killsOf = new Float64Array(n);
+    for (let t = 0; t < n; t++) {
+      if (dmgTo[t] <= 0) continue;
+      const ts = this.stackOf[t];
+      const before = ts.count;
+      ts.totalHp = Math.max(0, ts.totalHp - dmgTo[t]);
+      ts.count = Math.ceil(ts.totalHp / unitHp(ts));
+      const kills = before - ts.count;
+      killsOf[t] = kills;
+      const side = forms[t].team;
+      lost[side] += kills * moraleWeight(ts.defId);
+      if (before > 0 && ts.count === 0) {
+        destroyed[side] += moraleWeight(ts.defId);
+        log.push({ tick: this.tick, type: 'death', message: side === 'ENEMY' ? `The enemy ${nameOf(ts)} are cut down to the last.` : `Your ${nameOf(ts)} are destroyed.` });
+      }
+    }
+    for (const h of hits) {
+      const kills = dmgTo[h.t] > 0 ? Math.round((killsOf[h.t] * h.dmg) / dmgTo[h.t]) : 0;
+      engagements.push({ attackerUid: forms[h.a].uid, targetUid: forms[h.t].uid, damage: h.dmg, kills });
+      const as = this.stackOf[h.a];
+      if (as.count > 0 && UNIT_DEFINITIONS[as.defId].special === UnitSpecial.LIFESTEAL) {
+        as.totalHp = Math.min(as.count * unitHp(as), as.totalHp + h.dmg * RULES.lifestealRatio);
+      }
+    }
+    // Each block shrinks with its head-count at once (the drawn soldiers catch up over the next frames), and a destroyed
+    // regiment leaves the field: no ghost block keeps blocking or holding anyone.
+    for (let i = 0; i < n; i++) {
+      const v = this.sim.stacks.get(forms[i].uid);
+      const c = this.stackOf[i].count;
+      if (v && v.initialCount > 0) forms[i].live = c > 0 ? Math.max(1, Math.round((v.total * c) / v.initialCount)) : 0;
+    }
+    for (const s of [...this.armies.PLAYER, ...this.armies.ENEMY]) {
+      if (s.count <= 0 || UNIT_DEFINITIONS[s.defId].special !== UnitSpecial.REGENERATION) continue;
+      const cap = s.count * unitHp(s);
+      s.totalHp = Math.min(cap, s.totalHp + cap * RULES.regenPerTick);
+    }
+
+    // 4. Morale and the end.
+    (['PLAYER', 'ENEMY'] as Team[]).forEach(side => {
+      const leaderAlive = this.armies[side].some(s => s.count > 0 && UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER);
+      this.morale[side] = Math.max(0, this.morale[side] - moraleLoss(lost[side], destroyed[side], this.initialUnits[side], leaderAlive));
+    });
+    const playerAlive = total(this.armies.PLAYER) > 0;
+    const enemyAlive = total(this.armies.ENEMY) > 0;
+    if (!playerAlive || !enemyAlive) {
+      this.end(playerAlive ? 'PLAYER' : enemyAlive ? 'ENEMY' : 'NONE', 'ANNIHILATED');
+    } else {
+      const routing = (['ENEMY', 'PLAYER'] as Team[]).find(side => this.morale[side] <= 0 && shouldRout(this.armies[side]));
+      if (routing) {
+        this.armies[routing].forEach(s => {
+          if (s.count <= 0) return;
+          s.count -= Math.floor(s.count * RULES.routPursuitLoss);
+          s.totalHp = Math.min(s.totalHp, s.count * unitHp(s));
+        });
+        log.push({ tick: this.tick, type: 'info', message: routing === 'ENEMY' ? 'The enemy line breaks. They flee into the night!' : 'Your living soldiers break and flee!' });
+        this.end(routing === 'ENEMY' ? 'PLAYER' : 'ENEMY', 'ROUTED');
+      } else if (this.tick >= RULES.maxTicks) {
+        log.push({ tick: this.tick, type: 'info', message: 'Dawn approaches. Neither host yields — you withdraw.' });
+        this.end('NONE', 'STALEMATE');
+      }
+    }
+
+    // Feed the picture: the soldiers die as the counts fall, at the front of the blocks that are hit.
+    if (draw || this.ended) {
+      this.sim.queueLosses(this.armies.PLAYER, this.armies.ENEMY);
+      this.sim.setEngagements(this.ended ? [] : engagements);
+    }
+    if (!draw) return null;
+    return {
+      tick: this.tick,
+      player: this.armies.PLAYER.map(s => ({ ...s })),
+      enemy: this.armies.ENEMY.map(s => ({ ...s })),
+      engagements,
+      morale: { ...this.morale },
+      log,
+    };
+  }
+
+  private end(winner: Team | 'NONE', reason: BattleEndReason) {
+    this.winner = winner;
+    this.reason = reason;
+    this.ended = true;
+    this.sim.driveFormations = true; // a routed host runs on its own now
+  }
+
+  /** Auto-resolve: the same rules, to the end, without drawing. */
+  finish() {
+    while (!this.ended) this.step(false);
+  }
+
+  /** Battle-ms fought so far. */
+  get elapsedMs() {
+    return this.tick * RULES.tickMs;
+  }
+
+  /** Who won and what walks home (computed once, after the end). */
+  outcome(): LiveResult {
+    if (!this.ended) this.finish();
+    if (!this.result) {
+      this.result = {
+        winner: this.winner,
+        reason: this.reason ?? 'STALEMATE',
+        finalPlayer: finalizeArmy(clone(this.armies.PLAYER), this.initialArmies.PLAYER, this.winner === 'PLAYER'),
+        finalEnemy: finalizeArmy(clone(this.armies.ENEMY), this.initialArmies.ENEMY, this.winner === 'ENEMY'),
+      };
+    }
+    return this.result;
+  }
+}

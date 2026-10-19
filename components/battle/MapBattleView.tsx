@@ -36,6 +36,8 @@ interface Props {
   selectedUid: string | null;
   onSelectStack: (uid: string | null) => void;
   field: Battlefield;
+  /** The live battle's soldiers (lib/battle/live.ts): it moves them and feeds their losses; this view only draws. */
+  liveSim?: BattleSim | null;
 }
 
 const TIME_BASE_SPEED = 0.3;
@@ -45,7 +47,7 @@ const H = FIELD_PX.height;
 
 export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
-  engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field,
+  engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
 }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -239,25 +241,30 @@ export const MapBattleView = ({
     const map = mapRef.current;
     const layer = layerRef.current;
     if (!map || !layer || !ready || phase !== 'COMBAT') return;
-    const sim = new BattleSim();
-    sim.spawn({
-      playerArmy: live.current.playerArmy, enemyArmy: live.current.enemyArmy, positions: live.current.positions,
-      width: W, height: H, maxPerSide: qc.maxVisiblePerSide, quality, dpr: 1, playerColor, enemyColor,
-    }, qc.maxEffects);
+    let sim = liveSim;
+    if (!sim) {
+      sim = new BattleSim();
+      sim.spawn({
+        playerArmy: live.current.playerArmy, enemyArmy: live.current.enemyArmy, positions: live.current.positions,
+        width: W, height: H, maxPerSide: qc.maxVisiblePerSide, quality, dpr: 1, playerColor, enemyColor,
+      }, qc.maxEffects);
+    }
     simRef.current = sim;
     layer.setBattle(sim, mappingRef.current);
     map.easeTo({ ...cameraFor(mappingRef.current, containerRef.current?.clientWidth || 800, 55), duration: 1400 });
-  }, [ready, phase, quality, playerColor, enemyColor, qc.maxVisiblePerSide, qc.maxEffects]);
+  }, [ready, phase, quality, playerColor, enemyColor, qc.maxVisiblePerSide, qc.maxEffects, liveSim]);
 
   // ---- each playback step's counts top up the kill queue; engagements say who marches on whom ----
+  // (A live battle feeds its own soldiers; these only drive a pre-computed playback.)
   useEffect(() => {
-    if (phase === 'DEPLOYMENT') return;
+    if (phase === 'DEPLOYMENT' || liveSim) return;
     simRef.current?.queueLosses(playerArmy, enemyArmy);
-  }, [playerArmy, enemyArmy, phase]);
+  }, [playerArmy, enemyArmy, phase, liveSim]);
 
   useEffect(() => {
+    if (liveSim) return;
     simRef.current?.setEngagements(engagements);
-  }, [engagements, phase]);
+  }, [engagements, phase, liveSim]);
 
   // ---- no dot outlives the result ----
   useEffect(() => {
@@ -265,7 +272,7 @@ export const MapBattleView = ({
     const sim = simRef.current;
     if (!sim) return;
     sim.flushKills(victim => {
-      for (let g = 0; g < 3; g++) sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, victim.color32);
+      sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, victim.color32); // one speck by the body
     });
   }, [phase]);
 
@@ -280,7 +287,7 @@ export const MapBattleView = ({
     const onDeath = (victim: BattleParticle) => {
       const sim = simRef.current;
       if (!sim) return;
-      for (let g = 0; g < 3; g++) sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, victim.color32);
+      sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, victim.color32); // one speck by the body
     };
     const loop = (now: number) => {
       if (stopped) return;

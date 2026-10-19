@@ -49,8 +49,9 @@ export const planRows = (army: ArmyStack[], side: Team): Record<string, RowPlan>
   };
   const front = army.filter(isFrontline);
   const rear = army.filter(s => !isFrontline(s));
-  place(front, 'FRONT', side === 'PLAYER' ? 0.62 : 0.35);
-  place(rear, 'REAR', side === 'PLAYER' ? 0.85 : 0.15);
+  // Front rows about 54 m apart on the 150 m field: the hosts march toward each other under arrow fire before they meet.
+  place(front, 'FRONT', side === 'PLAYER' ? 0.68 : 0.32);
+  place(rear, 'REAR', side === 'PLAYER' ? 0.87 : 0.13);
   return plans;
 };
 

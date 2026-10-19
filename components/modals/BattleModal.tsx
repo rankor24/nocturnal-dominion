@@ -19,7 +19,7 @@ export const BattleModal = () => {
         startBattle, retreat, battleType, skipBattle,
         battleOutcome, loot, closeBattle, initialPlayerArmy, initialEnemyArmy,
         territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
-        engagements, isPaused, playbackSpeed, endReason, morale,
+        engagements, isPaused, playbackSpeed, endReason, morale, live, setLiveMode,
     } = useBattleStore();
     const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
@@ -53,6 +53,8 @@ export const BattleModal = () => {
         [territoryId, territory?.lat, territory?.lng],
     );
     const useMap = mapSupported && !!field;
+    // On the map the fight is simulated live; on the flat canvas it is pre-computed by the calculator.
+    useEffect(() => { if (isActive) setLiveMode(useMap); }, [isActive, useMap, setLiveMode]);
 
     const [viewingLog, setViewingLog] = useState(false);
     const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
@@ -226,6 +228,7 @@ export const BattleModal = () => {
                         selectedUid={selectedUid}
                         onSelectStack={setSelectedUid}
                         field={field}
+                        liveSim={live?.sim ?? null}
                     />
                 )}
                 {!useMap && containerRef.current && (

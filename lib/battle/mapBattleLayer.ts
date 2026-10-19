@@ -32,7 +32,9 @@ const STAND_M = 1.0;   // dot centre above the ground for soldiers on foot
 const FLY_M = 16;      // flyers
 const LAUNCH_M = 1.6;  // arrows leave and land at about head height
 const DEAD_DIM = 0.38;
-const GORE_DECAY = 0.02;
+// On the life-size map a blood speck stays by the body: it barely moves, sits on the ground and fades in about a second.
+const GORE_DECAY = 0.05;
+const GORE_DRIFT = 0.12;
 
 /** Field px -> local metres (east, north) and mercator: everything the layer and the page need. */
 export class FieldMapping {
@@ -238,7 +240,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     for (let i = 0; i < gore.cap; i++) {
       if (gore.life[i] <= 0) continue;
       const a = Math.round(Math.max(0, Math.min(1, gore.life[i])) * 255);
-      points.push(gore.x[i], gore.y[i], 0.3 + gore.life[i] * 1.2, ((gore.color[i] & 0x00ffffff) | (a << 24)) >>> 0, 0.45);
+      points.push(gore.x[i], gore.y[i], 0.12, ((gore.color[i] & 0x00ffffff) | (a << 24)) >>> 0, 0.35);
     }
     const pool = sim.fx.arrows;
     for (let i = 0; i < pool.n; i++) {
@@ -328,8 +330,8 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       const g = fx.gore;
       for (let i = 0; i < g.cap; i++) {
         if (g.life[i] <= 0) continue;
-        g.x[i] += g.vx[i] * timeScale;
-        g.y[i] += g.vy[i] * timeScale;
+        g.x[i] += g.vx[i] * timeScale * GORE_DRIFT;
+        g.y[i] += g.vy[i] * timeScale * GORE_DRIFT;
         g.life[i] -= GORE_DECAY * timeScale;
       }
       for (const b of fx.breath) { b.x += b.vx * timeScale; b.y += b.vy * timeScale; b.life -= 0.04 * timeScale; b.size += 0.1 * timeScale; }

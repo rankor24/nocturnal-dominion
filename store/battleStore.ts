@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ArmyStack, UNIT_DEFINITIONS, FactionId, TerritoryTier, TerritoryAction, ITEM_DEFINITIONS } from '../types';
+import { ArmyStack, UNIT_DEFINITIONS, FactionId, TerritoryTier, TerritoryAction, ITEM_DEFINITIONS, FACTION_COLORS } from '../types';
 import { useGameStore } from './gameStore';
 import { useTerritoryStore } from './territoryStore';
 import { createRng, garrisonSeed, hashString } from '../lib/battle/rng';
@@ -7,6 +7,7 @@ import { autoDeploy } from '../lib/battle/deploy';
 import { resolveBattle, unitHp } from '../lib/battle/resolve';
 import { RULES } from '../lib/battle/rules';
 import { battleDuration, sampleTimeline } from '../lib/battle/playback';
+import { LiveBattle } from '../lib/battle/live';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, Team } from '../lib/battle/types';
 export type { CombatLogEntry } from '../lib/battle/types';
 
@@ -27,7 +28,12 @@ interface BattleState {
     deploymentPositions: Record<string, {x: number, y: number}>;
 
     battleSeed: number;
+    /** Flat-canvas fallback: the whole fight pre-computed by the calculator, then played back. */
     timeline: BattleTimeline | null;
+    /** On the 3D map: the fight is simulated live from where the regiments really are (lib/battle/live.ts). */
+    live: LiveBattle | null;
+    /** Set by the battle screen: true when the fight is shown on the 3D map (live), false on the flat canvas. */
+    liveMode: boolean;
     /** Last timeline frame reached by playback. */
     frameIndex: number;
     /** Playback clock in battle-ms. Advances PLAYBACK_STEP_MS × speed per step. */
@@ -50,6 +56,9 @@ interface BattleState {
     updateDeploymentPosition: (uid: string, x: number, y: number) => void;
     autoDeployPlayer: () => void;
     startBattle: () => void;
+    /** Fight it out at once, without watching: the same rules run to the end. */
+    autoResolve: () => void;
+    setLiveMode: (on: boolean) => void;
     pauseBattle: () => void;
     resumeBattle: () => void;
     setPlaybackSpeed: (speed: PlaybackSpeed) => void;
@@ -144,9 +153,11 @@ const LOG_CAP = 200;
 
 const finishBattle = (set: SetFn, get: GetFn) => {
     const s = get();
-    if (!s.timeline) return;
+    if (!s.timeline && !s.live) return;
     if (s.playbackTimer) clearTimeout(s.playbackTimer);
-    const { winner, reason, finalPlayer, finalEnemy, frames } = s.timeline;
+    const liveResult = s.live ? s.live.outcome() : null;
+    const { winner, reason, finalPlayer, finalEnemy } = liveResult ?? s.timeline!;
+    const frames = s.timeline?.frames ?? [];
     const game = useGameStore.getState();
     const tStore = useTerritoryStore.getState();
     const loot: string[] = [];
@@ -183,15 +194,14 @@ const finishBattle = (set: SetFn, get: GetFn) => {
     }
     useGameStore.getState().saveState();
 
-    const last = frames[frames.length - 1];
-    // FINISH can skip ahead — keep the events the player didn't watch.
+    // FINISH can skip ahead — keep the events the player didn't watch (pre-computed fights only).
     const unseenLogs = frames.slice(s.frameIndex + 1).flatMap(f => f.log);
     set({
         playerArmy: finalPlayer,
         enemyArmy: finalEnemy,
-        frameIndex: frames.length - 1,
-        elapsedMs: battleDuration(s.timeline),
-        morale: last.morale,
+        frameIndex: Math.max(0, frames.length - 1),
+        elapsedMs: s.live ? s.live.elapsedMs : battleDuration(s.timeline!),
+        morale: s.live ? { ...s.live.morale } : frames[frames.length - 1].morale,
         engagements: [],
         logs: [...s.logs, ...unseenLogs].slice(-LOG_CAP),
         battleOutcome: outcome,
@@ -206,13 +216,38 @@ const finishBattle = (set: SetFn, get: GetFn) => {
 
 const scheduleNextStep = (set: SetFn, get: GetFn) => {
     const s = get();
-    if (!s.timeline || !s.isFighting || s.isPaused) return;
+    if ((!s.timeline && !s.live) || !s.isFighting || s.isPaused) return;
     const timer = setTimeout(() => {
         const st = get();
-        if (!st.timeline || !st.isFighting || st.isPaused) return;
-        const { frames } = st.timeline;
+        if ((!st.timeline && !st.live) || !st.isFighting || st.isPaused) return;
+        if (st.live) {
+            // Live: one tick of battle per PLAYBACK_STEP_MS at 1×, several at 2-8×.
+            const live = st.live;
+            const newLogs: CombatLogEntry[] = [];
+            let frame = null;
+            for (let k = 0; k < st.playbackSpeed && !live.ended; k++) {
+                frame = live.step(true);
+                if (frame) newLogs.push(...frame.log);
+            }
+            if (frame) {
+                set({
+                    elapsedMs: live.elapsedMs,
+                    playerArmy: frame.player,
+                    enemyArmy: frame.enemy,
+                    engagements: frame.engagements,
+                    morale: frame.morale,
+                    logs: newLogs.length > 0 ? [...st.logs, ...newLogs].slice(-LOG_CAP) : st.logs,
+                    playbackTimer: null,
+                });
+            }
+            if (live.ended) { finishBattle(set, get); return; }
+            scheduleNextStep(set, get);
+            return;
+        }
+        const timeline = st.timeline!;
+        const { frames } = timeline;
         const elapsedMs = st.elapsedMs + PLAYBACK_STEP_MS * st.playbackSpeed;
-        const sample = sampleTimeline(st.timeline, elapsedMs, st.initialPlayerArmy, st.initialEnemyArmy);
+        const sample = sampleTimeline(timeline, elapsedMs, st.initialPlayerArmy, st.initialEnemyArmy);
         if (sample.done) {
             finishBattle(set, get);
             return;
@@ -246,6 +281,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     deploymentPositions: {},
     battleSeed: 0,
     timeline: null,
+    live: null,
+    liveMode: false,
     frameIndex: 0,
     elapsedMs: 0,
     engagements: [],
@@ -280,6 +317,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             deploymentPositions: positions,
             battleSeed: hashString(`${territoryId}:${Date.now()}`),
             timeline: null,
+            live: null,
             frameIndex: 0,
             elapsedMs: 0,
             engagements: [],
@@ -307,6 +345,30 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     startBattle: () => {
         const s = get();
         if (s.isFighting || s.battleOutcome !== 'NONE') return;
+        if (s.liveMode) {
+            const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
+            const live = new LiveBattle({
+                player: s.playerArmy,
+                enemy: s.enemyArmy,
+                positions: s.deploymentPositions,
+                seed: s.battleSeed,
+                quality: useGameStore.getState().settings.graphics,
+                playerColor: FACTION_COLORS[FactionId.PLAYER],
+                enemyColor: (territory && FACTION_COLORS[territory.defendingFaction]) || '#808080',
+            });
+            set({
+                live,
+                timeline: null,
+                frameIndex: 0,
+                elapsedMs: 0,
+                isFighting: true,
+                isPaused: false,
+                battlePhase: 'COMBAT',
+                logs: [...s.logs, { tick: 0, message: 'The hosts close…', type: 'info' as const }],
+            });
+            scheduleNextStep(set, get);
+            return;
+        }
         const timeline = resolveBattle({
             player: s.playerArmy,
             enemy: s.enemyArmy,
@@ -325,6 +387,17 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         scheduleNextStep(set, get);
     },
 
+    autoResolve: () => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        get().startBattle();
+        get().skipBattle();
+    },
+
+    setLiveMode: (on) => {
+        if (get().liveMode !== on) set({ liveMode: on });
+    },
+
     pauseBattle: () => {
         const s = get();
         if (!s.isFighting || s.isPaused) return;
@@ -341,7 +414,12 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     // The next playback step reads the new speed; no rescheduling needed.
     setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
 
-    skipBattle: () => finishBattle(set, get),
+    // FINISH: a live fight is fought to the end at once by the same rules; a pre-computed one jumps to its end.
+    skipBattle: () => {
+        const s = get();
+        if (s.live && !s.live.ended) s.live.finish();
+        finishBattle(set, get);
+    },
 
     retreat: () => {
         const s = get();
@@ -383,6 +461,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             loot: null,
             logs: [],
             timeline: null,
+            live: null,
             engagements: [],
             initialPlayerArmy: [],
             initialEnemyArmy: [],

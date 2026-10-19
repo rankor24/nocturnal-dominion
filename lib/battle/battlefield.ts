@@ -1,6 +1,9 @@
 import type * as maplibregl from 'maplibre-gl';
 import { inRigaData } from '../realBuildings';
 import { FieldMapping, FieldPlacement } from './mapBattleLayer';
+import { FIELD_DEPTH_M, FIELD_PX, FIELD_WIDTH_M } from './movement';
+
+export { FIELD_PX };
 
 /**
  * Where a battle is fought on the 3D map.
@@ -10,8 +13,7 @@ import { FieldMapping, FieldPlacement } from './mapBattleLayer';
  * the city data there are no buildings, so the field sits on the territory itself.
  */
 
-export const FIELD_PX = { width: 960, height: 600 } as const;
-const FIELD_M = { width: 240, depth: 150 } as const;
+const FIELD_M = { width: FIELD_WIDTH_M, depth: FIELD_DEPTH_M } as const;
 
 export interface Battlefield {
   name: string;

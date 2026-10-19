@@ -151,18 +151,24 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
 };
 
 /**
- * Calculates total army power for quick battle resolution.
- * Normalized to approximate "combat value".
+ * An army's fighting strength, shown as "Str". In a fight damage and staying power multiply (you need both to win:
+ * a host that hits twice as hard but dies twice as fast is no stronger), so strength = sqrt(damage per second x
+ * hit points that armour stretches), with damage at the live battle's own rates (lib/battle/live.ts): melee from the
+ * regiment's fighting front, shooters and casters at their slower rate and about three quarters accuracy.
+ * Two armies of equal strength should be close to an even fight.
  */
 export const calculateArmyPower = (army: ArmyStack[]): number => {
-    return Math.floor(army.reduce((total, stack) => {
+    let dps = 0;
+    let ehp = 0;
+    for (const stack of army) {
+        if (stack.count <= 0) continue;
         const stats = calculateStackStats(stack, army);
-        // Heuristic power formula
-        // DPS + (EHP / 10 * DefenseFactor)
-        const defenseFactor = 1 + (stats.defense / 20); // 20 def = 2x durability
-        const stackPower = (stats.effectiveDamage * 1.5) + ((stats.effectiveHp / 5) * defenseFactor);
-        return total + stackPower;
-    }, 0));
+        const role = getUnitRole(stack.defId);
+        const rate = role === 'MELEE' ? RULES.meleePerSecond : (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * RULES.rangedPowerWeight;
+        dps += stats.effectiveDamage * rate;
+        ehp += stats.effectiveHp * (1 + stats.defense / RULES.defenseDivisor);
+    }
+    return Math.floor(Math.sqrt(dps * ehp));
 };
 
 export const getStackHealthPercentage = (stack: ArmyStack): number => {

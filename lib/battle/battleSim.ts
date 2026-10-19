@@ -31,6 +31,11 @@ export class BattleSim {
   readonly timing: SimTiming = { kills: 0, forms: 0, dots: 0, volleys: 0 };
   /** Every soldier's own movement: fights one on one at the contact line, sways on the march. */
   readonly crowd = new Crowd();
+  /**
+   * Off when a LiveBattle (lib/battle/live.ts) moves the regiments in its own fixed ticks, so the fight does not
+   * depend on the frame rate. Turned back on after it ends, so a routed host can run.
+   */
+  driveFormations = true;
 
   private pending = new Map<string, number>();
   private engaged = new Int32Array(0);
@@ -91,7 +96,7 @@ export class BattleSim {
     drainKills(this.particles, this.stacks, this.formations, this.pending, this.meleeHit, this.reserved, killShare, onDeath);
     this.stepArrows(ms, onDeath);
     let t1 = performance.now(); t.kills += t1 - t0; t0 = t1;
-    stepFormations(this.formations, this.engaged, routingTeam, ms);
+    if (this.driveFormations) stepFormations(this.formations, this.engaged, routingTeam, ms);
     t1 = performance.now(); t.forms += t1 - t0; t0 = t1;
     this.crowd.step(this.particles, this.formations, ms);
     t1 = performance.now(); t.dots += t1 - t0; t0 = t1;

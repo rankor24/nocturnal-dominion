@@ -158,7 +158,7 @@ export const MapBattlePage = () => {
     const battleMs = dt * speedNow;
     const { sim, timeline } = run;
     const onDeath = (v: BattleParticle) => {
-      for (let g = 0; g < 3; g++) sim.fx.gore.add(v.x, v.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, v.color32);
+      sim.fx.gore.add(v.x, v.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, v.color32); // one speck by the body
     };
 
     if (!run.finished) {

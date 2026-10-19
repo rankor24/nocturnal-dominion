@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-19",
+  "label": "live",
+  "node": "v22.22.3",
+  "cpus": "AMD Ryzen 7 5800XT 8-Core Processor            ",
+  "rows": [
+    {
+      "id": "archers-100k-mirror-hd-ultra",
+      "label": "archers 100,000 vs mirror army · hd · ULTRA",
+      "realPlayer": 100000,
+      "realEnemy": 100000,
+      "visibleDots": 62669,
+      "resolverMs": 11.048400000000015,
+      "ticks": 57,
+      "fightSeconds": 5.7,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "playerLossPct": 0,
+      "enemyLossPct": 92,
+      "spawnMs": 245.16409999999996,
+      "stepMs": {
+        "kills": 0.1662857142857145,
+        "forms": 0.019608630952377092,
+        "dots": 6.434274702380965,
+        "volleys": 0.029727083333328203,
+        "total": 6.649896130952385
+      },
+      "maxStepMs": 73.4153,
+      "offscreenPx": 0,
+      "overlappingBlocks": 0,
+      "projectilePeak": 197,
+      "dotDrift": 0
+    },
+    {
+      "id": "zombies-100k-mirror-hd-ultra",
+      "label": "zombies 100,000 vs mirror army · hd · ULTRA",
+      "realPlayer": 100000,
+      "realEnemy": 100000,
+      "visibleDots": 62669,
+      "resolverMs": 11.853699999999662,
+      "ticks": 133,
+      "fightSeconds": 13.3,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "playerLossPct": 100,
+      "enemyLossPct": 0,
+      "spawnMs": 109.73309999999992,
+      "stepMs": {
+        "kills": 0.08940858585860423,
+        "forms": 0.008645707070679645,
+        "dots": 4.838228030303051,
+        "volleys": 0.008179040404039975,
+        "total": 4.944461363636375
+      },
+      "maxStepMs": 21.884900000000016,
+      "offscreenPx": 0,
+      "overlappingBlocks": 0,
+      "projectilePeak": 88,
+      "dotDrift": 0
+    }
+  ]
+}

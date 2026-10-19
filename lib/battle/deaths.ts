@@ -65,9 +65,9 @@ export const killDot = (particles: BattleParticle[], v: StackVisual, f: Formatio
   const victim = particles[v.slotOwner[slot]];
   v.slotOwner[slot] = -1;
   victim.dead = true;
-  // He staggers a few steps before he drops, so the fallen lie scattered across the fight, not along a ruled line.
-  victim.x += (Math.random() - 0.5) * f.gap * 3;
-  victim.y += (Math.random() - 0.5) * f.gap * 3;
+  // He drops about where he stood (a little off his mark, so the fallen do not lie along a ruled line).
+  victim.x += (Math.random() - 0.5) * f.gap * 0.7;
+  victim.y += (Math.random() - 0.5) * f.gap * 0.7;
   v.alive--;
   onDeath(victim);
   closeRanks(particles, v, f.files, slot);
