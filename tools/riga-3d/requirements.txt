@@ -1,0 +1,7 @@
+pyogrio
+shapely
+pyproj
+numpy
+mapbox-vector-tile
+pmtiles
+protobuf

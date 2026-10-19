@@ -1,6 +1,8 @@
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import L from 'leaflet';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { Feature } from 'geojson';
 import { ActiveBuilding, ScoutResult, BUILDING_DEFINITIONS, Territory, TerritoryTier, FactionId, FACTION_COLORS, ResourceType, TerritoryAction, TerrainType, UNIT_DEFINITIONS } from '../types';
 import { useTerritoryStore, TIER_COST, TIER_COST_GOLD, getClaimCost } from '../store/territoryStore';
 import { useGameStore } from '../store/gameStore';
@@ -8,9 +10,13 @@ import { useFactionStore } from '../store/factionStore';
 import { useBattleStore, generateEnemyGarrison } from '../store/battleStore';
 import { garrisonSeed } from '../lib/battle/rng';
 import { calculateArmyPower } from '../lib/armyUtils';
+import { circleRing } from '../lib/geoUtils';
+import { buildMapStyle, DEFAULT_BEARING, DEFAULT_PITCH, DEFAULT_ZOOM, EMPTY_FEATURES, ensurePmtilesProtocol } from '../lib/mapStyle';
 import { formatResource } from '../lib/resourceUtils';
 import { GiCastle, GiUpgrade, GiSkullCrossedBones, GiRadarSweep, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 interface WorldMapProps {
   lat: number;
@@ -40,19 +46,16 @@ export const WorldMap = ({
   notify
 }: WorldMapProps) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const layersRef = useRef<{
-    markers: L.LayerGroup,
-    territories: L.LayerGroup,
-    corruption: L.LayerGroup
-  } | null>(null);
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const [mapReady, setMapReady] = useState(false);
 
   const territories = useTerritoryStore(s => s.territories);
   const { claimTerritory, upgradeTerritory, performTerritoryAction } = useTerritoryStore();
   const resources = useGameStore(s => s.resources);
   const factions = useFactionStore(s => s.factions);
   const initBattle = useBattleStore(s => s.initBattle);
-  
+
   const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null);
   const [hasInitializedView, setHasInitializedView] = useState(false);
 
@@ -76,77 +79,97 @@ export const WorldMap = ({
     if (!mapContainerRef.current || mapInstanceRef.current) return;
     const centerLat = lat || 56.946;
     const centerLng = lng || 24.105;
+    ensurePmtilesProtocol();
 
-    const map = L.map(mapContainerRef.current, {
-      center: [centerLat, centerLng],
-      zoom: 14,
-      minZoom: 8, // Restricts zoom out to Country/Region level (Latvia view)
-      maxZoom: 16, // Restricts zoom in to maintain strategy view and art aesthetics
-      zoomControl: false,
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: buildMapStyle(),
+      center: [centerLng, centerLat],
+      zoom: DEFAULT_ZOOM,
+      pitch: DEFAULT_PITCH,
+      bearing: DEFAULT_BEARING,
+      minZoom: 7, // Restricts zoom out to Country/Region level (Latvia view)
+      maxZoom: 18, // Strategy view: buildings stay readable, no street-level camera
+      maxPitch: 72,
       attributionControl: false,
-      fadeAnimation: true,
-      markerZoomAnimation: true,
-      renderer: L.canvas()
+    });
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+    map.on('load', () => {
+      map.addSource('territories', { type: 'geojson', data: EMPTY_FEATURES });
+      map.addSource('corruption', { type: 'geojson', data: EMPTY_FEATURES });
+      map.addLayer({ id: 'corruption-fill', type: 'fill', source: 'corruption', paint: { 'fill-color': '#ef4444', 'fill-opacity': ['get', 'fillOpacity'] } });
+      map.addLayer({ id: 'territories-fill', type: 'fill', source: 'territories', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } });
+      map.addLayer({ id: 'territories-line', type: 'line', source: 'territories', paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'weight'] } });
+      // The player's border breathes, as the old CSS pulse did.
+      map.addLayer({ id: 'player-pulse', type: 'line', source: 'territories', filter: ['==', ['get', 'isPlayer'], true], paint: { 'line-color': '#ef4444', 'line-width': 3, 'line-opacity': 0.8 } });
+      setMapReady(true);
     });
 
-    // CARTO basemaps need a basemaps key (carto.com/basemaps/apikey): CARTO_API_KEY in .env.local (mapped in vite.config.ts). Without a valid one the tiles carry an "API KEY REQUIRED" watermark.
-    const cartoKey = process.env.CARTO_API_KEY;
-    const cartoQuery = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png${cartoQuery}`, {
-      maxZoom: 16,
-      subdomains: 'abcd',
-    }).addTo(map);
-
-    layersRef.current = {
-      corruption: L.layerGroup().addTo(map),
-      territories: L.layerGroup().addTo(map),
-      markers: L.layerGroup().addTo(map),
-    };
-
     mapInstanceRef.current = map;
-    const resizeObserver = new ResizeObserver(() => map.invalidateSize());
+    if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map; // dev only: poke the camera from DevTools
+    const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(mapContainerRef.current);
 
     return () => {
       resizeObserver.disconnect();
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
+      markersRef.current.forEach(m => m.remove());
+      markersRef.current = [];
+      map.remove();
+      mapInstanceRef.current = null;
+      setMapReady(false);
     };
-  }, []); 
+  }, []);
+
+  // Pulse the player's border (about 4 s per breath).
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = (Math.sin((now / 4000) * Math.PI * 2) + 1) / 2;
+      if (map.getLayer('player-pulse')) {
+        map.setPaintProperty('player-pulse', 'line-width', 2 + k * 2);
+        map.setPaintProperty('player-pulse', 'line-opacity', 0.8 + k * 0.2);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [mapReady]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
-    const handler = (e: L.LeafletMouseEvent) => {
+    if (!map || !mapReady) return;
+    const handler = (e: maplibregl.MapMouseEvent) => {
       if (onMapClick && isPlacementMode) {
-        onMapClick(e.latlng.lat, e.latlng.lng);
-      } else {
-        setSelectedTerritory(null);
+        onMapClick(e.lngLat.lat, e.lngLat.lng);
+        return;
       }
+      // Territory circles: the topmost one under the finger wins (the player's are drawn last).
+      const hit = map.queryRenderedFeatures(e.point, { layers: ['territories-fill'] })[0];
+      const territory = hit ? territories.find(t => t.id === hit.properties?.id) : undefined;
+      setSelectedTerritory(territory ?? null);
     };
     map.on('click', handler);
     return () => { map.off('click', handler); }
-  }, [onMapClick, isPlacementMode]);
+  }, [onMapClick, isPlacementMode, territories, mapReady]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || hasInitializedView) return;
+    if (!map || !mapReady || hasInitializedView) return;
     if (lat && lng) {
-        map.setView([lat, lng], 14);
+        map.jumpTo({ center: [lng, lat], zoom: DEFAULT_ZOOM });
         setHasInitializedView(true);
     }
-  }, [lat, lng, hasInitializedView]);
+  }, [lat, lng, hasInitializedView, mapReady]);
 
   useEffect(() => {
-    const layers = layersRef.current;
     const map = mapInstanceRef.current;
-    if (!layers || !map) return;
+    if (!map || !mapReady) return;
 
-    layers.markers.clearLayers();
-    layers.territories.clearLayers();
-    layers.corruption.clearLayers();
+    markersRef.current.forEach(m => m.remove());
+    markersRef.current = [];
 
     const sortedTerritories = [...territories].sort((a, b) => {
         if (a.defendingFaction === FactionId.PLAYER) return 1;
@@ -154,85 +177,68 @@ export const WorldMap = ({
         return 0;
     });
 
+    // Territory circles and the red corruption wash over them. Later features draw on top, so the player's come last.
+    const territoryFeatures: Feature[] = [];
+    const corruptionFeatures: Feature[] = [];
     sortedTerritories.forEach(t => {
       const isPlayer = t.defendingFaction === FactionId.PLAYER;
       const baseColor = FACTION_COLORS[t.defendingFaction] || '#6b7280';
-      let fillOpacity = 0.2;
-      if (isPlayer) {
-          fillOpacity = 0.1 + (t.corruptionProgress / 500); 
-      } else {
-          fillOpacity = 0.15;
-      }
-
-      const circle = L.circle([t.lat, t.lng], {
-        color: baseColor,
-        fillColor: baseColor,
-        fillOpacity: fillOpacity,
-        weight: isPlayer ? 3 : 1,
-        radius: t.radius,
-        className: isPlayer ? 'player-territory-pulse' : 'transition-all duration-500'
+      const fillOpacity = isPlayer ? 0.1 + (t.corruptionProgress / 500) : 0.15;
+      const ring = circleRing(t.lat, t.lng, t.radius);
+      territoryFeatures.push({
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [ring] },
+        properties: { id: t.id, color: isPlayer ? '#ef4444' : baseColor, fillOpacity, weight: isPlayer ? 3 : 1, isPlayer },
       });
-
-      circle.on('click', (e) => {
-        if (isPlacementMode) return;
-        L.DomEvent.stopPropagation(e);
-        setSelectedTerritory(t);
-      });
-
-      circle.addTo(layers.territories);
-      if (isPlayer) circle.bringToFront();
-
       if (!isPlayer && t.corruptionProgress > 0) {
-          L.circle([t.lat, t.lng], {
-             color: 'transparent',
-             fillColor: '#ef4444',
-             fillOpacity: t.corruptionProgress / 300,
-             radius: t.radius,
-             className: 'pointer-events-none'
-         }).addTo(layers.corruption);
+        corruptionFeatures.push({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [ring] },
+          properties: { fillOpacity: t.corruptionProgress / 300 },
+        });
       }
     });
+    (map.getSource('territories') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: territoryFeatures });
+    (map.getSource('corruption') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: corruptionFeatures });
+
+    // HTML markers keep the exact markup the Leaflet icons had.
+    const addMarker = (lngLat: [number, number], html: string, size: [number, number], anchor: [number, number], zIndex: number, onClick: () => void, extraClass = 'bg-transparent') => {
+      const el = document.createElement('div');
+      el.className = extraClass;
+      el.style.width = `${size[0]}px`;
+      el.style.height = `${size[1]}px`;
+      el.style.zIndex = String(zIndex);
+      el.style.cursor = 'pointer';
+      el.innerHTML = html;
+      el.addEventListener('click', (ev) => {
+        if (isPlacementMode) return;
+        ev.stopPropagation();
+        onClick();
+      });
+      const marker = new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-anchor[0], -anchor[1]] }).setLngLat(lngLat).addTo(map);
+      markersRef.current.push(marker);
+    };
 
     buildings.forEach(b => {
       const def = BUILDING_DEFINITIONS[b.defId];
       const displayName = b.customName || def.name;
-      let icon;
       if (def.image) {
-          const size = 64; 
-          icon = L.divIcon({
-              className: 'bg-transparent overflow-visible',
-              html: `
+        addMarker([b.lng, b.lat], `
                 <div class="flex flex-col items-center relative group" style="width: 64px;">
                     <img src="${def.image}" class="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] filter hover:brightness-110 transition-all z-10" alt="${def.name}" />
                     <div class="absolute top-[58px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[9px] font-bold text-gray-200 shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
-                        ${displayName}
+                        ${escapeHtml(displayName)}
                     </div>
-                </div>`,
-              iconSize: [size, size],
-              iconAnchor: [size / 2, size - 5]
-          });
+                </div>`, [64, 64], [32, 59], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
       } else {
-          const iconHtml = `
+        addMarker([b.lng, b.lat], `
             <div class="flex flex-col items-center relative" style="width: 36px;">
                 <div class="text-3xl drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] filter">🏰</div>
                 <div class="absolute top-[32px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[9px] font-bold text-gray-300 shadow-md whitespace-nowrap">
-                    ${displayName}
+                    ${escapeHtml(displayName)}
                 </div>
-            </div>`;
-          icon = L.divIcon({
-            className: 'bg-transparent overflow-visible',
-            html: iconHtml,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18]
-          });
+            </div>`, [36, 36], [18, 18], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
       }
-      const m = L.marker([b.lat, b.lng], { icon, zIndexOffset: 2000 });
-      m.on('click', (e) => {
-        if(isPlacementMode) return;
-        L.DomEvent.stopPropagation(e);
-        onSelectBuilding(b);
-      });
-      m.addTo(layers.markers);
     });
 
     sortedTerritories.forEach(t => {
@@ -243,39 +249,15 @@ export const WorldMap = ({
         else if (t.defendingFaction === FactionId.VAMPIRE_HUNTERS) emoji = '⚔️';
         else if (t.defendingFaction === FactionId.PEASANT_VILLAGES) emoji = '🛖';
         else if (t.defendingFaction.includes('HOUSE')) emoji = '🦇';
-        const icon = L.divIcon({
-            className: 'bg-transparent',
-            html: `<div class="text-xl opacity-80 drop-shadow-md">${emoji}</div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12]
-        });
-        const m = L.marker([t.lat, t.lng], { icon });
-        m.on('click', (e) => {
-             if(isPlacementMode) return;
-             L.DomEvent.stopPropagation(e);
-             setSelectedTerritory(t);
-        });
-        m.addTo(layers.markers);
+        addMarker([t.lng, t.lat], `<div class="text-xl opacity-80 drop-shadow-md">${emoji}</div>`, [24, 24], [12, 12], 1000, () => setSelectedTerritory(t));
     });
 
     scoutResults.forEach(s => {
       if (territories.some(t => t.id === s.id)) return;
-      const icon = L.divIcon({
-        className: 'bg-transparent',
-        html: `<div class="text-2xl text-red-500 opacity-70 hover:opacity-100 cursor-pointer animate-bounce">📍</div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 24]
-      });
-      const m = L.marker([s.lat, s.lng], { icon });
-      m.on('click', (e) => {
-          if(isPlacementMode) return;
-          L.DomEvent.stopPropagation(e);
-          onSelectScout(s);
-      });
-      m.addTo(layers.markers);
+      addMarker([s.lng, s.lat], `<div class="text-2xl text-red-500 opacity-70 hover:opacity-100 cursor-pointer animate-bounce">📍</div>`, [24, 24], [12, 24], 1000, () => onSelectScout(s));
     });
 
-  }, [lat, lng, scoutResults, buildings, isPlacementMode, territories]);
+  }, [lat, lng, scoutResults, buildings, isPlacementMode, territories, mapReady]);
 
   const handleClaim = () => {
       if (!selectedTerritory) return;
@@ -365,18 +347,6 @@ export const WorldMap = ({
 
   return (
     <div className="relative w-full h-full bg-[#0a0a0a] overflow-hidden group">
-      <style>{`
-        @keyframes playerPulse {
-           0% { stroke-opacity: 0.8; stroke-width: 2; fill-opacity: 0.1; }
-           50% { stroke-opacity: 1; stroke-width: 4; fill-opacity: 0.15; }
-           100% { stroke-opacity: 0.8; stroke-width: 2; fill-opacity: 0.1; }
-        }
-        .player-territory-pulse path {
-           animation: playerPulse 4s infinite ease-in-out;
-           stroke: #ef4444 !important;
-        }
-      `}</style>
-
       <div ref={mapContainerRef} className="w-full h-full z-[1] bg-black" />
       
       {selectedTerritory && btnState && (

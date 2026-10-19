@@ -13,3 +13,15 @@ export const getDistMeters = (lat1: number, lng1: number, lat2: number, lng2: nu
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
 }
+
+/** A circle of `radiusM` metres around a point, as a closed GeoJSON ring of [lng, lat] (map layers draw metre radii as polygons). */
+export const circleRing = (lat: number, lng: number, radiusM: number, steps = 72): [number, number][] => {
+    const dLat = radiusM / 111320;
+    const dLng = radiusM / (111320 * Math.cos(lat * Math.PI / 180));
+    const ring: [number, number][] = [];
+    for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        ring.push([lng + Math.cos(a) * dLng, lat + Math.sin(a) * dLat]);
+    }
+    return ring;
+};

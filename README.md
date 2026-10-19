@@ -1,6 +1,6 @@
 # Nocturnal Dominion
 
-Dark fantasy strategy game built with React, TypeScript, Vite, Zustand, Leaflet, and Canvas 2D.
+Dark fantasy strategy game built with React, TypeScript, Vite, Zustand, MapLibre GL, and Canvas 2D.
 
 You play as a vampire ruler expanding a night empire: build lairs, manage resources, recruit undead armies, research dark technologies, claim territory on a world map, and resolve large battles with a custom top-down battle renderer.
 
@@ -8,7 +8,7 @@ You play as a vampire ruler expanding a night empire: build lairs, manage resour
 
 - Main app: React/Vite web game.
 - State: local browser save via Zustand stores.
-- Map: Leaflet-based world/territory UI.
+- Map: tilted 3D world/territory map (MapLibre GL) with Riga's buildings extruded from open city data.
 - AI flavor text: optional Google Gemini integration.
 - Battle renderer: optimized Canvas 2D subsystem with visible-unit quality tiers and performance overlay.
 - Native experiment: `android-native/` contains Kotlin/Gradle migration work, not the main runtime.
@@ -20,7 +20,7 @@ You play as a vampire ruler expanding a night empire: build lairs, manage resour
 | UI | React 19 + TypeScript |
 | Build | Vite 6 |
 | State | Zustand |
-| Map | Leaflet |
+| Map | MapLibre GL + PMTiles (3D buildings) |
 | Icons | react-icons |
 | AI text | `@google/genai` via Vite env |
 | Battle view | Canvas 2D |
@@ -66,7 +66,7 @@ CARTO_API_KEY=your_key_here
 CARTO_API_NAME=label_of_the_key_in_the_carto_dashboard
 ```
 
-Put them in `.env.local` (git-ignored) and restart `npm run dev`. `vite.config.ts` maps `CARTO_API_KEY` into the browser build and `components/WorldMap.tsx` appends it as `?key=` to the tile URL. `CARTO_API_NAME` is only a label for you; the code does not use it. `CARTO_API_KEY` must be the **basemaps key** from the page above (free, no account, arrives by email). A CARTO Platform access token (a long `eyJ…` JWT from the CARTO workspace) is a different credential: the tile server ignores it and keeps drawing the watermark. Without it the tiles show an "API KEY REQUIRED" watermark. The key ends up in the browser bundle, so restrict it to your site in the CARTO dashboard. CARTO's terms also require "© OpenStreetMap contributors, © CARTO" on the map.
+Put them in `.env.local` (git-ignored) and restart `npm run dev`. `vite.config.ts` maps `CARTO_API_KEY` into the browser build and `lib/mapStyle.ts` appends it as `?key=` to the tile URLs. `CARTO_API_NAME` is only a label for you; the code does not use it. `CARTO_API_KEY` must be the **basemaps key** from the page above (free, no account, arrives by email). A CARTO Platform access token (a long `eyJ…` JWT from the CARTO workspace) is a different credential: the tile server ignores it and keeps drawing the watermark. Without it the tiles show an "API KEY REQUIRED" watermark. The key ends up in the browser bundle, so restrict it to your site in the CARTO dashboard. CARTO's terms also require "© OpenStreetMap contributors, © CARTO" on the map.
 
 ## Project structure
 
@@ -89,7 +89,7 @@ nocturnal-dominion/
 │  ├─ MercenaryTab.tsx             # Mercenary/recruitment UI
 │  ├─ ResearchTab.tsx              # Research tree UI
 │  ├─ ResourceDisplay.tsx          # Top resource bar
-│  ├─ WorldMap.tsx                 # Leaflet map component
+│  ├─ WorldMap.tsx                 # MapLibre map component (territories, markers, 3D buildings)
 │  └─ modals/
 │     ├─ BattleModal.tsx           # Battle flow wrapper around canvas
 │     ├─ LogModal.tsx              # System/debug log viewer
@@ -113,6 +113,7 @@ nocturnal-dominion/
 ├─ lib/                            # Shared helpers and battle subsystem
 │  ├─ armyUtils.ts                 # Army calculations
 │  ├─ geoUtils.ts                  # Map/geography helpers
+│  ├─ mapStyle.ts                  # Map style: CARTO ground + extruded Riga buildings, camera defaults
 │  ├─ icons.ts                     # Central icon exports
 │  ├─ resourceUtils.ts             # Resource/time/night calculations
 │  ├─ battleQuality.ts             # Visible-unit quality tiers
@@ -228,7 +229,10 @@ In dev mode, open `http://localhost:3000/?stress=1` to play the same scenarios o
 
 ### Map and territory
 
-`components/WorldMap.tsx`, `components/MapTab.tsx`, `store/territoryStore.ts`, and `lib/geoUtils.ts` support world-map play:
+`components/WorldMap.tsx`, `components/MapTab.tsx`, `store/territoryStore.ts`, `lib/mapStyle.ts` and `lib/geoUtils.ts` support world-map play. Riga's 116,000 buildings come from `public/riga-buildings.pmtiles` (5.8 MB, four detail levels, built by `tools/riga-3d/` from Riga City Council's open LOD1 model, CC BY 4.0, credited in the map's attribution control). The map starts tilted at 58°; drag with two fingers / right mouse to rotate and tilt.
+
+`vite.config.ts` excludes `maplibre-gl` from dependency pre-bundling: MapLibre starts its tile worker from a path next to its own file, and pre-bundling moves the file.
+
 
 - map display
 - scouting/territory data
