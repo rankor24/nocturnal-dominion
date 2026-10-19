@@ -21,9 +21,22 @@ import type { BattleParticle, BattleTimeline, Team } from '../../lib/battle/type
  * Drive it from DevTools too: __mapBattle.start(0), __mapBattle.advance(5000) (steps without the screen's frame clock).
  */
 
-// Uzvaras parks (Victory Park): a 480 x 300 m stretch with no buildings in the city data (tools search, 2026-10-19).
-// The player's army stands on the west side and faces east, toward the Old Town.
-const FIELD: FieldPlacement = { lng: 24.0835, lat: 56.9376, bearing: 90, widthM: 480, depthM: 300, fieldWidth: 1280, fieldHeight: 800 };
+// Battlefields inside the detailed (LOD2) centre: building-free grass rectangles found in the city data and checked
+// against OpenStreetMap (no water, no main road), framed by detailed buildings (~/.claude/work/riga-3d/find_field_lod2.py).
+// The simulation field is 960 x 600 px, so one px is 0.2-0.25 m and soldiers stand about half a metre apart.
+interface Location { name: string; place: FieldPlacement }
+const LOCATIONS: Location[] = [
+  { name: 'Esplanāde', place: { lng: 24.11388, lat: 56.95492, bearing: 120, widthM: 240, depthM: 150, fieldWidth: 960, fieldHeight: 600 } },
+  { name: 'Vērmanes dārzs', place: { lng: 24.11882, lat: 56.95111, bearing: 165, widthM: 200, depthM: 125, fieldWidth: 960, fieldHeight: 600 } },
+];
+
+/** Behind the player's lines at the angle the ranks read best (about 55 degrees), the field filling the view. */
+const cameraFor = (mapping: FieldMapping): maplibregl.CameraOptions => ({
+  center: mapping.toLngLat(mapping.p.fieldWidth * 0.5, mapping.p.fieldHeight * 0.62),
+  zoom: 17.6 - Math.log2(mapping.p.widthM / 200),
+  pitch: 55,
+  bearing: mapping.p.bearing - 20,
+});
 const QUALITY: GraphicsQuality = 'ULTRA';
 
 interface Preset { label: string; composition: CompositionId; size: number; enemy: EnemySpec }
@@ -60,13 +73,14 @@ export const MapBattlePage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const layerRef = useRef<MapBattleLayer | null>(null);
-  const mappingRef = useRef(new FieldMapping(FIELD));
+  const mappingRef = useRef(new FieldMapping(LOCATIONS[0].place));
   const runRef = useRef<Run | null>(null);
   const bannersRef = useRef(new Map<string, maplibregl.Marker>());
   const speedRef = useRef(1);
   const pausedRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [preset, setPreset] = useState(0);
+  const [location, setLocation] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState('Pick an army and press Fight.');
@@ -78,12 +92,8 @@ export const MapBattlePage = () => {
     ensurePmtilesProtocol();
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: buildMapStyle(),
-      // Behind the player's lines, looking past the field toward the Old Town
-      center: mappingRef.current.toLngLat(FIELD.fieldWidth * 0.42, FIELD.fieldHeight * 0.62),
-      zoom: 17.1,
-      pitch: 68,
-      bearing: FIELD.bearing - 25,
+      style: buildMapStyle('openfreemap'), // keyless ground: no CARTO watermark
+      ...cameraFor(mappingRef.current),
       maxPitch: 80,
       maxZoom: 19,
       attributionControl: false,
@@ -93,7 +103,7 @@ export const MapBattlePage = () => {
     map.on('load', () => {
       map.addLayer(createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM));
       map.addSource('field', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mappingRef.current.corners()] } } });
-      map.addLayer({ id: 'field-fill', type: 'fill', source: 'field', paint: { 'fill-color': '#3f2a1d', 'fill-opacity': 0.35 } }, 'buildings-3d');
+      map.addLayer({ id: 'field-fill', type: 'fill', source: 'field', paint: { 'fill-color': '#3f2a1d', 'fill-opacity': 0.3 } }, 'buildings-3d');
       map.addLayer({ id: 'field-line', type: 'line', source: 'field', paint: { 'line-color': '#a16207', 'line-width': 1.5, 'line-dasharray': [3, 2] } });
       const layer = createMapBattleLayer('battle');
       layerRef.current = layer;
@@ -205,7 +215,7 @@ export const MapBattlePage = () => {
     const sim = new BattleSim();
     sim.spawn({
       playerArmy: player, enemyArmy: enemy, positions,
-      width: FIELD.fieldWidth, height: FIELD.fieldHeight,
+      width: mappingRef.current.p.fieldWidth, height: mappingRef.current.p.fieldHeight,
       maxPerSide: BATTLE_QUALITY[QUALITY].maxVisiblePerSide, quality: QUALITY, dpr: 1,
       playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
     }, BATTLE_QUALITY[QUALITY].maxEffects);
@@ -218,6 +228,22 @@ export const MapBattlePage = () => {
     describe();
     return { fightSeconds: battleDuration(timeline) / 1000, winner: timeline.winner, reason: timeline.reason, dots: sim.particles.length };
   }, [describe, updateBanners]);
+
+  /** Move the battlefield (ends any running battle). */
+  const moveTo = useCallback((index: number) => {
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!map || !layer) return;
+    setLocation(index);
+    mappingRef.current = new FieldMapping(LOCATIONS[index].place);
+    runRef.current = null;
+    layer.setBattle(null, null);
+    bannersRef.current.forEach(m => m.remove());
+    bannersRef.current.clear();
+    (map.getSource('field') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mappingRef.current.corners()] } });
+    map.jumpTo(cameraFor(mappingRef.current));
+    setStatus('Pick an army and press Fight.');
+  }, []);
 
   // Frame clock, plus banners and status a few times a second.
   useEffect(() => {
@@ -240,6 +266,8 @@ export const MapBattlePage = () => {
     (window as unknown as Record<string, unknown>).__mapBattle = {
       presets: PRESETS.map(p => p.label),
       start,
+      locations: LOCATIONS.map(l => l.name),
+      moveTo,
       /** Step the battle by `ms` of real time in 16 ms frames, without waiting for the screen. */
       advance: (ms: number) => {
         const was = pausedRef.current;
@@ -253,7 +281,7 @@ export const MapBattlePage = () => {
       pause: (on: boolean) => { pausedRef.current = on; setPaused(on); },
       state: () => { const r = runRef.current; return r && { elapsed: r.elapsed, finished: r.finished, counts: r.counts, drawn: layerRef.current?.lastDrawn() }; },
     };
-  }, [start, tick, updateBanners, describe]);
+  }, [start, moveTo, tick, updateBanners, describe]);
 
   const button = 'px-2 py-1 rounded border text-xs';
   return (
@@ -265,7 +293,12 @@ export const MapBattlePage = () => {
           <span className="font-gothic text-red-500 text-lg tracking-wider">Battle on the map</span>
           <span className="text-[10px] uppercase text-amber-500 border border-amber-700 rounded px-1">experiment</span>
         </div>
-        <div className="text-[11px] text-gray-400">Uzvaras parks, Riga · 480 × 300 m field · drag to pan, right-drag or Ctrl-drag to orbit</div>
+        <div className="flex gap-1 flex-wrap items-center text-[11px] text-gray-400">
+          {LOCATIONS.map((l, i) => (
+            <button key={l.name} disabled={!ready} onClick={() => moveTo(i)} className={`${button} ${location === i ? 'border-red-500 text-white' : 'border-void-700 text-gray-400'}`}>{l.name}</button>
+          ))}
+          <span>{LOCATIONS[location].place.widthM} × {LOCATIONS[location].place.depthM} m · right-drag or Ctrl-drag to orbit</span>
+        </div>
         <select className="w-full bg-void-950 border border-void-700 rounded text-xs p-1" value={preset} onChange={e => setPreset(Number(e.target.value))}>
           {PRESETS.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
         </select>

@@ -37,12 +37,35 @@ const BUILDING_PAINT: maplibregl.FillExtrusionLayerSpecification['paint'] = {
 };
 
 /**
- * Dark ground (CARTO raster tiles) with Riga's buildings standing on it.
- * Buildings: Riga City Council open data "Rigas LOD1 modelis" (CC BY 4.0), packed by tools/riga-3d.
- * CARTO needs a basemaps key (carto.com/basemaps/apikey): CARTO_API_KEY in .env.local, mapped in vite.config.ts.
- * Without a valid one its tiles carry an "API KEY REQUIRED" watermark.
+ * Keyless ground: OpenFreeMap's OpenStreetMap vector tiles (no key, no registration, commercial use allowed;
+ * attribution "© OpenMapTiles © OpenStreetMap", see openfreemap.org), drawn here in the game's dark colours.
+ * No labels: the ground only carries water, green, streets and rail.
  */
-export const buildMapStyle = (): maplibregl.StyleSpecification => {
+const OPENFREEMAP_GROUND: { sources: maplibregl.StyleSpecification['sources']; layers: maplibregl.LayerSpecification[] } = {
+  sources: {
+    ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenMapTiles © OpenStreetMap contributors' },
+  },
+  layers: [
+    { id: 'ground-landuse', type: 'fill', source: 'ofm', 'source-layer': 'landuse', paint: { 'fill-color': '#17141a' } },
+    { id: 'ground-green', type: 'fill', source: 'ofm', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood', 'farmland']]], paint: { 'fill-color': '#15201a' } },
+    { id: 'ground-park', type: 'fill', source: 'ofm', 'source-layer': 'park', paint: { 'fill-color': '#15211a' } },
+    { id: 'ground-water', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#0c1820' } },
+    { id: 'ground-waterway', type: 'line', source: 'ofm', 'source-layer': 'waterway', paint: { 'line-color': '#0c1820', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
+    { id: 'ground-paths', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]], minzoom: 15, paint: { 'line-color': '#2a2522', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.6, 18, 2.5], 'line-dasharray': [2, 1.5] } },
+    { id: 'ground-minor', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['minor', 'service']]], paint: { 'line-color': '#25212a', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.6, 18, 10] } },
+    { id: 'ground-major', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]], paint: { 'line-color': '#2e2933', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 1, 18, 22] } },
+    { id: 'ground-rail', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': '#3a3240', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 18, 3], 'line-dasharray': [3, 2] } },
+  ],
+};
+
+/**
+ * Dark ground with Riga's buildings standing on it.
+ * Buildings: Riga City Council open data "Rigas LOD1 modelis" (CC BY 4.0), packed by tools/riga-3d.
+ * Ground 'carto' (default, the game map): CARTO raster tiles; needs a basemaps key (carto.com/basemaps/apikey) in CARTO_API_KEY
+ * (.env.local, mapped in vite.config.ts), otherwise the tiles carry an "API KEY REQUIRED" watermark.
+ * Ground 'openfreemap': keyless vector ground (above).
+ */
+export const buildMapStyle = (ground: 'carto' | 'openfreemap' = 'carto'): maplibregl.StyleSpecification => {
   const cartoKey = process.env.CARTO_API_KEY;
   const cartoQuery = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
   const cartoTiles = ['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png${cartoQuery}`);
@@ -51,14 +74,16 @@ export const buildMapStyle = (): maplibregl.StyleSpecification => {
   return {
     version: 8,
     sources: {
-      carto: { type: 'raster', tiles: cartoTiles, tileSize: 256, maxzoom: 18, attribution: '© OpenStreetMap contributors, © CARTO' },
+      ...(ground === 'carto'
+        ? { carto: { type: 'raster', tiles: cartoTiles, tileSize: 256, maxzoom: 18, attribution: '© OpenStreetMap contributors, © CARTO' } } as maplibregl.StyleSpecification['sources']
+        : OPENFREEMAP_GROUND.sources),
       buildings: { type: 'vector', url: buildingsUrl, attribution: 'Buildings © Rīgas dome (CC BY 4.0)' },
     },
     // Fixed to the map (not the screen), the same sun lib/lod2Layer.ts uses, so the two levels of detail light alike when the view turns.
     light: { anchor: 'map', color: '#e2c2c2', intensity: 0.42, position: [1.4, 205, 38] },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': '#0f0f10' } },
-      { id: 'carto', type: 'raster', source: 'carto' },
+      { id: 'background', type: 'background', paint: { 'background-color': ground === 'carto' ? '#0f0f10' : '#121014' } },
+      ...(ground === 'carto' ? [{ id: 'carto', type: 'raster', source: 'carto' } as maplibregl.LayerSpecification] : OPENFREEMAP_GROUND.layers),
       { id: 'buildings-3d', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: 13, maxzoom: LOD2_MIN_ZOOM, paint: BUILDING_PAINT },
       // Close up: every building except the ones the detailed mesh already draws (the tiles flag those with l2 = 1).
       { id: 'buildings-3d-detail', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: LOD2_MIN_ZOOM, filter: ['!=', ['get', 'l2'], 1], paint: BUILDING_PAINT },
