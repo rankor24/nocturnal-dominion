@@ -1,0 +1,254 @@
+[
+  {
+    "id": "zombie",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2654791,
+    "sha256": "8D28F127BBF500414B361AC5021B90DA14C44F969D5C792DB5D9E7EAEF32EE08",
+    "promptExists": true
+  },
+  {
+    "id": "rotting_hulk",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2944753,
+    "sha256": "5129103DAA846C8BE483A1AC76D4F4DFE743648DAB074EA668D44218FF9A027A",
+    "promptExists": true
+  },
+  {
+    "id": "skeleton_warrior",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2554647,
+    "sha256": "BBE45423D53F3CCDF1A915C279FBF156AC133E910AC1092140DC9A98C3286011",
+    "promptExists": true
+  },
+  {
+    "id": "skeleton_archer",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2553056,
+    "sha256": "73E60D772E3B3E49A140E350022D32B1C6F5EA1969E2ECF61ECFBDED4766B343",
+    "promptExists": true
+  },
+  {
+    "id": "skeleton_champion",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2861315,
+    "sha256": "E2061AA40D473CEFF5B06EC598AEDA94A490CC2F106F2995755FB2909265C480",
+    "promptExists": true
+  },
+  {
+    "id": "spectre",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2679195,
+    "sha256": "BFB5205B6B08CE71F52089D831D98FD75F5AE7037425A3ECD6A3745F46F855CC",
+    "promptExists": true
+  },
+  {
+    "id": "banshee",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2986124,
+    "sha256": "5DA2223645CDE842FB77A6EE8115540F6013DF33F5D7B67D03A9F93F7A127EE8",
+    "promptExists": true
+  },
+  {
+    "id": "blood_knight",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2758273,
+    "sha256": "3A12759B2D64E96A764BB1A2D50D42F76B3298B73690A35B673C7036621EDBA2",
+    "promptExists": true
+  },
+  {
+    "id": "vampire_marksman",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2733317,
+    "sha256": "4225A75B75391433D87FC7A1B3285D1F5CF9789A4800B0754EE640F8C1BF04C2",
+    "promptExists": true
+  },
+  {
+    "id": "sanguine_lord",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2927921,
+    "sha256": "C2A77F3B7D32E4B61AB1EDAAF0F372E3094AB616198C60106EC45394CC0110ED",
+    "promptExists": true
+  },
+  {
+    "id": "lich",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2822561,
+    "sha256": "04DD612B73BE54FE937C887F58BF3871DB71F4A0D380EAD9AA7468CE26B06A27",
+    "promptExists": true
+  },
+  {
+    "id": "ancient_lich",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3045154,
+    "sha256": "DD44B481DDA0AF635A43D7C8F66082D84A9E0C2B6D2833DEBCFCA45B89699450",
+    "promptExists": true
+  },
+  {
+    "id": "bone_dragon",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2924033,
+    "sha256": "A0939D5D4B3824B53460DB6EF4DAF00DB70E95A9C9B48E4D507A765FA86EFCD1",
+    "promptExists": true
+  },
+  {
+    "id": "dracolich",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3010199,
+    "sha256": "2DB9FB3B16199379324327CEEDA2E51A58E7AB2F730111774038DB3F5F2E1530",
+    "promptExists": true
+  },
+  {
+    "id": "vampire_lord_hero",
+    "kind": "UNDEAD",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2652632,
+    "sha256": "2358BBFFB8627EB57F32D661BD79A681BFA6BAE0F3446AAF7E19772B3419B406",
+    "promptExists": true
+  },
+  {
+    "id": "sellsword",
+    "kind": "MERCENARY",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2776231,
+    "sha256": "DC1003ADA5F3E1B9B309C3A5D72D1594AA9C1DBBAC895B8EA661466F8A46FF0D",
+    "promptExists": true
+  },
+  {
+    "id": "heavy_arbalest",
+    "kind": "MERCENARY",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2815156,
+    "sha256": "00CE76489D92A0D278826F00B38CE10A6C1D3095CA859F3189320880A226514A",
+    "promptExists": true
+  },
+  {
+    "id": "cultist_warlock",
+    "kind": "MERCENARY",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2881938,
+    "sha256": "32D6A7585968ED9D9AFA66DE4F3077052254D7F58FFC5CD73C4F6F6CA9BAA9C5",
+    "promptExists": true
+  },
+  {
+    "id": "peasant_militia",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2767584,
+    "sha256": "E46557AB4BECC76A6236FBBF2F7E6279092B7ECC46A65DA9D5E58A81E958E8AC",
+    "promptExists": true
+  },
+  {
+    "id": "town_guard",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2846622,
+    "sha256": "20330A5E1132F8E4444D04B88FD55E482EE03592A3E13A803807A4BF4715635E",
+    "promptExists": true
+  },
+  {
+    "id": "crossbowman",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2523227,
+    "sha256": "89205DA30135F61ADCF10DC1292E48BF2105D3D06AA8AC718B9C3015D9AD2931",
+    "promptExists": true
+  },
+  {
+    "id": "battle_priest",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2961603,
+    "sha256": "71D5A9AF0A7076A3B508699DCA85BEA5E8761BA67810FF0D747A5AB6ADE730D7",
+    "promptExists": true
+  },
+  {
+    "id": "crusader",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3214603,
+    "sha256": "9A1175C5682D37A454B3DAB91B857379EDB2658D2B1284BDD75AD962DF86377F",
+    "promptExists": true
+  },
+  {
+    "id": "inquisitor",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2731961,
+    "sha256": "2DE3CD40433D7426B7100AF05B7B5B5194CB827F4EE987A6D15A72035F1DD628",
+    "promptExists": true
+  },
+  {
+    "id": "witch_hunter",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2609927,
+    "sha256": "65918F9EB55E8E324E041DF75854FB6277D8FE1BBC853E06B394125952A50225",
+    "promptExists": true
+  },
+  {
+    "id": "bombard_cannon",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2909489,
+    "sha256": "ABCED70C96EF9AF56D6F2E4E17AE916E3EEAD7CE78448C97329C50C086A376D5",
+    "promptExists": true
+  },
+  {
+    "id": "vampire_hunter",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 2878535,
+    "sha256": "C82A03689E78BC547196B8FF7876F8F1CC307AB712DB8DBDDF9C40E6AA1C71D5",
+    "promptExists": true
+  },
+  {
+    "id": "seraphim",
+    "kind": "HUMAN",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3283788,
+    "sha256": "85C1AF7958A0E2609199599F5A4219D35D0463AD4C26E1E8C024EC6EE1F6FAB4",
+    "promptExists": true
+  }
+]
