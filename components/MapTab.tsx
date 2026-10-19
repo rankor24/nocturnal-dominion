@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useGameStore, getConstructionCost } from '../store/gameStore';
 import { useTerritoryStore } from '../store/territoryStore';
-import { ScoutResult, ActiveBuilding, BUILDING_DEFINITIONS, UNIT_DEFINITIONS, FactionId, ResourceType, BuildingPlacement } from '../types';
+import { ScoutResult, ActiveBuilding, BUILDING_DEFINITIONS, UNIT_DEFINITIONS, FactionId, ResourceType, BuildingPlacement, RealSite } from '../types';
 import { scoutArea, corruptLocationNarrative } from '../services/geminiService';
 import { WorldMap } from './WorldMap';
 import { getDistMeters } from '../lib/geoUtils';
@@ -117,10 +117,11 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
         notify(`Select a location to build ${BUILDING_DEFINITIONS[defId].name}`);
     }
 
-    const handleMapClick = (lat: number, lng: number) => {
+    // site: the real Riga building that was tapped (absent outside the 3D data, where a bare point is used as before)
+    const handleMapClick = (lat: number, lng: number, site?: RealSite) => {
         // --- MOVING BUILDING LOGIC ---
         if (movingBuilding) {
-             const result = gameState.moveBuilding(movingBuilding.uid, lat, lng);
+             const result = gameState.moveBuilding(movingBuilding.uid, lat, lng, site);
              if (result.success) {
                  notify(result.message);
                  setMovingBuilding(null);
@@ -171,7 +172,8 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                 manualBuildDefId, 
                 lat, 
                 lng, 
-                name
+                name,
+                site
             );
             
             if (result.success) {
@@ -250,10 +252,10 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                         </div>
                         <div className="text-gray-400 text-xs">
                             {movingBuilding 
-                                ? "Tap anywhere to move structure. Cost: 100 Blood." 
+                                ? "Tap a building (or, outside Riga, any spot) to move there. Cost: 100 Blood." 
                                 : BUILDING_DEFINITIONS[manualBuildDefId!]?.placement === BuildingPlacement.ENEMY
-                                    ? "Tap on FOREIGN LAND to corrupt."
-                                    : "Tap within DOMINION to build."
+                                    ? "Tap a building on FOREIGN LAND to corrupt it."
+                                    : "Tap a building within your DOMINION to take it over."
                             }
                         </div>
                     </div>

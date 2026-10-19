@@ -5,6 +5,7 @@ import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS, ActiveBuilding, BuildingDef, Re
 import { GiPerson, GiUpgrade, GiPauseButton, GiPlayButton, GiTrashCan, GiThorHammer, GiPadlock, GiCheckMark, GiRapidshareArrow, GiDatabase } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
 import { getNightMultiplier } from '../lib/resourceUtils';
+import { SIZE_BANDS, chainColor } from '../lib/realBuildings';
 
 interface InspectorProps {
     def: BuildingDef;
@@ -29,7 +30,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
     
     const canAfford = Object.entries(def.baseCost).every(([r, amt]) => (resources[r as ResourceType] || 0) >= amt);
     
-    const maxSlaves = getMaxSlaves(def.id);
+    const maxSlaves = getMaxSlaves(def.id, activeInstance);
     const idleSlaves = resources[ResourceType.SLAVES] || 0;
 
     // --- Production Logic Replication ---
@@ -78,7 +79,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
 
     const handleSlaveChange = (delta: number) => {
         if (!activeInstance) return;
-        const max = getMaxSlaves(def.id);
+        const max = getMaxSlaves(def.id, activeInstance);
         const idle = Math.floor(resources[ResourceType.SLAVES] || 0);
         
         let change = delta;
@@ -98,7 +99,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
 
     const handleMaxSlaves = () => {
         if (!activeInstance) return;
-        const max = getMaxSlaves(def.id);
+        const max = getMaxSlaves(def.id, activeInstance);
         const idle = Math.floor(resources[ResourceType.SLAVES] || 0);
         const space = max - activeInstance.slaves;
         const toAdd = Math.min(space, idle);
@@ -168,6 +169,19 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                 <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">
                     <p className="text-xs text-gray-300 leading-relaxed mb-4 italic border-l-2 border-void-700 pl-3">"{def.flavor}"</p>
                     <p className="text-xs text-gray-400 mb-4">{def.description}</p>
+
+                    {/* The real building this lair occupies (Riga 3D map): bigger buildings hold more slaves */}
+                    {activeInstance?.site && (() => {
+                        const band = SIZE_BANDS[activeInstance.site.band];
+                        return (
+                            <div className="mb-4 flex items-center gap-2 bg-black/30 px-2 py-1.5 rounded border border-void-800 text-[10px]">
+                                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: chainColor(def.id) }} />
+                                <span className="text-gray-200 font-bold">{band.label}</span>
+                                <span className="text-gray-500">{band.floors}, {Math.round(activeInstance.site.h)} m tall</span>
+                                {band.factor > 1 && <span className="ml-auto text-blue-400 font-mono">+{Math.round((band.factor - 1) * 100)}% slave capacity</span>}
+                            </div>
+                        );
+                    })()}
 
                     {/* Stats Panel */}
                     <div className="grid grid-cols-2 gap-2 mb-4">

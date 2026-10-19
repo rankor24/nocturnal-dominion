@@ -4,9 +4,10 @@ import {
   GameState, INITIAL_STATE, ResourceType, ActiveBuilding, ArmyStack,
   BUILDING_DEFINITIONS, UNIT_DEFINITIONS, ScoutResult, LogEntry,
   TECH_DEFINITIONS, TechEffectType, BuildingPlacement, FactionId, UnitTier,
-  Item, TerrainType, UNIT_DEFINITIONS as UDEFS, GameDifficulty
+  Item, TerrainType, UNIT_DEFINITIONS as UDEFS, GameDifficulty, RealSite
 } from '../types';
 import { getNightMultiplier } from '../lib/resourceUtils';
+import { sizeFactor } from '../lib/realBuildings';
 import { useFactionStore } from './factionStore';
 import { useProgressionStore } from './progressionStore';
 import { useTerritoryStore } from './territoryStore';
@@ -27,11 +28,12 @@ interface GameStore extends GameState {
   // Actions
   tick: (deltaSeconds: number) => void;
   constructBuilding: (site: ScoutResult) => { success: boolean; message: string };
-  constructManualBuilding: (defId: string, lat: number, lng: number, name: string) => { success: boolean; message: string };
+  constructManualBuilding: (defId: string, lat: number, lng: number, name: string, site?: RealSite) => { success: boolean; message: string };
   upgradeBuilding: (uid: string) => { success: boolean; message: string };
   togglePauseBuilding: (uid: string) => { success: boolean; message: string };
   destroyBuilding: (uid: string) => { success: boolean; message: string };
-  moveBuilding: (uid: string, lat: number, lng: number) => { success: boolean; message: string };
+  moveBuilding: (uid: string, lat: number, lng: number, site?: RealSite) => { success: boolean; message: string };
+  attachSite: (uid: string, site: RealSite) => void;
   assignSlaves: (uid: string, count: number) => { success: boolean, message?: string };
   recruitUnit: (defId: string, multiplier?: number) => { success: boolean; message: string };
   cancelRecruitment: (orderId: string) => { success: boolean; message: string };
@@ -92,10 +94,14 @@ export const getUpgradeCost = (defId: string, currentLevel: number): Partial<Rec
   return cost;
 };
 
-export const getMaxSlaves = (defId: string): number => {
+/** Slave capacity; a lair in a large or huge real building holds more (lib/realBuildings.ts SIZE_BANDS). */
+export const getMaxSlaves = (defId: string, building?: Pick<ActiveBuilding, 'site'>): number => {
   const def = BUILDING_DEFINITIONS[defId];
-  return def.maxSlavesBase;
+  return Math.floor(def.maxSlavesBase * sizeFactor(building));
 };
+
+const siteTaken = (buildings: ActiveBuilding[], site: RealSite | undefined, exceptUid?: string) =>
+  !!site && buildings.some(b => b.uid !== exceptUid && b.site?.id === site.id);
 
 // BASE CAPS
 const BASE_CAPS: Record<ResourceType, number> = {
@@ -267,7 +273,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       const newResources = { ...resources };
       const newBuildings = buildings.map(b => {
-          const maxSlaves = getMaxSlaves(b.defId);
+          const maxSlaves = getMaxSlaves(b.defId, b);
           let safeSlaves = b.slaves;
           if (b.slaves > maxSlaves) {
               const excess = b.slaves - maxSlaves;
@@ -552,8 +558,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
-  constructManualBuilding: (defId, lat, lng, name) => {
+  constructManualBuilding: (defId, lat, lng, name, site) => {
     const state = get();
+    if (siteTaken(state.buildings, site)) return { success: false, message: "Another of your lairs already holds this building." };
     const def = BUILDING_DEFINITIONS[defId];
     const currentCount = state.buildings.filter(b => b.defId === defId).length;
     const cost = getConstructionCost(defId, currentCount);
@@ -587,6 +594,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           customName: name,
           lat: lat,
           lng: lng,
+          ...(site ? { site } : {}),
           level: 1, 
           slaves: 0,
           efficiency: 1,
@@ -727,15 +735,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
       get().saveState();
       return { success: true, message: `Lair Destroyed. Recovered resources.` };
   },
-  moveBuilding: (uid, lat, lng) => {
+  moveBuilding: (uid, lat, lng, site) => {
       const state = get();
       const bIndex = state.buildings.findIndex(b => b.uid === uid);
       if (bIndex === -1) return { success: false, message: "Lair not found." };
+      if (siteTaken(state.buildings, site, uid)) return { success: false, message: "Another of your lairs already holds this building." };
       const cost = 100;
       if ((state.resources[ResourceType.BLOOD] || 0) < cost) return { success: false, message: "Need 100 Blood to relocate." };
       set(prev => {
           const newBuildings = [...prev.buildings];
-          newBuildings[bIndex] = { ...newBuildings[bIndex], lat, lng };
+          newBuildings[bIndex] = { ...newBuildings[bIndex], lat, lng, site };
           const newRes = { ...prev.resources };
           newRes[ResourceType.BLOOD] -= cost;
           return { buildings: newBuildings, resources: newRes };
@@ -743,13 +752,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
       get().saveState();
       return { success: true, message: "Lair relocated via shadow magic." };
   },
+  attachSite: (uid, site) => {
+      // An older lair (or a scouted site) found the real building it stands in: keep its point, remember the building.
+      const state = get();
+      if (siteTaken(state.buildings, site, uid)) return;
+      set(prev => ({ buildings: prev.buildings.map(b => (b.uid === uid ? { ...b, site } : b)) }));
+      get().saveState();
+  },
   assignSlaves: (uid, count) => {
     const state = get();
     const idx = state.buildings.findIndex(b => b.uid === uid);
     if (idx === -1) return { success: false };
     const b = state.buildings[idx];
     if (b.paused) return { success: false, message: "Cannot assign to paused lair." };
-    const max = getMaxSlaves(b.defId);
+    const max = getMaxSlaves(b.defId, b);
     const safeCount = Math.max(0, count);
     const diff = safeCount - b.slaves;
     if (diff > 0) {

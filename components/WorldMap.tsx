@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature } from 'geojson';
-import { ActiveBuilding, ScoutResult, BUILDING_DEFINITIONS, Territory, TerritoryTier, FactionId, FACTION_COLORS, ResourceType, TerritoryAction, TerrainType, UNIT_DEFINITIONS } from '../types';
+import { ActiveBuilding, ScoutResult, BUILDING_DEFINITIONS, Territory, TerritoryTier, FactionId, FACTION_COLORS, ResourceType, TerritoryAction, TerrainType, UNIT_DEFINITIONS, RealSite } from '../types';
 import { useTerritoryStore, TIER_COST, TIER_COST_GOLD, getClaimCost } from '../store/territoryStore';
 import { useGameStore } from '../store/gameStore';
 import { useFactionStore } from '../store/factionStore';
@@ -12,7 +12,9 @@ import { garrisonSeed } from '../lib/battle/rng';
 import { calculateArmyPower } from '../lib/armyUtils';
 import { circleRing } from '../lib/geoUtils';
 import { buildMapStyle, DEFAULT_BEARING, DEFAULT_PITCH, DEFAULT_ZOOM, EMPTY_FEATURES, ensurePmtilesProtocol, LOD2_MIN_ZOOM } from '../lib/mapStyle';
-import { createLod2Layer } from '../lib/lod2Layer';
+import { createLod2Layer, Lod2Layer } from '../lib/lod2Layer';
+import { BUILDING_SOURCE, BUILDING_SOURCE_LAYER, CHAIN_COLORS, PICK_LAYERS, chainColor, inRigaData, pickBuilding, snapToBuilding } from '../lib/realBuildings';
+import { createRoofAnchorLayer, RoofAnchor } from '../lib/roofAnchors';
 import { formatResource } from '../lib/resourceUtils';
 import { GiCastle, GiUpgrade, GiSkullCrossedBones, GiRadarSweep, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
@@ -33,7 +35,8 @@ interface WorldMapProps {
   isScouting: boolean;
   onScout: () => void;
   isPlacementMode?: boolean;
-  onMapClick?: (lat: number, lng: number) => void;
+  /** site: the real building tapped (Riga 3D data); absent outside the data, where a bare point is placed as before */
+  onMapClick?: (lat: number, lng: number, site?: RealSite) => void;
   notify: (msg: string) => void;
 }
 
@@ -53,6 +56,10 @@ export const WorldMap = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const roofAnchorsRef = useRef<RoofAnchor[]>([]);
+  const lod2Ref = useRef<Lod2Layer | null>(null);
+  const tintedRef = useRef<Set<number>>(new Set()); // building ids currently painted through map feature state
+  const snapGaveUpRef = useRef<Set<string>>(new Set()); // lairs with no real building near their point (checked at full detail)
   const [mapReady, setMapReady] = useState(false);
 
   const territories = useTerritoryStore(s => s.territories);
@@ -103,14 +110,19 @@ export const WorldMap = ({
     map.on('load', () => {
       if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map; // dev only: poke the camera from DevTools
       // Real roofs for the historic centre, drawn right after the extruded buildings and before the territory washes.
-      map.addLayer(createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM));
+      const lod2 = createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM);
+      lod2Ref.current = lod2;
+      map.addLayer(lod2);
       map.addSource('territories', { type: 'geojson', data: EMPTY_FEATURES });
       map.addSource('corruption', { type: 'geojson', data: EMPTY_FEATURES });
-      map.addLayer({ id: 'corruption-fill', type: 'fill', source: 'corruption', paint: { 'fill-color': '#ef4444', 'fill-opacity': washOpacity() } });
-      map.addLayer({ id: 'territories-fill', type: 'fill', source: 'territories', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': washOpacity() } });
+      // Colour washes lie on the ground under the buildings (so painted lairs stay readable); the borders draw over everything.
+      map.addLayer({ id: 'corruption-fill', type: 'fill', source: 'corruption', paint: { 'fill-color': '#ef4444', 'fill-opacity': washOpacity() } }, 'buildings-3d');
+      map.addLayer({ id: 'territories-fill', type: 'fill', source: 'territories', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': washOpacity() } }, 'buildings-3d');
       map.addLayer({ id: 'territories-line', type: 'line', source: 'territories', paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'weight'] } });
       // The player's border breathes, as the old CSS pulse did.
       map.addLayer({ id: 'player-pulse', type: 'line', source: 'territories', filter: ['==', ['get', 'isPlayer'], true], paint: { 'line-color': '#ef4444', 'line-width': 3, 'line-opacity': 0.8 } });
+      // Keeps each lair's badge on its building's roof (draws nothing).
+      map.addLayer(createRoofAnchorLayer('roof-anchors', () => roofAnchorsRef.current));
       setMapReady(true);
     });
 
@@ -122,6 +134,9 @@ export const WorldMap = ({
       resizeObserver.disconnect();
       markersRef.current.forEach(m => m.remove());
       markersRef.current = [];
+      roofAnchorsRef.current = [];
+      lod2Ref.current = null;
+      tintedRef.current = new Set();
       map.remove();
       mapInstanceRef.current = null;
       setMapReady(false);
@@ -150,7 +165,23 @@ export const WorldMap = ({
     if (!map || !mapReady) return;
     const handler = (e: maplibregl.MapMouseEvent) => {
       if (onMapClick && isPlacementMode) {
-        onMapClick(e.lngLat.lat, e.lngLat.lng);
+        const { lat, lng } = e.lngLat;
+        if (!inRigaData(lat, lng)) {
+          onMapClick(lat, lng); // no 3D buildings here: a bare point, as before
+          return;
+        }
+        const site = pickBuilding(map, e.point);
+        if (site) onMapClick(site.lat, site.lng, site);
+        else notify('Tap a building to take it over.');
+        return;
+      }
+      // A lair's own building opens its panel, like its badge does.
+      const layers = PICK_LAYERS.filter(id => map.getLayer(id));
+      const top = map.queryRenderedFeatures(e.point, { layers })[0];
+      const owner = top && typeof top.id === 'number' ? buildings.find(b => b.site?.id === top.id) : undefined;
+      if (owner) {
+        setSelectedTerritory(null);
+        onSelectBuilding(owner);
         return;
       }
       // Territory circles: the topmost one under the finger wins (the player's are drawn last).
@@ -160,7 +191,52 @@ export const WorldMap = ({
     };
     map.on('click', handler);
     return () => { map.off('click', handler); }
-  }, [onMapClick, isPlacementMode, territories, mapReady]);
+  }, [onMapClick, isPlacementMode, territories, mapReady, buildings, onSelectBuilding, notify]);
+
+  // Paint every building a lair holds in its chain colour: plain buildings through map feature state, the detailed centre through its mesh.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    const wanted = new Map<number, string>();
+    buildings.forEach(b => { if (b.site) wanted.set(b.site.id, chainColor(b.defId)); });
+    const paint = () => {
+      for (const id of tintedRef.current) {
+        if (!wanted.has(id)) map.removeFeatureState({ source: BUILDING_SOURCE, sourceLayer: BUILDING_SOURCE_LAYER, id });
+      }
+      for (const [id, color] of wanted) {
+        map.setFeatureState({ source: BUILDING_SOURCE, sourceLayer: BUILDING_SOURCE_LAYER, id }, { claimed: true, color });
+      }
+      tintedRef.current = new Set(wanted.keys());
+      lod2Ref.current?.setTints(wanted);
+    };
+    // A map that is still (re)building its style refuses feature state: paint once it has settled.
+    try { paint(); } catch { map.once('idle', paint); }
+    return () => { map.off('idle', paint); };
+  }, [buildings, mapReady]);
+
+  // Older lairs and scouted sites are a bare map point: once their spot is on screen, move them into the building there.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    const trySnap = () => {
+      if (map.getZoom() < 14) return;
+      const loose = buildings.filter(b => !b.site && !snapGaveUpRef.current.has(b.uid) && inRigaData(b.lat, b.lng) && map.getBounds().contains([b.lng, b.lat]));
+      if (!loose.length) return;
+      const taken = new Set(buildings.flatMap(b => (b.site ? [b.site.id] : [])));
+      for (const b of loose) {
+        const site = snapToBuilding(map, b.lat, b.lng, taken);
+        if (site) {
+          taken.add(site.id);
+          useGameStore.getState().attachSite(b.uid, site);
+        } else if (map.getZoom() >= LOD2_MIN_ZOOM) {
+          snapGaveUpRef.current.add(b.uid); // every building is in the tiles at this zoom: there really is none nearby
+        }
+      }
+    };
+    trySnap();
+    map.on('idle', trySnap);
+    return () => { map.off('idle', trySnap); };
+  }, [buildings, mapReady]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -177,6 +253,7 @@ export const WorldMap = ({
 
     markersRef.current.forEach(m => m.remove());
     markersRef.current = [];
+    roofAnchorsRef.current = [];
 
     const sortedTerritories = [...territories].sort((a, b) => {
         if (a.defendingFaction === FactionId.PLAYER) return 1;
@@ -229,6 +306,22 @@ export const WorldMap = ({
     buildings.forEach(b => {
       const def = BUILDING_DEFINITIONS[b.defId];
       const displayName = b.customName || def.name;
+      if (b.site) {
+        // A lair in a real building: the building itself is painted; a small badge on a short stem marks its roof.
+        const color = chainColor(b.defId);
+        const art = def.image
+          ? `<img src="${def.image}" class="w-full h-full object-contain scale-125" alt="${escapeHtml(def.name)}" />`
+          : `<div class="w-full h-full flex items-center justify-center text-sm">🏰</div>`;
+        addMarker([b.site.lng, b.site.lat], `
+                <div class="relative flex flex-col items-center" style="width: 30px;">
+                    <div class="absolute bottom-[42px] left-1/2 -translate-x-1/2 px-1.5 py-px bg-black/85 border border-void-700 rounded text-[9px] font-bold text-gray-200 whitespace-nowrap">${escapeHtml(displayName)}</div>
+                    <div class="w-[30px] h-[30px] rounded-full overflow-hidden bg-black/90 hover:brightness-125 transition-all" style="border: 2px solid ${color}; box-shadow: 0 0 10px ${color}99;">${art}</div>
+                    <div style="width: 2px; height: 8px; background: ${color};"></div>
+                </div>`, [30, 40], [15, 40], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
+        const marker = markersRef.current[markersRef.current.length - 1];
+        roofAnchorsRef.current.push({ marker, lngLat: [b.site.lng, b.site.lat], height: b.site.h, baseOffset: [-15, -40] });
+        return;
+      }
       if (def.image) {
         addMarker([b.lng, b.lat], `
                 <div class="flex flex-col items-center relative group" style="width: 64px;">
@@ -331,6 +424,9 @@ export const WorldMap = ({
   };
 
   const btnState = getButtonState();
+
+  // Chains the player's real-building lairs belong to, for the colour key under the faction legend.
+  const lairChains = Array.from(new Set(buildings.filter(b => b.site).map(b => BUILDING_DEFINITIONS[b.defId]?.chain).filter((c): c is string => !!c)));
 
   const getTerrainIcon = (t: TerrainType) => {
       switch(t) {
@@ -594,6 +690,17 @@ export const WorldMap = ({
                     </div>
                   )
               })}
+              {lairChains.length > 0 && (
+                  <>
+                      <div className="text-[10px] text-gray-400 uppercase mt-2 mb-1 border-b border-void-700">Lairs</div>
+                      {lairChains.map(chain => (
+                          <div key={chain} className="flex items-center gap-2 mb-0.5">
+                              <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: CHAIN_COLORS[chain] ?? CHAIN_COLORS.Citadel }}></span>
+                              <span className="text-[9px] text-gray-300">{chain}</span>
+                          </div>
+                      ))}
+                  </>
+              )}
           </div>
       )}
 

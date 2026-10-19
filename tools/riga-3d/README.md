@@ -4,8 +4,8 @@ Builds the two data files the map draws (`lib/mapStyle.ts`, `lib/lod2Layer.ts`, 
 
 | File | Size | What |
 |---|---|---|
-| `public/riga-buildings.pmtiles` | 5.8 MB | All 116,502 buildings of Riga as extruded footprints (LOD1), four zoom levels |
-| `public/riga-centre-lod2.bin.gz` | 9.2 MB (22.5 MB unpacked) | The historic centre with real roofs (LOD2): Vecpilsēta (Old Town) + Centrs (Art Nouveau district), 1.5 million triangles |
+| `public/riga-buildings.pmtiles` | 6.7 MB | All 116,502 buildings of Riga as extruded footprints (LOD1), four zoom levels, each with a stable id and size band |
+| `public/riga-centre-lod2.bin.gz` | 9.5 MB (23 MB unpacked) | The historic centre with real roofs (LOD2): Vecpilsēta (Old Town) + Centrs (Art Nouveau district), 1.5 million triangles, tintable per building |
 
 **Source:** Riga City Council open data on data.gov.lv, licence CC BY 4.0 (credit "Rīgas dome", already in the map's attribution control). Models come from 2021/2022 aerial laser scanning by LĢIA. Coordinates are LKS-92 TM (EPSG:3059).
 - LOD1: https://data.gov.lv/dati/eng/dataset/rigas-lod1-modelis
@@ -34,6 +34,11 @@ python extract_lod2.py gdb raw/centrs_lod2.gdb.zip Centrs_LOD2 out_lod2_centrs
 # The OBJ is in local metres with no origin, so first find where it sits in LKS-92 by overlap with LOD1:
 python register_obj.py raw/vecpilseta_lod2.obj 24.1062 56.9490
 python extract_lod2.py obj raw/vecpilseta_lod2.obj out_lod2_vecpilseta
+```
+
+Then build the tiles (step 3) **before** packing: `build_tiles.py` writes `<source>_lod1.json`, which links each LOD2 building to the LOD1 buildings it overlaps.
+
+```bash
 python pack_lod2.py riga-centre-lod2.bin out_lod2_centrs out_lod2_vecpilseta
 gzip -9 -k riga-centre-lod2.bin   # -> public/riga-centre-lod2.bin.gz
 ```
@@ -43,6 +48,7 @@ Things learned the hard way about this data (they are why the scripts look the w
 - Triangle winding is not consistent in every neighbourhood, so floors are found by position (all corners at ground level), not by which way they face.
 - Positions are stored as 16-bit integers in 8 cm steps from one shared origin (lat 56.953, lon 24.115), so neighbourhoods merge into one file.
 - `pack_lod2.py` sorts the triangles into ~300 m squares and stores each square's box, so the map skips squares that are off screen.
+- Every vertex carries the number of its LOD2 building (vertices are not shared between buildings), and the header's `owners` maps each LOD1 id to the LOD2 buildings overlapping it (a quarter of the smaller footprint). The two models' outlines do not line up one to one, so one LOD1 block can own several LOD2 buildings and the other way round. The game paints a lair's building through this.
 
 ## 3. Tiles (LOD1 + knowledge of where LOD2 exists)
 
@@ -60,7 +66,9 @@ Four detail levels; coarser levels drop small buildings and simplify outlines ha
 | 15 | ≥ 25 m² or ≥ 15 m | 0.8 m |
 | 16 | everything | 0.25 m |
 
-MapLibre draws beyond zoom 16 by stretching the zoom-16 tiles. A LOD1 building at least half covered by LOD2 outlines gets `l2 = 1`; from zoom 15 the map hides those, because the detailed mesh draws them.
+MapLibre draws beyond zoom 16 by stretching the zoom-16 tiles. A LOD1 building at least half covered by LOD2 outlines gets `l2 = 1`; from zoom 15 the map hides those, because the detailed mesh draws them (an invisible copy stays, so a tap can still pick them).
+
+Every building is a tile feature with a stable id (its row in `out_footprints.pkl` + 1); a lair stores it (`ActiveBuilding.site`, `lib/realBuildings.ts`). Re-running `extract_lod1.py` on a newer LOD1 release can renumber buildings, which would move saved lairs: keep the old `out_footprints.pkl` or add an id migration. Property `s` is the size band by floor area (footprint × storeys of 3.2 m): absent = small (< 500 m², 78 %), 1 = large (500–3,000 m², 15 %), 2 = huge (≥ 3,000 m², 7 %); the game gives larger buildings more slave capacity.
 
 ## Adding more neighbourhoods
 

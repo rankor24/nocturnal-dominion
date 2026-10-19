@@ -23,8 +23,13 @@ export const ensurePmtilesProtocol = () => {
 };
 
 const BUILDING_PAINT: maplibregl.FillExtrusionLayerSpecification['paint'] = {
-  // Low houses stay dark; towers warm toward blood red, so the skyline reads at a glance. lib/lod2Layer.ts uses the same ramp.
-  'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#1d1a22', 10, '#2a2230', 25, '#432a3a', 50, '#6b2a36', 100, '#8a2a30'],
+  // A building a lair has taken over shows its chain colour (feature state set by components/WorldMap.tsx, ids from the tiles).
+  // Others: low houses stay dark, towers warm toward blood red, so the skyline reads at a glance. lib/lod2Layer.ts uses the same ramp.
+  'fill-extrusion-color': [
+    'case',
+    ['boolean', ['feature-state', 'claimed'], false], ['to-color', ['feature-state', 'color']],
+    ['interpolate', ['linear'], ['get', 'h'], 0, '#1d1a22', 10, '#2a2230', 25, '#432a3a', 50, '#6b2a36', 100, '#8a2a30'],
+  ],
   'fill-extrusion-height': ['get', 'h'],
   'fill-extrusion-base': 0,
   'fill-extrusion-opacity': 0.93,
@@ -57,6 +62,8 @@ export const buildMapStyle = (): maplibregl.StyleSpecification => {
       { id: 'buildings-3d', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: 13, maxzoom: LOD2_MIN_ZOOM, paint: BUILDING_PAINT },
       // Close up: every building except the ones the detailed mesh already draws (the tiles flag those with l2 = 1).
       { id: 'buildings-3d-detail', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: LOD2_MIN_ZOOM, filter: ['!=', ['get', 'l2'], 1], paint: BUILDING_PAINT },
+      // Never drawn (opacity 0), only hit by taps: the plain copies of the buildings the detailed mesh draws, so they can be picked too.
+      { id: 'buildings-pick', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: LOD2_MIN_ZOOM, filter: ['==', ['get', 'l2'], 1], paint: { 'fill-extrusion-color': '#000000', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 } },
     ],
   };
 };

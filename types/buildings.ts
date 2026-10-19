@@ -29,12 +29,25 @@ export interface BuildingDef {
   flavor?: string; // Lore text
 }
 
+/** 0 = small (< 500 m2 of floors), 1 = large (500-3000 m2), 2 = huge (>= 3000 m2). Baked into the map tiles by tools/riga-3d. */
+export type SizeBand = 0 | 1 | 2;
+
+/** The real building a lair has taken over (Riga 3D map). Its id is the map tiles' feature id. */
+export interface RealSite {
+  id: number;
+  lat: number; // roughly the centre of the footprint, where the roof badge stands
+  lng: number;
+  h: number;   // height in metres
+  band: SizeBand;
+}
+
 export interface ActiveBuilding {
   uid: string;
   defId: string;
   customName: string;
   lat: number;
   lng: number;
+  site?: RealSite; // absent outside the Riga 3D data, or until an older lair latches onto the building at its point
   level: number;
   slaves: number;
   efficiency: number;
