@@ -1,0 +1,114 @@
+[
+  {
+    "id": "church_inquisition",
+    "factionId": "CHURCH_INQUISITION",
+    "name": "The Inquisition",
+    "description": "Fanatics wielding fire and faith. They will hunt you if provoked.",
+    "traits": [
+      "Fanatic",
+      "Dangerous"
+    ],
+    "ref": "battle_priest",
+    "design": "Living HUMAN severe male cardinal-inquisitor, completely shaved bald head, long narrow ascetic face with pronounced deep frown lines, stern dark eyes, ivory-and-red formal vestments and heavy golden judicial seal, candle-lit closed book of judgments. Religious ruler and cold judicial authority, not a warrior priest: no mace, armor or battlefield torch. Warm ivory-gold light, strong calm face, no vampire fangs or pallor.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-bd19b853-9baf-4b4b-befb-1f7a36f14c30.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: The Inquisition. Canonical description: Fanatics wielding fire and faith. They will hunt you if provoked. Traits: Fanatic, Dangerous.\nVisual design: Living HUMAN severe male cardinal-inquisitor, completely shaved bald head, long narrow ascetic face with pronounced deep frown lines, stern dark eyes, ivory-and-red formal vestments and heavy golden judicial seal, candle-lit closed book of judgments. Religious ruler and cold judicial authority, not a warrior priest: no mace, armor or battlefield torch. Warm ivory-gold light, strong calm face, no vampire fangs or pallor.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/church_inquisition.png"
+  },
+  {
+    "id": "house_dracul",
+    "factionId": "HOUSE_DRACUL",
+    "name": "House Dracul",
+    "description": "Ancient warmongers who value strength above all. They despise weakness.",
+    "traits": [
+      "Aggressive",
+      "Martial"
+    ],
+    "ref": "blood_knight",
+    "design": "An ancient MALE vampire warlord, unmistakably masculine weathered square face, thick white eyebrows, broken nose and close-cropped white hair, broad jaw, broad muscular shoulders in obsidian ceremonial plate, blood-red command mantle, heavy sword pommel. Harsh crimson rim lighting, broad armored silhouette. Imperious and martial. Not the woman in the reference, not long-haired androgynous youth.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-ecec97bc-600e-4bfa-b949-64c7a799cfdc.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: House Dracul. Canonical description: Ancient warmongers who value strength above all. They despise weakness. Traits: Aggressive, Martial.\nVisual design: An ancient MALE vampire warlord, unmistakably masculine weathered square face, thick white eyebrows, broken nose and close-cropped white hair, broad jaw, broad muscular shoulders in obsidian ceremonial plate, blood-red command mantle, heavy sword pommel. Harsh crimson rim lighting, broad armored silhouette. Imperious and martial. Not the woman in the reference, not long-haired androgynous youth.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/house_dracul.png"
+  },
+  {
+    "id": "house_lilitu",
+    "factionId": "HOUSE_LILITU",
+    "name": "House Lilitu",
+    "description": "Masters of seduction and intrigue. They prefer puppets to corpses.",
+    "traits": [
+      "Deceptive",
+      "Hedonistic"
+    ],
+    "ref": "blood_knight",
+    "design": "An adult FEMALE vampire court diplomat, elegant mature heart-shaped face, wavy black hair swept into a jeweled updo, calculating direct gaze and controlled knowing smile, black lace and rich crimson velvet court gown, refined ruby jewelry, red-wine goblet held below shoulder, discreet signet ring. Courtly intrigue, fully dressed, not a combatant. No armor or weapon. Distinct identity from army reference.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-a88570b6-04c5-4eee-8c55-1007b2147d9c.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: House Lilitu. Canonical description: Masters of seduction and intrigue. They prefer puppets to corpses. Traits: Deceptive, Hedonistic.\nVisual design: An adult FEMALE vampire court diplomat, elegant mature heart-shaped face, wavy black hair swept into a jeweled updo, calculating direct gaze and controlled knowing smile, black lace and rich crimson velvet court gown, refined ruby jewelry, red-wine goblet held below shoulder, discreet signet ring. Courtly intrigue, fully dressed, not a combatant. No armor or weapon. Distinct identity from army reference.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/house_lilitu.png"
+  },
+  {
+    "id": "house_necros",
+    "factionId": "HOUSE_NECROS",
+    "name": "House Necros",
+    "description": "Scholars of the Void. They trade in souls and forbidden crystals.",
+    "traits": [
+      "Mystic",
+      "Cold"
+    ],
+    "ref": "lich",
+    "design": "Androgynous ancient vampire scholar with HUMAN FLESH FACE, not skeleton or exposed skull. Gaunt narrow elongated pale face, bald head with fine silver temple tattoos, cold calm eyes, geometric black ceremonial robes with a sharp angular high collar, violet forbidden crystal in skeletal-metal cage floating beside face, closed codex below shoulder. Purple crystal light, intellectual and alien, no crown, no military armor. Reference rendering only: do not copy its skull.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-fb86b665-8574-4e6e-8eb4-879de505bed3.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: House Necros. Canonical description: Scholars of the Void. They trade in souls and forbidden crystals. Traits: Mystic, Cold.\nVisual design: Androgynous ancient vampire scholar with HUMAN FLESH FACE, not skeleton or exposed skull. Gaunt narrow elongated pale face, bald head with fine silver temple tattoos, cold calm eyes, geometric black ceremonial robes with a sharp angular high collar, violet forbidden crystal in skeletal-metal cage floating beside face, closed codex below shoulder. Purple crystal light, intellectual and alien, no crown, no military armor. Reference rendering only: do not copy its skull.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/house_necros.png"
+  },
+  {
+    "id": "merchant_guild",
+    "factionId": "MERCHANT_GUILD",
+    "name": "Merchant Guild",
+    "description": "They will trade with devils if the coin is good.",
+    "traits": [
+      "Greedy",
+      "Resourceful"
+    ],
+    "ref": "sellsword",
+    "design": "Living HUMAN prosperous older guild matriarch, broad fleshy face with shrewd slightly amused eyes, auburn-grey hair in a braided bun, dark NAVY velvet merchant gown, substantial golden chain and rings, sealed leather ledger and single gold coin below shoulder. Rich worldly negotiation and mercantile authority. No armor, weapons, magic staff, fangs or wizard robes. Clearly older and stout, distinct from all vampire women.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e2e99c9b-5125-48cc-96a1-e9eb1bb27d24.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: Merchant Guild. Canonical description: They will trade with devils if the coin is good. Traits: Greedy, Resourceful.\nVisual design: Living HUMAN prosperous older guild matriarch, broad fleshy face with shrewd slightly amused eyes, auburn-grey hair in a braided bun, dark NAVY velvet merchant gown, substantial golden chain and rings, sealed leather ledger and single gold coin below shoulder. Rich worldly negotiation and mercantile authority. No armor, weapons, magic staff, fangs or wizard robes. Clearly older and stout, distinct from all vampire women.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/merchant_guild.png"
+  },
+  {
+    "id": "peasant_villages",
+    "factionId": "PEASANT_VILLAGES",
+    "name": "Local Villages",
+    "description": "The cattle. Easy to frighten, easy to bleed.",
+    "traits": [
+      "Fearful",
+      "Numerous"
+    ],
+    "ref": "sellsword",
+    "design": "Living HUMAN older female village elder, deeply lined anxious face, soft round cheeks, grey hair under simple linen coif, rough brown wool shawl, worn large household key held below shoulder, distant dark village windows. Unarmored, poor, tired and fearful yet dignified. Plain skin and ordinary eyes, no magic, no blood, no weapons, no expensive jewelry. Face strongly distinct from reference mercenary.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-798db834-147b-47a6-8867-00309fa9ddb2.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: Local Villages. Canonical description: The cattle. Easy to frighten, easy to bleed. Traits: Fearful, Numerous.\nVisual design: Living HUMAN older female village elder, deeply lined anxious face, soft round cheeks, grey hair under simple linen coif, rough brown wool shawl, worn large household key held below shoulder, distant dark village windows. Unarmored, poor, tired and fearful yet dignified. Plain skin and ordinary eyes, no magic, no blood, no weapons, no expensive jewelry. Face strongly distinct from reference mercenary.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/peasant_villages.png"
+  },
+  {
+    "id": "vampire_hunters",
+    "factionId": "VAMPIRE_HUNTERS",
+    "name": "Van Helsing Order",
+    "description": "Professional slayers. They scale with your corruption.",
+    "traits": [
+      "Deadly",
+      "Relentless"
+    ],
+    "ref": "sellsword",
+    "design": "Living HUMAN adult female hunter-order marshal, lean angular face with a diagonal healed scar across one eyebrow, tightly tied-back grey hair, severe practical black travel coat with silver order insignia, one silver-tipped crossbow bolt and sealed hunter dossier below shoulder. Relentless disciplined commander, direct alert gaze. No broad-brim hat, ornate plate, fangs, vampire pallor or magic. Distinct from the male Legendary Hunter army unit.",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-59ea3158-85e2-4cf0-ae48-2a228d077659.png",
+    "prompt": "Generate ONE original SQUARE dark-fantasy diplomacy faction portrait for Nocturnal Dominion. Match the approved reference's gritty richly detailed illustrative rendering, believable materials and dramatic chiaroscuro, dark smoky opaque background. Reference is STYLE AND LIGHTING ONLY; create a DIFFERENT face, age, hairstyle, clothing and pose. A faction leader or envoy, not a combat troop. Head and shoulders: LARGE face centered at x50%, y42%, face fills central 40% of canvas; head, chin and shoulders remain safe inside a CIRCULAR crop at 64px. One signature symbolic prop below shoulder, clear silhouette, restrained background. No lettering, UI, border, logo or montage. No green anywhere. Vampire accents crimson; forbidden magic violet; holy light warm ivory-gold. Humans living skin and normal eyes, no fangs or decay. \nFaction: Van Helsing Order. Canonical description: Professional slayers. They scale with your corruption. Traits: Deadly, Relentless.\nVisual design: Living HUMAN adult female hunter-order marshal, lean angular face with a diagonal healed scar across one eyebrow, tightly tied-back grey hair, severe practical black travel coat with silver order insignia, one silver-tipped crossbow bolt and sealed hunter dossier below shoulder. Relentless disciplined commander, direct alert gaze. No broad-brim hat, ornate plate, fangs, vampire pallor or magic. Distinct from the male Legendary Hunter army unit.",
+    "status": "installed; inspected at full size and in Court circular frame",
+    "installedPath": "public/assets/factions/vampire_hunters.png"
+  }
+]

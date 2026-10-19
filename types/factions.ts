@@ -46,6 +46,18 @@ export interface Faction {
   avatarIcon: string;
 }
 
+const factionPortrait = (id: string) => `${import.meta.env.BASE_URL}assets/factions/${id}.png`;
+
+export const FACTION_PORTRAITS: Partial<Record<FactionId, string>> = {
+  [FactionId.HOUSE_DRACUL]: factionPortrait('house_dracul'),
+  [FactionId.HOUSE_LILITU]: factionPortrait('house_lilitu'),
+  [FactionId.HOUSE_NECROS]: factionPortrait('house_necros'),
+  [FactionId.PEASANT_VILLAGES]: factionPortrait('peasant_villages'),
+  [FactionId.CHURCH_INQUISITION]: factionPortrait('church_inquisition'),
+  [FactionId.MERCHANT_GUILD]: factionPortrait('merchant_guild'),
+  [FactionId.VAMPIRE_HUNTERS]: factionPortrait('vampire_hunters')
+};
+
 export const FACTION_COLORS: Record<FactionId, string> = {
   [FactionId.PLAYER]: '#ef4444', // Red-500
   [FactionId.HOUSE_DRACUL]: '#7f1d1d', // Red-900

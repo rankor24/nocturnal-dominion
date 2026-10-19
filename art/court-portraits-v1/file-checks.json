@@ -1,0 +1,72 @@
+[
+  {
+    "id": "church_inquisition",
+    "factionId": "CHURCH_INQUISITION",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "87BF87C84D033207851C8105FECD2E59503EB273B9B9384195A3F465B0522E53",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "house_dracul",
+    "factionId": "HOUSE_DRACUL",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "51C58E2B759CA8D11A81A7407B245188A80173C7CC1DAB21EF226C3E274C550B",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "house_lilitu",
+    "factionId": "HOUSE_LILITU",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "C060F5E7D4A94D801D528DBF1FC27F89B210008DDCAE3A2D41A82BCC4D71F5D1",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "house_necros",
+    "factionId": "HOUSE_NECROS",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "EB17EA1DAC84B38D5EF279DE3F6607D174C4634F310C2650B8EBCDF70D303E3A",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "merchant_guild",
+    "factionId": "MERCHANT_GUILD",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "082983CE0C4536B5CAC45241D33EB593AEB20BF545756C91BB51DF9F916C9E9D",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "peasant_villages",
+    "factionId": "PEASANT_VILLAGES",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "DF7106D7F8731118C941467C20257B1CE3112AB9D483481EBC89E4106A26F203",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  },
+  {
+    "id": "vampire_hunters",
+    "factionId": "VAMPIRE_HUNTERS",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "3BFCC2E8C97DE2793C7575BA68CAC9A094E4A2B8EC7A39BDB689EB0E27187478",
+    "publicMatches": true,
+    "buildMatches": true,
+    "promptExists": true
+  }
+]

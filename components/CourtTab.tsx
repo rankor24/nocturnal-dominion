@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useFactionStore } from '../store/factionStore';
 import { useTerritoryStore } from '../store/territoryStore';
 import { useGameStore } from '../store/gameStore';
-import { Faction, FactionId, IntrigueType, Territory, TerritoryAction, TerritoryTier, FACTION_COLORS, TECH_DEFINITIONS, FactionType, FactionStatus, ResourceType } from '../types';
+import { Faction, FactionId, IntrigueType, Territory, TerritoryAction, TerritoryTier, FACTION_COLORS, FACTION_PORTRAITS, TECH_DEFINITIONS, FactionType, FactionStatus, ResourceType } from '../types';
 import { generateDiplomacyFlavor } from '../services/geminiService';
 import { FACTION_ICONS, GiBatWing, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiCastle, GiScrollQuill, GiWalk, GiPadlock } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
@@ -104,11 +104,26 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                     isHostile ? 'bg-red-500' : isAlly ? 'bg-green-500' : 'bg-transparent'
                                 }`} />
 
-                                <div className={`text-3xl p-2 rounded-full border bg-black/50 z-10 ${
+                                <div className={`relative w-16 h-16 flex-none rounded-full border bg-black/50 z-10 ${
                                   isHostile ? 'border-red-600 text-red-600' : 
                                   isAlly ? 'border-green-600 text-green-500' : 'border-gray-600 text-gray-400'
                                 }`}>
-                                    <Icon />
+                                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl">
+                                        <Icon />
+                                    </span>
+                                    {FACTION_PORTRAITS[faction.id] && (
+                                        <img
+                                            src={FACTION_PORTRAITS[faction.id]}
+                                            alt={`${faction.name} representative`}
+                                            width={64}
+                                            height={64}
+                                            className="absolute inset-0 w-full h-full rounded-full object-cover"
+                                            onError={event => { event.currentTarget.style.visibility = 'hidden'; }}
+                                        />
+                                    )}
+                                    <span aria-hidden="true" className="absolute -bottom-1 -right-1 w-5 h-5 flex items-center justify-center rounded-full border border-current bg-black text-xs">
+                                        <Icon />
+                                    </span>
                                 </div>
                                 
                                 <div className="flex-1 z-10">

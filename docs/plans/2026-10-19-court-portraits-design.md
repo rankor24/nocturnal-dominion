@@ -32,10 +32,10 @@ Use the approved Blood Knight portrait as rendering reference for the vampire ho
 
 Create one square original dark-fantasy diplomacy portrait for Nocturnal Dominion, matching the approved reference's gritty detailed rendering and dramatic lighting. Head and shoulders, central readable face, opaque dark background; safe circular crop at 48 pixels. Reference is rendering-only, not the same identity or pose. No text, border, UI or green. Faction: [ID and name]. Canonical source description and traits: [exact source]. Proposed representative and symbolism: [row above]. Make a faction leader/envoy, not another combat troop. One character, one clear signature prop.
 
-## Future wiring after rendering
+## Wiring implemented
 
-Add an ID-keyed portrait lookup next to faction definitions rather than storing generated paths inside saved faction state. This allows existing saves to gain portraits without migration. Replace only the Court header's emblem area with a portrait plus retained emblem; preserve all faction names, relations, status badges, descriptions, intrigue controls and territory lists. Keep an icon fallback if loading fails.
+An ID-keyed portrait lookup next to faction definitions supplies the art without changing saved faction state. Existing saves gain portraits without migration. The Court header's emblem area now displays a 64px portrait plus retained emblem badge; faction names, relations, status badges, descriptions, intrigue controls and territory lists remain intact. The original icon is retained underneath as a load-error fallback.
 
 Acceptance: seven visibly distinct faction identities; intact circular faces; no duplicated army character; readable status and action controls; all local image paths load; all diplomacy behavior unchanged.
 
-Status: planning only. Court portraits have not been generated or installed.
+Status: all seven portraits rendered with built-in imagegen and installed on 19 October 2026. Full outputs and actual in-game circular crops were inspected. Build passed; all seven public and production files match the originals. See art/court-portraits-v1/README.md for evidence and verification limits.
