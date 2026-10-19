@@ -70,79 +70,67 @@ interface BattleState {
 type SetFn = (partial: Partial<BattleState>) => void;
 type GetFn = () => BattleState;
 
-// Rebalanced Scaling Logic: 1000 min -> 3M max (x10 Scaling applied)
+/**
+ * Men defending a territory of each tier (±20%). This is the ladder the player's army climbs: a new lair raids
+ * outposts, an early army takes Established towns, a mid-game host a Stronghold, and only a 100k+ late host a Dominion.
+ */
+export const GARRISON_SIZE: Record<TerritoryTier, number> = {
+    [TerritoryTier.UNCLAIMED]: 150,
+    [TerritoryTier.OUTPOST]: 150,
+    [TerritoryTier.ESTABLISHED]: 3000,
+    [TerritoryTier.STRONGHOLD]: 25000,
+    [TerritoryTier.DOMINION]: 100000,
+};
+
 export const generateEnemyGarrison = (faction: FactionId, tier: TerritoryTier, seed: number): ArmyStack[] => {
     const rng = createRng(seed);
-    const stacks: ArmyStack[] = [];
-    
-    // Tier Scaling Map (approximate total units)
-    let baseMultiplier = 1;
-    
-    switch (tier) {
-        case TerritoryTier.UNCLAIMED:
-        case TerritoryTier.OUTPOST:
-            baseMultiplier = 2; // ~100 units
-            break;
-        case TerritoryTier.ESTABLISHED:
-            baseMultiplier = 50; // ~2500 units
-            break;
-        case TerritoryTier.STRONGHOLD:
-            baseMultiplier = 500; // ~25k units
-            break;
-        case TerritoryTier.DOMINION:
-            baseMultiplier = 2000; // ~100k units
-            break;
-        default:
-            baseMultiplier = 2;
-    }
+    const size = (GARRISON_SIZE[tier] ?? GARRISON_SIZE[TerritoryTier.OUTPOST]) * (0.8 + rng() * 0.4);
 
-    // Random variation +/- 20%
-    const scale = baseMultiplier * (0.8 + rng() * 0.4);
-
-    const addStack = (defId: string, baseRatio: number) => {
-        const count = Math.floor(baseRatio * scale);
-        const def = UNIT_DEFINITIONS[defId];
-        if (count > 0 && def) {
-            stacks.push({
-                uid: `g${seed.toString(36)}-${stacks.length}`,
-                defId,
-                count,
-                totalHp: count * def.baseStats.hp,
-                upgrades: [],
-                equippedItems: []
-            });
-        }
-    };
+    // The faction's mix as shares of the garrison; heroes and angels come in fixed handfuls, not as a share.
+    const mix: { defId: string; share: number }[] = [];
+    const fixed: { defId: string; count: number }[] = [];
+    const add = (defId: string, share: number) => mix.push({ defId, share });
+    const few = (defId: string, count: number) => fixed.push({ defId, count });
 
     if (faction === FactionId.PEASANT_VILLAGES) {
-        addStack('peasant_militia', 100); 
-        if (tier >= 2) addStack('town_guard', 40);
-        if (tier >= 3) addStack('battle_priest', 10);
+        add('peasant_militia', 100);
+        if (tier >= 2) add('town_guard', 40);
+        if (tier >= 3) add('battle_priest', 10);
     } else if (faction === FactionId.CHURCH_INQUISITION) {
-        addStack('crusader', 25);
-        addStack('battle_priest', 15);
-        addStack('crossbowman', 50);
-        if (tier >= 3) addStack('inquisitor', 10);
-        if (tier >= 3) addStack('witch_hunter', 5); 
-        if (tier >= 4) { addStack('witch_hunter', 15); addStack('seraphim', 0.1); } 
+        add('crusader', 25);
+        add('battle_priest', 15);
+        add('crossbowman', 50);
+        if (tier >= 3) { add('inquisitor', 10); add('witch_hunter', 5); }
+        if (tier >= 4) { add('witch_hunter', 15); few('seraphim', 3 + Math.floor(rng() * 3)); }
     } else if (faction === FactionId.MERCHANT_GUILD) {
-        addStack('town_guard', 80);
-        addStack('crossbowman', 60); 
-        if (tier >= 3) addStack('crusader', 10);
-        if (tier >= 4) addStack('bombard_cannon', 2); 
+        add('town_guard', 80);
+        add('crossbowman', 60);
+        if (tier >= 3) add('crusader', 10);
+        if (tier >= 4) add('bombard_cannon', 2);
     } else if (faction === FactionId.VAMPIRE_HUNTERS) {
-        addStack('witch_hunter', 10); 
-        addStack('crossbowman', 80);
-        addStack('inquisitor', 30);
-        if (tier >= 3) addStack('witch_hunter', 20);
-        if (tier >= 4) { addStack('vampire_hunter', 1); addStack('seraphim', 0.1); }
+        add('witch_hunter', 10);
+        add('crossbowman', 80);
+        add('inquisitor', 30);
+        if (tier >= 3) add('witch_hunter', 20);
+        if (tier >= 4) { few('vampire_hunter', 2 + Math.floor(rng() * 3)); few('seraphim', 2 + Math.floor(rng() * 2)); }
     } else {
-        addStack('zombie', 50);
-        addStack('skeleton_warrior', 50);
-        if (tier >= 2) { addStack('spectre', 20); addStack('blood_knight', 10); }
-        if (tier >= 3) { addStack('lich', 5); addStack('sanguine_lord', 3); }
-        if (tier >= 4) { addStack('bone_dragon', 0.2); }
+        add('zombie', 50);
+        add('skeleton_warrior', 50);
+        if (tier >= 2) { add('spectre', 20); add('blood_knight', 10); }
+        if (tier >= 3) { add('lich', 5); add('sanguine_lord', 3); }
+        if (tier >= 4) few('bone_dragon', 2 + Math.floor(rng() * 3));
     }
+
+    const shareSum = mix.reduce((a, m) => a + m.share, 0);
+    const stacks: ArmyStack[] = [];
+    const push = (defId: string, count: number) => {
+        const def = UNIT_DEFINITIONS[defId];
+        if (count > 0 && def) {
+            stacks.push({ uid: `g${seed.toString(36)}-${stacks.length}`, defId, count, totalHp: count * def.baseStats.hp, upgrades: [], equippedItems: [] });
+        }
+    };
+    for (const m of mix) push(m.defId, Math.max(1, Math.floor((m.share / shareSum) * size)));
+    for (const f of fixed) push(f.defId, f.count);
     return stacks;
 };
 

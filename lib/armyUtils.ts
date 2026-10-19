@@ -55,14 +55,14 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
   }
   
   if (def.special === UnitSpecial.REGENERATION) {
-      // Regeneration implies staying power
-      effectiveHpMod += 0.3;
+      // Regeneration implies staying power (half a percent a second in battle, RULES.regenPerTick)
+      effectiveHpMod += 0.15;
       activeSynergies.push("Regen");
   }
 
   if (def.special === UnitSpecial.LIFESTEAL) {
-      // Lifesteal implies sustainability
-      effectiveHpMod += 0.4;
+      // Lifesteal implies sustainability (a fifth of the damage dealt comes back, RULES.lifestealRatio)
+      effectiveHpMod += 0.2;
       activeSynergies.push("Lifesteal");
   }
 
@@ -154,8 +154,9 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
  * An army's fighting strength, shown as "Str". In a fight damage and staying power multiply (you need both to win:
  * a host that hits twice as hard but dies twice as fast is no stronger), so strength = sqrt(damage per second x
  * hit points that armour stretches), with damage at the live battle's own rates (lib/battle/live.ts): melee from the
- * regiment's fighting front, shooters and casters at their slower rate and about three quarters accuracy.
- * Two armies of equal strength should be close to an even fight.
+ * regiment's fighting front, shooters and casters at their slower rate, weighted up because they fire through the
+ * whole approach and from behind a screen (RULES.rangedPowerWeight, magicPowerWeight, calibrated with
+ * `npm run battle:matchups`). Two armies of equal strength should be close to an even fight.
  */
 export const calculateArmyPower = (army: ArmyStack[]): number => {
     let dps = 0;
@@ -164,7 +165,9 @@ export const calculateArmyPower = (army: ArmyStack[]): number => {
         if (stack.count <= 0) continue;
         const stats = calculateStackStats(stack, army);
         const role = getUnitRole(stack.defId);
-        const rate = role === 'MELEE' ? RULES.meleePerSecond : (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * RULES.rangedPowerWeight;
+        const rate = role === 'MELEE' ? RULES.meleePerSecond
+            : role === 'MAGIC' ? RULES.magicPerSecond * RULES.magicPowerWeight
+            : RULES.rangedPerSecond * RULES.rangedPowerWeight;
         dps += stats.effectiveDamage * rate;
         ehp += stats.effectiveHp * (1 + stats.defense / RULES.defenseDivisor);
     }

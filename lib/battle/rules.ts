@@ -1,4 +1,4 @@
-import { ArmyStack, UNIT_DEFINITIONS, UnitKind } from '../../types';
+import { UNIT_DEFINITIONS, UnitKind } from '../../types';
 import { getUnitRole } from './roles';
 
 export const RULES = {
@@ -35,28 +35,34 @@ export const RULES = {
   /**
    * Live battles (lib/battle/live.ts), per second of battle:
    * melee = share of a regiment's fighting front (fightingMen x damage) that lands, scaled by how much of its front
-   * touches the enemy; ranged and magic = share of the whole regiment's damage, i.e. a shot every few seconds per man
-   * at full accuracy (accuracy falls to half at the edge of range).
+   * touches the enemy; ranged and magic = telling hits per man per second from the whole regiment (a volley every
+   * ten seconds or so, of which about one arrow in eight finds a man), halving at the edge of range. Set so a line of
+   * fodder charging an equal-strength archer block loses about a quarter of its men on the way in, then wins the melee:
+   * archers need a screen (Total War), they do not win alone.
    */
-  meleePerSecond: 2,
-  rangedPerSecond: 0.03,
-  magicPerSecond: 0.05,
+  meleePerSecond: 1.5,
+  rangedPerSecond: 0.012,
+  magicPerSecond: 0.04,
   /**
    * Weight of shooters' and casters' damage in the strength score (lib/armyUtils.ts calculateArmyPower), calibrated with
    * `npm run battle:matchups` so armies of equal strength fight close to even: they shoot through the whole approach and
    * from behind their screen without being hit back, so they are worth more than their rate alone says.
    */
-  rangedPowerWeight: 2.5,
+  rangedPowerWeight: 4,
+  magicPowerWeight: 2,
   /** A shooter caught in melee fights hand to hand at this share of a melee regiment's strength. */
   shooterInMelee: 0.5,
+  /** Ground melee runs the last stretch to the enemy (metres) at this multiple of its marching pace. */
+  chargeDistanceM: 40,
+  chargeSpeedMult: 2,
   /** Blows landing on a block's flank, or from behind it. */
   flankHitMult: 1.3,
   rearHitMult: 1.6,
   damageJitter: 0.2,
   defenseDivisor: 20,
   lifestealRatio: 0.2,
-  /** Share of current max stack HP restored per tick. No resurrection. */
-  regenPerTick: 0.0075,
+  /** Share of current max stack HP restored per tick: half a percent a second, so a regiment knits itself back together over about three minutes. No resurrection. */
+  regenPerTick: 0.0005,
   evasion: 0.33,
   evasionByUnit: { banshee: 0.45, vampire_hunter: 0.25 } as Record<string, number>,
   /** Ground melee hitting a flyer deals this share of damage. */
@@ -67,10 +73,11 @@ export const RULES = {
   swarmBonusStep: 0.1,
   swarmBonusCap: 0.5,
   /**
-   * Morale lost per tick = (units lost / starting units) × this. 110 means a side that fights on without a leader only
-   * breaks when about nine in ten of its men are dead: armies fight nearly to the last man instead of running at 70%.
+   * Morale lost per tick = (units lost / starting units) × this. 150 means a living host without a leader breaks when
+   * about two in three of its men are dead (Total War: survivors run, the winner does not have to kill them all); the
+   * undead, at half the rate (undeadMoraleFactor), never break and fight to the last.
    */
-  moraleLossScale: 110,
+  moraleLossScale: 150,
   /** Extra morale lost when a whole regiment is wiped out. */
   moraleStackDestroyed: 3,
   /** Morale loss multiplier while a LEADER stack lives. */

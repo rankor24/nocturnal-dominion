@@ -142,15 +142,22 @@ export class LiveBattle {
   }
 
   /**
-   * Share of A's front that folds round B's ends when A overhangs it: the wings of a wider host wrap onto the enemy
-   * flanks (each wing at most as far as B is deep), so a mass that outflanks a smaller line fights with more of its men.
+   * The surround rule. Shares of A's front that fold round B when A overhangs it: each wing first covers B's flank
+   * (as far as B is deep), and what is left of a much wider wing closes in behind B (at most B's own width between
+   * the two wings). So a horde three times as wide as an elite block fights it on four sides, Cannae-style, while
+   * a line only slightly wider gets its wings onto the flanks and no more.
    */
-  private wrapShare(a: Rect, b: Rect) {
+  private wrapShare(a: Rect, b: Rect): { flank: number; rear: number } {
     const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
-    if (ox <= 0) return 0;
-    const overhang = Math.max(0, b.l - a.l) + Math.max(0, a.r - b.r);
-    const wrap = Math.min(overhang, 2 * b.d);
-    return Math.min(1 - ox / Math.max(1, a.w), wrap / Math.max(1, a.w));
+    if (ox <= 0) return { flank: 0, rear: 0 };
+    const left = Math.max(0, b.l - a.l);
+    const right = Math.max(0, a.r - b.r);
+    const flank = Math.min(left, b.d) + Math.min(right, b.d);
+    const rear = Math.min(Math.max(0, left - b.d) + Math.max(0, right - b.d), b.w);
+    const free = Math.max(0, 1 - ox / Math.max(1, a.w)); // the front not already fighting B head-on
+    const w = Math.max(1, a.w);
+    const f = Math.min(flank / w, free);
+    return { flank: f, rear: Math.min(rear / w, free - f) };
   }
 
   /** Where A hits B from, seen from B: its front, its flank or its back. */
@@ -225,8 +232,8 @@ export class LiveBattle {
         const scale = shareSum > 1 ? 1 / shareSum : 1; // never more than the whole front
         for (const c of touching) {
           // A lone opponent that our wider front overhangs gets our wings round his flanks too.
-          const wrap = touching.length === 1 ? this.wrapShare(rects[i], rects[c.j]) : 0;
-          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * this.attackSide(rects[i], rects[c.j], forms[c.j]) + wrap * ATTACK.FLANK) });
+          const wrap = touching.length === 1 ? this.wrapShare(rects[i], rects[c.j]) : { flank: 0, rear: 0 };
+          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * this.attackSide(rects[i], rects[c.j], forms[c.j]) + wrap.flank * ATTACK.FLANK + wrap.rear * ATTACK.REAR) });
         }
       } else if (role !== 'MELEE' && this.target[i] >= 0) {
         const g = this.gapM(rects[i], rects[this.target[i]]);
