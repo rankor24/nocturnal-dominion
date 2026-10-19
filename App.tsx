@@ -196,6 +196,9 @@ const root = createRoot(document.getElementById('root')!);
 // Dev-only battle benchmark page: http://localhost:3000/?stress=1
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('stress')) {
   import('./components/dev/BattleStressPage').then(m => root.render(<m.BattleStressPage />));
+} else if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('mapbattle')) {
+  // Experiment: the battle played on the 3D map of Riga. http://localhost:3020/?mapbattle=1
+  import('./components/dev/MapBattlePage').then(m => root.render(<m.MapBattlePage />));
 } else {
   root.render(<App />);
 }
