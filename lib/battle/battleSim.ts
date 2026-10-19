@@ -2,7 +2,8 @@ import type { ArmyStack } from '../../types';
 import { BattleEffects, createEffects, impactBlood, impactDust, projectilePosition, SHELL } from './effects';
 import { drainKills, killDot, occupiedSlotNear, queueStackLosses, StackVisual, StackVisualIndex } from './deaths';
 import { Formation, slotPosition, stepFormations } from './formations';
-import { emitVolleys, KILLS_PER_ARROW, KILLS_PER_SHELL, stepDots } from './simulation';
+import { Crowd } from './crowd';
+import { emitVolleys, KILLS_PER_ARROW, KILLS_PER_SHELL } from './simulation';
 import { SpawnInput, spawnParticles } from './spawn';
 import type { BattleParticle, Engagement, Team } from './types';
 
@@ -28,6 +29,8 @@ export class BattleSim {
   visuals: StackVisual[] = [];
   fx: BattleEffects = createEffects();
   readonly timing: SimTiming = { kills: 0, forms: 0, dots: 0, volleys: 0 };
+  /** Every soldier's own movement: fights one on one at the contact line, sways on the march. */
+  readonly crowd = new Crowd();
 
   private pending = new Map<string, number>();
   private engaged = new Int32Array(0);
@@ -47,6 +50,7 @@ export class BattleSim {
     this.meleeHit = new Uint8Array(spawned.formations.length);
     this.inbound = new Int32Array(spawned.formations.length);
     this.reserved = new Int32Array(spawned.formations.length);
+    this.crowd.configure(input.width, input.height, spawned.formations, spawned.particles.length);
     this.pending.clear();
     this.fx = createEffects(maxProjectiles);
   }
@@ -89,7 +93,7 @@ export class BattleSim {
     let t1 = performance.now(); t.kills += t1 - t0; t0 = t1;
     stepFormations(this.formations, this.engaged, routingTeam, ms);
     t1 = performance.now(); t.forms += t1 - t0; t0 = t1;
-    stepDots(this.particles, this.formations, ms);
+    this.crowd.step(this.particles, this.formations, ms);
     t1 = performance.now(); t.dots += t1 - t0; t0 = t1;
     emitVolleys(this.formations, this.particles, this.visuals, this.engaged, this.fx, this.inbound, ms);
     t.volleys += performance.now() - t0;

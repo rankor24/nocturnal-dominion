@@ -61,11 +61,11 @@ const OPENFREEMAP_GROUND: { sources: maplibregl.StyleSpecification['sources']; l
 /**
  * Dark ground with Riga's buildings standing on it.
  * Buildings: Riga City Council open data "Rigas LOD1 modelis" (CC BY 4.0), packed by tools/riga-3d.
- * Ground 'carto' (default, the game map): CARTO raster tiles; needs a basemaps key (carto.com/basemaps/apikey) in CARTO_API_KEY
- * (.env.local, mapped in vite.config.ts), otherwise the tiles carry an "API KEY REQUIRED" watermark.
- * Ground 'openfreemap': keyless vector ground (above).
+ * Ground 'openfreemap' (default): keyless vector ground (above).
+ * Ground 'carto': CARTO raster tiles; needs a basemaps key (carto.com/basemaps/apikey) in CARTO_API_KEY
+ * (.env.local, mapped in vite.config.ts), otherwise the tiles carry an "API KEY REQUIRED" watermark. Opt-in only.
  */
-export const buildMapStyle = (ground: 'carto' | 'openfreemap' = 'carto'): maplibregl.StyleSpecification => {
+export const buildMapStyle = (ground: 'carto' | 'openfreemap' = 'openfreemap'): maplibregl.StyleSpecification => {
   const cartoKey = process.env.CARTO_API_KEY;
   const cartoQuery = cartoKey ? `?key=${encodeURIComponent(cartoKey)}` : '';
   const cartoTiles = ['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png${cartoQuery}`);

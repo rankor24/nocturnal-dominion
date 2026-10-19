@@ -67,6 +67,7 @@ export const WorldMap = ({
   const resources = useGameStore(s => s.resources);
   const factions = useFactionStore(s => s.factions);
   const initBattle = useBattleStore(s => s.initBattle);
+  const battleActive = useBattleStore(s => s.isActive);
 
   const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null);
   const [hasInitializedView, setHasInitializedView] = useState(false);
@@ -146,7 +147,7 @@ export const WorldMap = ({
   // Pulse the player's border (about 4 s per breath).
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !mapReady) return;
+    if (!map || !mapReady || battleActive) return; // the battle map covers this one: do not animate behind it
     let raf = 0;
     const tick = (now: number) => {
       const k = (Math.sin((now / 4000) * Math.PI * 2) + 1) / 2;
@@ -158,7 +159,7 @@ export const WorldMap = ({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [mapReady]);
+  }, [mapReady, battleActive]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;

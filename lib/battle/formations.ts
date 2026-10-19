@@ -28,12 +28,11 @@ export interface Formation {
   /** Living dots. */
   live: number;
   state: FormationState;
+  /** px still to close before this block touches the one it fights (0 = in contact, Infinity = no target). */
+  contact: number;
   volleyCooldown: number;
 }
 
-const TURN_RATE = 0.003;   // radians per battle-ms, for a narrow block
-/** A line can swing this far from straight ahead while it fights. Routing blocks turn freely. */
-const MAX_SWING = 0.35;
 const CONTACT_SLOTS = 1.5; // melee lines stop this many dot-gaps apart
 
 export const widthOf = (f: Formation): number => f.files * f.gap;
@@ -47,24 +46,12 @@ export const slotPosition = (f: Formation, slot: number, out: { x: number; y: nu
   out.y = f.y + f.fx * lateral - f.fy * back;
 };
 
-const turnToward = (f: Formation, tx: number, ty: number, ms: number, free = false) => {
-  const current = Math.atan2(f.fy, f.fx);
-  let delta = Math.atan2(ty, tx) - current;
-  while (delta > Math.PI) delta -= Math.PI * 2;
-  while (delta < -Math.PI) delta += Math.PI * 2;
-  // A long line pivots slowly: the wider the block, the longer it takes to swing round.
-  const maxTurn = TURN_RATE * ms * Math.min(1, 160 / Math.max(160, widthOf(f)));
-  let angle = current + Math.max(-maxTurn, Math.min(maxTurn, delta));
-  if (!free) {
-    const straight = f.team === 'PLAYER' ? -Math.PI / 2 : Math.PI / 2;
-    let off = angle - straight;
-    while (off > Math.PI) off -= Math.PI * 2;
-    while (off < -Math.PI) off += Math.PI * 2;
-    angle = straight + Math.max(-MAX_SWING, Math.min(MAX_SWING, off));
-  }
-  f.fx = Math.cos(angle);
-  f.fy = Math.sin(angle);
-};
+/*
+ * No block ever turns. A regiment is a crowd, not a plank that pivots on its middle: whatever sits at the end of a
+ * rotating plank would have to sprint to keep its place. Fighting blocks slide toward the enemy facing the same way
+ * (lib/battle/crowd.ts adapts the soldiers at the contact line), and a routing block simply backs away in a straight
+ * line while its soldiers break and run on their own.
+ */
 
 /** Would `f` with its front at (x, y) run into a ground enemy block other than `skip`? */
 const blockedAt = (f: Formation, x: number, y: number, formations: Formation[], skip: number): boolean => {
@@ -113,9 +100,8 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
 
     if (f.team === routingTeam) {
       f.state = 'ROUTING';
-      turnToward(f, 0, f.team === 'PLAYER' ? 1 : -1, ms, true);
-      f.x += f.fx * f.speed * 1.3 * ms;
-      f.y += f.fy * f.speed * 1.3 * ms;
+      f.contact = Infinity;
+      f.y += (f.team === 'PLAYER' ? 1 : -1) * f.speed * 1.3 * ms; // straight back, still facing the way it faced
       continue;
     }
 
@@ -123,16 +109,17 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     const target = ti >= 0 ? formations[ti] : null;
     if (!target || target.live <= 0) {
       f.state = 'HOLDING';
+      f.contact = Infinity;
       continue;
     }
 
     const dx = target.x - f.x;
     const dy = target.y - f.y;
     const dist = Math.hypot(dx, dy) || 1;
-    turnToward(f, dx / dist, dy / dist, ms);
 
     const isShooter = f.role !== 'MELEE';
     const stopAt = isShooter ? f.range : f.gap * CONTACT_SLOTS;
+    f.contact = Math.max(0, dist - stopAt);
     if (dist <= stopAt) {
       f.state = isShooter ? 'HOLDING' : 'ENGAGED';
       continue;

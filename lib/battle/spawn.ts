@@ -96,6 +96,27 @@ export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext
   return layouts;
 };
 
+/**
+ * Where a soldier stands off his grid slot. Everyone is a little off; the men at the flanks and in the last ranks more
+ * so (stragglers), and loose troops (zombies, skeletons, peasants) more than drilled ones. The block stops being a ruled grid.
+ */
+const standOff = (gap: number, discipline: number, slot: number, files: number, count: number, forwardY: number) => {
+  const looseness = 1.15 - 0.6 * discipline;
+  const file = slot % files;
+  const rank = Math.floor(slot / files);
+  const ranks = Math.max(1, Math.ceil(count / files));
+  const edge = Math.max(0, Math.abs((file + 0.5) / files - 0.5) * 2 - 0.9) / 0.1; // 0 inside, 1 at the flank
+  const tail = Math.max(0, rank / ranks - 0.88) / 0.12;                             // 0 up front, 1 at the very back
+  const head = Math.max(0, 1 - rank / 2.5);                                         // 1 in the front rank
+  const stray = 1 + 3 * Math.max(edge, tail, head * 0.6) * Math.pow(Math.random(), 1.6);
+  // Men at the flanks drift outward, the rear ones backward, the front rank forward and back: a ragged outline.
+  const side = ((file + 0.5) / files < 0.5 ? -1 : 1) * edge * Math.random() * gap * 2.2;
+  return {
+    jx: (Math.random() - 0.5) * gap * looseness * stray + side,
+    jy: (Math.random() - 0.5) * gap * looseness * stray + (-forwardY * tail * Math.random() * gap * 2 + head * (Math.random() - 0.5) * gap * 1.5),
+  };
+};
+
 export interface SpawnInput {
   playerArmy: ArmyStack[];
   enemyArmy: ArmyStack[];
@@ -166,6 +187,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         discipline: getFormationDiscipline(stack.defId),
         live: layout.visualCount,
         state: 'HOLDING',
+        contact: Infinity,
         volleyCooldown: Math.random() * 1000,
       };
       formations.push(formation);
@@ -184,6 +206,9 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
           y: pos.y + (Math.random() - 0.5) * 2,
           vx: 0,
           vy: 0,
+          ...standOff(layout.gap, formation.discipline, slot, layout.files, layout.visualCount, forwardY),
+          lag: 0.55 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
           team,
           color,
           color32,

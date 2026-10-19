@@ -90,6 +90,17 @@ export class FieldMapping {
     ]);
   }
 
+  /** Where a map position falls on the simulation field (px), the inverse of toLngLat. */
+  fromLngLat(lng: number, lat: number): { x: number; y: number } {
+    const m = maplibregl.MercatorCoordinate.fromLngLat([lng, lat]);
+    const east = (m.x - this.origin.x) / this.s;
+    const north = -(m.y - this.origin.y) / this.s;
+    const det = this.ex[0] * this.ey[1] - this.ey[0] * this.ex[1];
+    const dx = (east * this.ey[1] - this.ey[0] * north) / det;
+    const dy = (this.ex[0] * north - this.ex[1] * east) / det;
+    return { x: dx + this.p.fieldWidth / 2, y: dy + this.p.fieldHeight / 2 };
+  }
+
   /** The field's four corners as lng/lat, for an outline on the map. */
   corners(): [number, number][] {
     const { fieldWidth: w, fieldHeight: h } = this.p;

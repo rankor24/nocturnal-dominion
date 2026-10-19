@@ -59,7 +59,9 @@ GEMINI_API_KEY=your_key_here
 
 If no key exists, `services/geminiService.ts` falls back to simple text for several events.
 
-CARTO basemap key for the world map tiles (free at https://carto.com/basemaps/apikey/, 5M tile requests a month, non-commercial):
+The map ground is OpenFreeMap (keyless vector tiles of OpenStreetMap, no registration; credit "© OpenMapTiles © OpenStreetMap contributors" is shown on the map). Nothing to configure.
+
+Optional: CARTO raster ground instead (`buildMapStyle('carto')` in `lib/mapStyle.ts`). It needs a basemap key (free at https://carto.com/basemaps/apikey/, 5M tile requests a month, non-commercial):
 
 ```env
 CARTO_API_KEY=your_key_here
@@ -113,7 +115,7 @@ nocturnal-dominion/
 ├─ lib/                            # Shared helpers and battle subsystem
 │  ├─ armyUtils.ts                 # Army calculations
 │  ├─ geoUtils.ts                  # Map/geography helpers
-│  ├─ mapStyle.ts                  # Map style: CARTO ground + extruded Riga buildings, camera defaults
+│  ├─ mapStyle.ts                  # Map style: OpenFreeMap ground (CARTO optional) + extruded Riga buildings, camera defaults
 │  ├─ lod2Layer.ts                 # WebGL layer: the historic centre with real roofs, drawn as one mesh
 │  ├─ icons.ts                     # Central icon exports
 │  ├─ resourceUtils.ts             # Resource/time/night calculations

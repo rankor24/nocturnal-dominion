@@ -92,7 +92,7 @@ export const MapBattlePage = () => {
     ensurePmtilesProtocol();
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: buildMapStyle('openfreemap'), // keyless ground: no CARTO watermark
+      style: buildMapStyle(),
       ...cameraFor(mappingRef.current),
       maxPitch: 80,
       maxZoom: 19,

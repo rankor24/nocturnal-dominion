@@ -1,39 +1,7 @@
 import { ARROW, BattleEffects, BOLT, emitAttack, ProjectileKind, SHELL } from './effects';
-import { Formation, slotPosition } from './formations';
+import type { Formation } from './formations';
 import { randomLiveDot, StackVisual } from './deaths';
 import type { BattleParticle } from './types';
-
-const slot = { x: 0, y: 0 };
-
-export const stepDots = (particles: BattleParticle[], formations: Formation[], ms: number) => {
-  if (ms <= 0) return;
-  for (let i = 0; i < particles.length; i++) {
-    const p = particles[i];
-    if (p.dead) continue;
-    const f = formations[p.stackIndex];
-    slotPosition(f, p.slot, slot);
-
-    if (f.state === 'ROUTING') {
-      // Ranks dissolve: every dot runs on its own after the fleeing block.
-      p.vx = (p.vx + (Math.random() - 0.5) * 0.02 * ms) * 0.96;
-      p.vy = (p.vy + (Math.random() - 0.5) * 0.02 * ms) * 0.96;
-      p.x += (slot.x - p.x) * 0.002 * ms + p.vx;
-      p.y += (slot.y - p.y) * 0.002 * ms + p.vy;
-      continue;
-    }
-
-    let tx = slot.x;
-    let ty = slot.y;
-    // The front two ranks of an engaged melee block churn at the face: the clash line.
-    if (f.state === 'ENGAGED' && p.slot < f.files * 2) {
-      tx += (Math.random() - 0.5) * f.gap * 0.9 + f.fx * f.gap * 0.4;
-      ty += (Math.random() - 0.5) * f.gap * 0.9 + f.fy * f.gap * 0.4;
-    }
-    const k = Math.min(1, (0.004 + 0.012 * f.discipline) * ms);
-    p.x += (tx - p.x) * k;
-    p.y += (ty - p.y) * k;
-  }
-};
 
 /** Casualties one arrow (or shell) can deliver where it lands; also what the kill queue holds back for it. */
 export const KILLS_PER_ARROW = 12;

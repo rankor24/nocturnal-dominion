@@ -16,6 +16,12 @@ export interface BattleParticle {
   /** Only used while routing, when ranks dissolve. */
   vx: number;
   vy: number;
+  /** This soldier's own quirks, fixed at spawn: where he stands off his grid slot (px), how briskly he follows the
+   *  block (0.55..1.45) and where he is in his fighting rhythm (radians). Together they turn a grid into a crowd. */
+  jx: number;
+  jy: number;
+  lag: number;
+  phase: number;
   team: Team;
   color: string;
   /** `color` packed for the pixel buffer. */
