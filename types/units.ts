@@ -72,8 +72,7 @@ export interface RecruitmentOrder {
   finishTime: number;
 }
 
-// Helper for placeholders
-const UnitPH = (text: string, color: string) => `https://placehold.co/128x128/transparent/${color}.png?text=${encodeURIComponent(text)}&font=playfair-display`;
+const unitImage = (id: string) => `${import.meta.env.BASE_URL}assets/units/${id}.png`;
 
 export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
   // --- TIER 1 ---
@@ -88,7 +87,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 100,
     recruitTime: 4,
     description: "Cheap fodder. High HP, low damage.",
-    image: UnitPH('Zombie', '16a34a'), 
+    image: unitImage('zombie'),
   },
   rotting_hulk: {
     id: 'rotting_hulk',
@@ -104,7 +103,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'flesh_weaving',
     upgradedFrom: 'zombie',
     upgradeCost: { [ResourceType.BLOOD]: 50 },
-    image: UnitPH('Hulk', '14532d'), 
+    image: unitImage('rotting_hulk'),
   },
   skeleton_warrior: {
     id: 'skeleton_warrior',
@@ -118,7 +117,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 5,
     description: "Basic infantry. Scales with numbers.",
     requiredTech: 'skeletal_mastery',
-    image: UnitPH('Skeleton', 'd4d4d8'), 
+    image: unitImage('skeleton_warrior'),
   },
   skeleton_archer: {
     id: 'skeleton_archer',
@@ -132,7 +131,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 5,
     description: "Ranged infantry raised from the dead.",
     requiredTech: 'skeletal_archery',
-    image: UnitPH('Skel. Bow', 'a1a1aa'),
+    image: unitImage('skeleton_archer'),
   },
   skeleton_champion: {
     id: 'skeleton_champion',
@@ -148,7 +147,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'dark_steel_forging',
     upgradedFrom: 'skeleton_warrior',
     upgradeCost: { [ResourceType.DARK_ARMOR]: 10 },
-    image: UnitPH('Champion', '52525b'), 
+    image: unitImage('skeleton_champion'),
   },
 
   // --- TIER 2 ---
@@ -165,7 +164,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     description: "Incorporeal spirits. 33% Evasion.",
     requiredTech: 'ethereal_binding',
     requiredBuilding: 'spire_of_wailing',
-    image: UnitPH('Spectre', '22d3ee'), 
+    image: unitImage('spectre'),
   },
   banshee: {
     id: 'banshee',
@@ -181,7 +180,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'screaming_void',
     upgradedFrom: 'spectre',
     upgradeCost: { [ResourceType.ESSENCE]: 20 },
-    image: UnitPH('Banshee', '06b6d4'), 
+    image: unitImage('banshee'),
   },
 
   // --- TIER 3 ---
@@ -198,7 +197,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     description: "Vampiric warriors who heal on hit.",
     requiredTech: 'sanguine_aristocracy',
     requiredBuilding: 'dueling_grounds',
-    image: UnitPH('Knight', '991b1b'), 
+    image: unitImage('blood_knight'),
   },
   vampire_marksman: {
     id: 'vampire_marksman',
@@ -213,7 +212,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     description: "Deadly accuracy with arrows dipped in cursed blood.",
     requiredTech: 'blood_ballistics',
     requiredBuilding: 'sanguine_fletcher',
-    image: UnitPH('Marksman', '7f1d1d'),
+    image: unitImage('vampire_marksman'),
   },
   sanguine_lord: {
     id: 'sanguine_lord',
@@ -229,7 +228,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'eternal_thirst',
     upgradedFrom: 'blood_knight',
     upgradeCost: { [ResourceType.BLOOD]: 2000 },
-    image: UnitPH('Lord', '7f1d1d'), 
+    image: unitImage('sanguine_lord'),
   },
 
   // --- TIER 4 ---
@@ -246,7 +245,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     description: "Dark casters with regeneration.",
     requiredTech: 'phylactery_crafting',
     requiredBuilding: 'cursed_library',
-    image: UnitPH('Lich', 'a855f7'), 
+    image: unitImage('lich'),
   },
   ancient_lich: {
     id: 'ancient_lich',
@@ -262,7 +261,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'phylactery_mastery',
     upgradedFrom: 'lich',
     upgradeCost: { [ResourceType.CONCENTRATED_ESSENCE]: 50 },
-    image: UnitPH('Ancient', '7e22ce'), 
+    image: unitImage('ancient_lich'),
   },
 
   // --- TIER 5 ---
@@ -278,7 +277,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 600,
     description: "The ultimate terror.",
     requiredTech: 'draconic_resurrection',
-    image: UnitPH('Dragon', 'facc15'), 
+    image: unitImage('bone_dragon'),
   },
   dracolich: {
     id: 'dracolich',
@@ -294,7 +293,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     requiredTech: 'draconic_ascension',
     upgradedFrom: 'bone_dragon',
     upgradeCost: { [ResourceType.VOID_CRYSTALS]: 200 },
-    image: UnitPH('Dracolich', 'eab308'), 
+    image: unitImage('dracolich'),
   },
 
   // --- HEROES ---
@@ -310,7 +309,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 300,
     description: "A vassal lord. Buffs army. Requires a free Hero Slot (Manor/Throne).",
     requiredTech: 'noble_lineage',
-    image: UnitPH('Hero', 'e11d48'), 
+    image: unitImage('vampire_lord_hero'),
   },
 
   // --- MERCENARIES (Recruitable for GOLD) ---
@@ -326,7 +325,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 5,
     description: "Human fighters who care only for coin. Reliable front-liners.",
     requiredTech: 'mercenary_contracts',
-    image: UnitPH('Sellsword', 'd4d4d4')
+    image: unitImage('sellsword')
   },
   heavy_arbalest: {
     id: 'heavy_arbalest',
@@ -340,7 +339,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 10,
     description: "Mercenary crossbowmen with armor-piercing bolts.",
     requiredTech: 'mercenary_contracts',
-    image: UnitPH('Arbalest', '71717a')
+    image: unitImage('heavy_arbalest')
   },
   cultist_warlock: {
     id: 'cultist_warlock',
@@ -354,7 +353,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     recruitTime: 30,
     description: "Mad sorcerers seeking forbidden power.",
     requiredTech: 'mercenary_contracts',
-    image: UnitPH('Warlock', '7c3aed')
+    image: unitImage('cultist_warlock')
   },
 
   // --- ENEMIES (HUMAN & OTHERS) ---
@@ -369,7 +368,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Armed with pitchforks and torches.",
-    image: UnitPH('Peasant', 'fca5a5')
+    image: unitImage('peasant_militia')
   },
   town_guard: {
     id: 'town_guard',
@@ -382,7 +381,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Trained defenders.",
-    image: UnitPH('Guard', '94a3b8')
+    image: unitImage('town_guard')
   },
   crossbowman: {
     id: 'crossbowman',
@@ -395,7 +394,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Ranged defenders with heavy bolts.",
-    image: UnitPH('X-Bow', '78350f')
+    image: unitImage('crossbowman')
   },
   battle_priest: {
     id: 'battle_priest',
@@ -408,7 +407,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Heals allies and blesses weapons.",
-    image: UnitPH('Priest', 'fcd34d')
+    image: unitImage('battle_priest')
   },
   crusader: {
     id: 'crusader',
@@ -421,7 +420,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Heavily armored knight sworn to destroy evil.",
-    image: UnitPH('Crusader', 'e5e7eb')
+    image: unitImage('crusader')
   },
   inquisitor: {
     id: 'inquisitor',
@@ -434,7 +433,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Fanatics who burn the impure.",
-    image: UnitPH('Inquisitor', 'dc2626')
+    image: unitImage('inquisitor')
   },
   witch_hunter: {
     id: 'witch_hunter',
@@ -447,7 +446,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Inquisitorial agents trained to kill mages and beasts.",
-    image: UnitPH('Witch H.', '4c1d95')
+    image: unitImage('witch_hunter')
   },
   bombard_cannon: {
     id: 'bombard_cannon',
@@ -460,7 +459,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "Heavy siege weaponry funded by the Guilds.",
-    image: UnitPH('Cannon', '1f2937')
+    image: unitImage('bombard_cannon')
   },
   vampire_hunter: {
     id: 'vampire_hunter',
@@ -473,7 +472,7 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "A professional slayer (Van Helsing) of your kind.",
-    image: UnitPH('Hunter', '000000')
+    image: unitImage('vampire_hunter')
   },
   seraphim: {
     id: 'seraphim',
@@ -486,6 +485,6 @@ export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
     summonBatchSize: 1,
     recruitTime: 0,
     description: "A biblically accurate angel of burning fire.",
-    image: UnitPH('Seraphim', 'fbbf24')
+    image: unitImage('seraphim')
   }
 };

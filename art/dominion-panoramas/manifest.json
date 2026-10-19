@@ -1,0 +1,15 @@
+{
+  "tool": "built-in imagegen",
+  "day": {
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-48047d0d-2a89-4d25-991c-1fdc1ed34e46.png",
+    "file": "../../public/assets/dominion/citadel-day.png",
+    "prompt": "prompts/day.txt"
+  },
+  "night": {
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-485d3907-82c2-482d-b666-dfd2853719e1.png",
+    "file": "../../public/assets/dominion/citadel-night.png",
+    "prompt": "prompts/night.txt",
+    "editTarget": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-48047d0d-2a89-4d25-991c-1fdc1ed34e46.png"
+  },
+  "notes": "Fictional Riga-inspired compressed Baltic geography, not a geographic reconstruction. Night is an illumination edit of day. Existing local-clock cycle retained: night 18:00–06:00."
+}

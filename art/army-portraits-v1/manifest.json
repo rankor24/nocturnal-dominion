@@ -15,7 +15,8 @@
       "cost": "[ResourceType.SOULS]: 20, [ResourceType.BLOOD]: 20",
       "requiredBuilding": ""
     },
-    "status": "portrait direction candidate; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/zombie.png"
   },
   {
     "id": "rotting_hulk",
@@ -33,7 +34,8 @@
       "cost": "[ResourceType.SOULS]: 50, [ResourceType.BLOOD]: 100",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/rotting_hulk.png"
   },
   {
     "id": "skeleton_warrior",
@@ -51,7 +53,8 @@
       "cost": "[ResourceType.BONE]: 50",
       "requiredBuilding": ""
     },
-    "status": "portrait direction candidate; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_warrior.png"
   },
   {
     "id": "skeleton_archer",
@@ -69,7 +72,8 @@
       "cost": "[ResourceType.BONE]: 80",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_archer.png"
   },
   {
     "id": "skeleton_champion",
@@ -87,7 +91,8 @@
       "cost": "[ResourceType.BONE]: 150, [ResourceType.DARK_ARMOR]: 10",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_champion.png"
   },
   {
     "id": "spectre",
@@ -105,7 +110,8 @@
       "cost": "[ResourceType.SOULS]: 150, [ResourceType.ESSENCE]: 10",
       "requiredBuilding": "spire_of_wailing"
     },
-    "status": "portrait direction candidate; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/spectre.png"
   },
   {
     "id": "banshee",
@@ -123,7 +129,8 @@
       "cost": "[ResourceType.SOULS]: 300, [ResourceType.ESSENCE]: 20",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/banshee.png"
   },
   {
     "id": "blood_knight",
@@ -141,7 +148,8 @@
       "cost": "[ResourceType.BLOOD]: 1000, [ResourceType.IRON]: 200, [ResourceType.DARK_ARMOR]: 50",
       "requiredBuilding": "dueling_grounds"
     },
-    "status": "portrait direction candidate; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/blood_knight.png"
   },
   {
     "id": "vampire_marksman",
@@ -159,7 +167,8 @@
       "cost": "[ResourceType.BLOOD]: 800, [ResourceType.DARK_WEAPONS]: 20",
       "requiredBuilding": "sanguine_fletcher"
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_marksman.png"
   },
   {
     "id": "sanguine_lord",
@@ -177,7 +186,8 @@
       "cost": "[ResourceType.BLOOD]: 3000, [ResourceType.REFINED_OBSIDIAN]: 100",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/sanguine_lord.png"
   },
   {
     "id": "lich",
@@ -195,7 +205,8 @@
       "cost": "[ResourceType.CONCENTRATED_ESSENCE]: 20, [ResourceType.BONE]: 1000",
       "requiredBuilding": "cursed_library"
     },
-    "status": "portrait direction candidate; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/lich.png"
   },
   {
     "id": "ancient_lich",
@@ -213,7 +224,8 @@
       "cost": "[ResourceType.VOID_CRYSTALS]: 10, [ResourceType.CONCENTRATED_ESSENCE]: 100",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/ancient_lich.png"
   },
   {
     "id": "bone_dragon",
@@ -231,7 +243,8 @@
       "cost": "[ResourceType.VOID_CRYSTALS]: 150, [ResourceType.CONCENTRATED_ESSENCE]: 300, [ResourceType.BONE]: 20000",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/bone_dragon.png"
   },
   {
     "id": "dracolich",
@@ -249,7 +262,8 @@
       "cost": "[ResourceType.VOID_CRYSTALS]: 500, [ResourceType.SOULS]: 10000",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/dracolich.png"
   },
   {
     "id": "vampire_lord_hero",
@@ -267,7 +281,8 @@
       "cost": "[ResourceType.INFLUENCE]: 5000, [ResourceType.BLOOD]: 20000",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_lord_hero.png"
   },
   {
     "id": "sellsword",
@@ -285,7 +300,8 @@
       "cost": "[ResourceType.GOLD]: 500",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/sellsword.png"
   },
   {
     "id": "heavy_arbalest",
@@ -303,7 +319,8 @@
       "cost": "[ResourceType.GOLD]: 1000, [ResourceType.IRON]: 50",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/heavy_arbalest.png"
   },
   {
     "id": "cultist_warlock",
@@ -321,7 +338,8 @@
       "cost": "[ResourceType.GOLD]: 2000, [ResourceType.SOULS]: 100",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/cultist_warlock.png"
   },
   {
     "id": "peasant_militia",
@@ -339,7 +357,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/peasant_militia.png"
   },
   {
     "id": "town_guard",
@@ -357,7 +376,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/town_guard.png"
   },
   {
     "id": "crossbowman",
@@ -375,7 +395,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/crossbowman.png"
   },
   {
     "id": "battle_priest",
@@ -393,7 +414,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/battle_priest.png"
   },
   {
     "id": "crusader",
@@ -411,7 +433,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/crusader.png"
   },
   {
     "id": "inquisitor",
@@ -429,7 +452,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/inquisitor.png"
   },
   {
     "id": "witch_hunter",
@@ -447,7 +471,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/witch_hunter.png"
   },
   {
     "id": "bombard_cannon",
@@ -465,7 +490,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/bombard_cannon.png"
   },
   {
     "id": "vampire_hunter",
@@ -483,7 +509,8 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_hunter.png"
   },
   {
     "id": "seraphim",
@@ -501,6 +528,7 @@
       "cost": "",
       "requiredBuilding": ""
     },
-    "status": "approved direction; generated; not installed"
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/seraphim.png"
   }
 ]

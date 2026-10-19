@@ -12,9 +12,8 @@ interface LairTabProps {
     setActiveTab: (tab: string) => void;
 }
 
-// Visual Assets for Day/Night Cycle
-const BG_DAY = "https://storage.googleapis.com/nocturnal24/images/Day.png";
-const BG_NIGHT = "https://storage.googleapis.com/nocturnal24/images/Night.png";
+const BG_DAY = `${import.meta.env.BASE_URL}assets/dominion/citadel-day.png`;
+const BG_NIGHT = `${import.meta.env.BASE_URL}assets/dominion/citadel-night.png`;
 
 export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
     const gameState = useGameStore();
@@ -56,8 +55,8 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
             <div className="relative h-[25vh] w-full bg-[#0a0a0a] overflow-hidden flex-none border-b border-void-800">
                 {/* Background Image */}
                 <div 
-                    className="absolute inset-0 bg-cover bg-center transition-all duration-1000"
-                    style={{ backgroundImage: `url('${currentHeaderBg}')` }}
+                    className="absolute inset-0 bg-cover transition-all duration-1000"
+                    style={{ backgroundImage: `url('${currentHeaderBg}')`, backgroundPosition: '65% top' }}
                 />
                 
                 {/* Gradient removed/lightened significantly */}
