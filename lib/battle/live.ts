@@ -4,7 +4,7 @@ import { BATTLE_QUALITY } from '../battleQuality';
 import { BattleSim } from './battleSim';
 import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
-import { FIELD_DEPTH_M, FIELD_PX, FIELD_WIDTH_M } from './movement';
+import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import { createRng, Rng } from './rng';
 import { getUnitRole } from './roles';
 import { damageMultiplierAgainst, effectiveDefense, finalizeArmy, moraleLoss, shouldRout, unitHp } from './resolve';
@@ -47,6 +47,8 @@ export interface LiveOptions {
   quality: GraphicsQuality;
   playerColor: string;
   enemyColor: string;
+  /** The ground it is fought on (size picked before the battle). Default: the old 240 x 150 m field. */
+  field?: FieldGeometry;
 }
 
 export interface LiveFrame {
@@ -87,8 +89,9 @@ export class LiveBattle {
   /** The army stack each regiment (by formation index) stands for. */
   private readonly stackOf: ArmyStack[];
   private readonly target: Int32Array;
-  private readonly mx = FIELD_WIDTH_M / FIELD_PX.width;
-  private readonly my = FIELD_DEPTH_M / FIELD_PX.height;
+  /** Metres per px of the field, across and along. */
+  private readonly mx: number;
+  private readonly my: number;
   private result: LiveResult | null = null;
 
   constructor(o: LiveOptions) {
@@ -98,9 +101,12 @@ export class LiveBattle {
     [...this.armies.PLAYER, ...this.armies.ENEMY].forEach(s => this.initialHp.set(s.uid, s.totalHp));
     this.initialUnits = { PLAYER: total(this.armies.PLAYER), ENEMY: total(this.armies.ENEMY) };
     const q = BATTLE_QUALITY[o.quality];
+    const field = o.field ?? DEFAULT_FIELD;
+    this.mx = field.mPerPx;
+    this.my = field.mPerPx;
     this.sim.spawn({
-      playerArmy: this.armies.PLAYER, enemyArmy: this.armies.ENEMY, positions: o.positions,
-      width: FIELD_PX.width, height: FIELD_PX.height, maxPerSide: q.maxVisiblePerSide, quality: o.quality, dpr: 1,
+      playerArmy: this.armies.PLAYER, enemyArmy: this.armies.ENEMY, positions: o.positions, mPerPx: field.mPerPx,
+      width: field.widthPx, height: field.heightPx, maxPerSide: q.maxVisiblePerSide, quality: o.quality, dpr: 1,
       playerColor: o.playerColor, enemyColor: o.enemyColor,
     }, q.maxEffects);
     this.sim.driveFormations = false;
@@ -109,7 +115,7 @@ export class LiveBattle {
     this.target = new Int32Array(this.sim.formations.length).fill(-1);
   }
 
-  // ------------------------------------------------------------------ geometry (px of the 960 x 600 field; metres via mx, my)
+  // ------------------------------------------------------------------ geometry (px of the field; metres via mx, my)
 
   private alive(i: number) {
     return this.stackOf[i].count > 0;
@@ -178,7 +184,7 @@ export class LiveBattle {
     const forms = this.sim.formations;
     const n = forms.length;
     const log: CombatLogEntry[] = [];
-    const meleeReachM = RULES.meleeReach * FIELD_DEPTH_M + 0.5;
+    const meleeReachM = RULES.meleeReach * REACH_BASE_M + 0.5;
 
     // 1. Targets from the ground as it is.
     let rects = forms.map(f => this.rect(f));
@@ -186,7 +192,7 @@ export class LiveBattle {
       if (!this.alive(i)) { this.target[i] = -1; continue; }
       const f = forms[i];
       const shooter = getUnitRole(f.defId) !== 'MELEE';
-      const reachM = reachOf(f.defId) * FIELD_DEPTH_M;
+      const reachM = reachOf(f.defId) * REACH_BASE_M;
       let best = -1;
       let bestGap = Infinity;
       for (let j = 0; j < n; j++) {
@@ -237,7 +243,7 @@ export class LiveBattle {
         }
       } else if (role !== 'MELEE' && this.target[i] >= 0) {
         const g = this.gapM(rects[i], rects[this.target[i]]);
-        const reachM = reachOf(f.defId) * FIELD_DEPTH_M;
+        const reachM = reachOf(f.defId) * REACH_BASE_M;
         if (g <= reachM) {
           const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));
           blows.push({ t: this.target[i], perSec: s.count * (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * accuracy });

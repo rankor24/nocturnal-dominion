@@ -10,6 +10,33 @@ export const FIELD_DEPTH_M = 150;
 /** The simulation field in px: 0.25 m per px both ways. */
 export const FIELD_PX = { width: 960, height: 600 } as const;
 
+/** Ranges (RULES.*Reach, lib/battle/rules.ts) are shares of this many metres, whatever the size of the field. */
+export const REACH_BASE_M = FIELD_DEPTH_M;
+
+/**
+ * One battle's field: its real size and the simulation grid laid on it. The player picks the size before the battle
+ * (lib/battle/battlefield.ts); the grid keeps the same number of px (the dots' budget) and the field's proportions,
+ * so one px is the same number of metres both ways. 240 x 150 m is the old fixed field, exactly.
+ */
+export interface FieldGeometry {
+  widthM: number;
+  depthM: number;
+  widthPx: number;
+  heightPx: number;
+  /** Metres per px, both ways. */
+  mPerPx: number;
+}
+
+const FIELD_PX_AREA = FIELD_PX.width * FIELD_PX.height;
+
+export const fieldGeometry = (widthM: number, depthM: number): FieldGeometry => {
+  const widthPx = Math.round(Math.sqrt((FIELD_PX_AREA * widthM) / depthM));
+  const heightPx = Math.round((widthPx * depthM) / widthM);
+  return { widthM, depthM, widthPx, heightPx, mPerPx: widthM / widthPx };
+};
+
+export const DEFAULT_FIELD: FieldGeometry = fieldGeometry(FIELD_WIDTH_M, FIELD_DEPTH_M);
+
 /**
  * How fast each unit type advances in battle, in metres per second. Walking pace is about 1.4 m/s, a formation
  * marching in order about 1.5, a trot about 3.5, a gallop 10+. The `speed` stat (1-10) still drives initiative.

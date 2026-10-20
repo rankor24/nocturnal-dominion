@@ -1,16 +1,54 @@
 import type { ArmyStack } from '../../types';
+import { FIELD_DEPTH_M, FIELD_WIDTH_M } from './movement';
 import { getUnitRole, isUnitFlying } from './roles';
 import type { Team } from './types';
 
 export type DeployPositions = Record<string, { x: number; y: number }>;
 
-// Normalised battlefield. Player zone y 0.55–0.95, enemy zone y 0.05–0.45.
+/**
+ * Real size of a battle's field. The lines are drawn on the old 240 x 150 m field (the "reference"); on a bigger field
+ * they keep their metres round the centre, so a regiment and the gap between the hosts are the same on any field and
+ * the extra ground is room to move (Total War: the size of the map never changes a unit). A smaller field squeezes them.
+ */
+export interface FieldSize { widthM: number; depthM: number }
+
+const refShare = (field?: FieldSize) => ({
+  x: field ? Math.min(FIELD_WIDTH_M, field.widthM) / field.widthM : 1,
+  y: field ? Math.min(FIELD_DEPTH_M, field.depthM) / field.depthM : 1,
+});
+
+/** A point of the reference field -> the same place (metres from the centre) on `field`, normalised to it. */
+export const toField = (p: { x: number; y: number }, field?: FieldSize) => {
+  const k = refShare(field);
+  return { x: 0.5 + (p.x - 0.5) * k.x, y: 0.5 + (p.y - 0.5) * k.y };
+};
+
+/** The inverse of toField. */
+export const fromField = (p: { x: number; y: number }, field?: FieldSize) => {
+  const k = refShare(field);
+  return { x: 0.5 + (p.x - 0.5) / k.x, y: 0.5 + (p.y - 0.5) / k.y };
+};
+
+/** Deployment kept where it stood (metres from the centre) when the field is resized; nothing leaves the field. */
+export const rescalePositions = (positions: DeployPositions, from: FieldSize, to: FieldSize): DeployPositions => {
+  const out: DeployPositions = {};
+  for (const [uid, p] of Object.entries(positions)) {
+    const q = toField(fromField(p, from), to);
+    out[uid] = { x: Math.min(0.98, Math.max(0.02, q.x)), y: Math.min(0.98, Math.max(0.02, q.y)) };
+  }
+  return out;
+};
+
+// Reference field, normalised. Player zone y 0.55–0.95, enemy zone y 0.05–0.45.
 export const PLAYER_FRONT_MAX_Y = 0.75; // player stacks above this line are front rank
 export const ENEMY_FRONT_MIN_Y = 0.25;  // enemy stacks below this line are front rank
+/** Nearest the centre line a player regiment may be placed, on `field`. */
+export const playerZoneMinY = (field?: FieldSize) => toField({ x: 0.5, y: 0.55 }, field).y;
 
-export const isFrontRank = (side: Team, pos: { x: number; y: number } | undefined): boolean => {
+export const isFrontRank = (side: Team, pos: { x: number; y: number } | undefined, field?: FieldSize): boolean => {
   if (!pos) return true;
-  return side === 'PLAYER' ? pos.y < PLAYER_FRONT_MAX_Y : pos.y > ENEMY_FRONT_MIN_Y;
+  const y = fromField(pos, field).y;
+  return side === 'PLAYER' ? y < PLAYER_FRONT_MAX_Y : y > ENEMY_FRONT_MIN_Y;
 };
 
 /** Where a regiment stands by default, and how much of the row's width its block may use. */
@@ -55,10 +93,10 @@ export const planRows = (army: ArmyStack[], side: Team): Record<string, RowPlan>
   return plans;
 };
 
-/** Default positions: every regiment at the centre of its slot. */
-export const autoDeploy = (army: ArmyStack[], side: Team): DeployPositions => {
+/** Default positions: every regiment at the centre of its slot (on `field`: the same metres from its centre). */
+export const autoDeploy = (army: ArmyStack[], side: Team, field?: FieldSize): DeployPositions => {
   const positions: DeployPositions = {};
   const plans = planRows(army, side);
-  for (const s of army) positions[s.uid] = { x: plans[s.uid].x, y: plans[s.uid].y };
+  for (const s of army) positions[s.uid] = toField(plans[s.uid], field);
   return positions;
 };

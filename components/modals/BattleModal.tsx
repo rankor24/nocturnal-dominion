@@ -2,11 +2,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useBattleStore } from '../../store/battleStore';
 import { useTerritoryStore } from '../../store/territoryStore';
-import { useGameStore } from '../../store/gameStore';
 import { UNIT_DEFINITIONS, FACTION_COLORS, FactionId } from '../../types';
 import { BattleCanvas } from '../BattleCanvas';
 import { MapBattleView } from '../battle/MapBattleView';
-import { chooseBattlefield } from '../../lib/battle/battlefield';
 import { GiSwordsEmblem, GiSkullCrossedBones, GiCrownedSkull, GiExitDoor } from '../../lib/icons';
 import { BattleControls } from '../battle/BattleControls';
 import { ArmyStrengthPanel } from '../battle/ArmyStrengthPanel';
@@ -20,6 +18,7 @@ export const BattleModal = () => {
         battleOutcome, loot, closeBattle, initialPlayerArmy, initialEnemyArmy,
         territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
         engagements, isPaused, playbackSpeed, endReason, morale, live, setLiveMode,
+        field, fieldConfirmed, setField,
     } = useBattleStore();
     const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
@@ -40,18 +39,12 @@ export const BattleModal = () => {
 
     // Battles are fought on the 3D map of Riga. The flat canvas stays as the fallback for a browser without WebGL2
     // (or open the game with ?canvas=1 to compare).
-    const citadel = useGameStore(s => s.buildings.find(b => b.defId === 'dark_citadel'));
     const mapSupported = useMemo(() => {
         try {
             if (new URLSearchParams(window.location.search).has('canvas')) return false;
             return !!document.createElement('canvas').getContext('webgl2');
         } catch { return false; }
     }, []);
-    const field = useMemo(
-        () => (territory ? chooseBattlefield(territory.lat, territory.lng, citadel) : null),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [territoryId, territory?.lat, territory?.lng],
-    );
     const useMap = mapSupported && !!field;
     // On the map the fight is simulated live; on the flat canvas it is pre-computed by the calculator.
     useEffect(() => { if (isActive) setLiveMode(useMap); }, [isActive, useMap, setLiveMode]);
@@ -199,7 +192,9 @@ export const BattleModal = () => {
                     <h2 className="font-gothic text-2xl text-red-500 flex items-center gap-2 drop-shadow-md">
                         <GiSwordsEmblem /> {battleType}
                     </h2>
-                    {battlePhase === 'DEPLOYMENT' && <div className="text-yellow-500 font-mono text-xs animate-pulse">DEPLOYMENT PHASE</div>}
+                    {battlePhase === 'DEPLOYMENT' && (useMap && !fieldConfirmed
+                        ? <div className="text-yellow-500 font-mono text-xs">CHOOSE THE BATTLEFIELD · drag to move, corners to resize, ⟳ to turn</div>
+                        : <div className="text-yellow-500 font-mono text-xs animate-pulse">DEPLOYMENT PHASE</div>)}
                     {isFighting && <div className="text-red-400 font-mono text-xs animate-pulse">Total War Engaged...</div>}
                 </div>
                 
@@ -228,6 +223,9 @@ export const BattleModal = () => {
                         selectedUid={selectedUid}
                         onSelectStack={setSelectedUid}
                         field={field}
+                        editingField={battlePhase === 'DEPLOYMENT' && !fieldConfirmed}
+                        onFieldChange={setField}
+                        target={territory ? { lat: territory.lat, lng: territory.lng } : null}
                         liveSim={live?.sim ?? null}
                     />
                 )}
@@ -262,7 +260,7 @@ export const BattleModal = () => {
 
             {viewingLog && <BattleLogDrawer logs={logs} onClose={() => setViewingLog(false)} />}
             {selectedUid && battleOutcome === 'NONE' && (
-                <StackInfoCard uid={selectedUid} playerArmy={playerArmy} enemyArmy={enemyArmy} positions={deploymentPositions} onClose={() => setSelectedUid(null)} />
+                <StackInfoCard uid={selectedUid} playerArmy={playerArmy} enemyArmy={enemyArmy} positions={deploymentPositions} field={useMap ? field?.place : undefined} onClose={() => setSelectedUid(null)} />
             )}
 
             {/* Result Overlay */}
@@ -270,7 +268,7 @@ export const BattleModal = () => {
 
             {/* Controls Bar */}
             <div className={`absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/80 to-transparent flex justify-center pointer-events-none ${battleOutcome !== 'NONE' ? 'hidden' : ''}`}>
-                <div className="pointer-events-auto"><BattleControls onToggleLog={() => setViewingLog(v => !v)} logOpen={viewingLog} /></div>
+                <div className="pointer-events-auto"><BattleControls onToggleLog={() => setViewingLog(v => !v)} logOpen={viewingLog} choosingField={useMap && !fieldConfirmed} /></div>
             </div>
         </div>
     );

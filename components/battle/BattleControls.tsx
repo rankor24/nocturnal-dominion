@@ -5,10 +5,12 @@ import { GiCheckMark, GiPauseButton, GiPlayButton, GiRunningNinja, GiSwordsEmble
 const SPEEDS: PlaybackSpeed[] = [1, 2, 4, 8];
 const pill = 'px-4 py-3 rounded-full border backdrop-blur-md flex items-center gap-2 transition-all disabled:opacity-30';
 
-export const BattleControls = ({ onToggleLog, logOpen }: { onToggleLog: () => void; logOpen: boolean }) => {
+/** `choosingField`: on the map the player first settles where the battle is fought and how big the field is. */
+export const BattleControls = ({ onToggleLog, logOpen, choosingField = false }: { onToggleLog: () => void; logOpen: boolean; choosingField?: boolean }) => {
     const {
-        battlePhase, isFighting, isPaused, playbackSpeed, battleOutcome,
+        battlePhase, isFighting, isPaused, playbackSpeed, battleOutcome, liveMode, field,
         startBattle, pauseBattle, resumeBattle, setPlaybackSpeed, skipBattle, retreat, autoDeployPlayer, autoResolve,
+        resetField, confirmField, editField,
     } = useBattleStore();
 
     return (
@@ -17,8 +19,29 @@ export const BattleControls = ({ onToggleLog, logOpen }: { onToggleLog: () => vo
                 <GiRunningNinja /> Retreat
             </button>
 
-            {battlePhase === 'DEPLOYMENT' && (
+            {battlePhase === 'DEPLOYMENT' && choosingField && (
                 <>
+                    {field && (
+                        <div className="px-4 py-3 rounded-full border border-gray-700 bg-black/80 text-gray-300 font-mono text-sm">
+                            {Math.round(field.place.widthM)} × {Math.round(field.place.depthM)} m
+                        </div>
+                    )}
+                    <button onClick={resetField} title="Back to the suggested size and place" className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
+                        Suggested
+                    </button>
+                    <button onClick={confirmField} className={`${pill} px-10 bg-yellow-900 text-white border-yellow-600 hover:bg-yellow-800 font-bold`}>
+                        <GiCheckMark /> CONFIRM FIELD
+                    </button>
+                </>
+            )}
+
+            {battlePhase === 'DEPLOYMENT' && !choosingField && (
+                <>
+                    {liveMode && (
+                        <button onClick={editField} title="Move or resize the battlefield" className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
+                            Battlefield
+                        </button>
+                    )}
                     <button onClick={autoDeployPlayer} className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
                         Auto-deploy
                     </button>

@@ -1,9 +1,5 @@
-import { FIELD_DEPTH_M, FIELD_PX } from './movement';
 import { RULES } from './rules';
 import type { CombatRole, Team } from './types';
-
-/** Field px per metre of ground. */
-const PX_PER_M = FIELD_PX.height / FIELD_DEPTH_M;
 
 export type FormationState = 'ADVANCING' | 'HOLDING' | 'ENGAGED' | 'ROUTING';
 
@@ -37,6 +33,8 @@ export interface Formation {
   contact: number;
   /** px between two melee lines in contact (fixed on the ground, the same at every quality setting). */
   contactPx: number;
+  /** px. Ground melee runs the last RULES.chargeDistanceM metres. */
+  chargePx: number;
   volleyCooldown: number;
 }
 
@@ -132,7 +130,7 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     }
 
     // The charge: ground melee breaks into a run for the last stretch, so it spends less time under the arrows.
-    const charging = !isShooter && !f.isFlying && dist - stopAt <= RULES.chargeDistanceM * PX_PER_M;
+    const charging = !isShooter && !f.isFlying && dist - stopAt <= f.chargePx;
     const step = Math.min(dist - stopAt, f.speed * (charging ? RULES.chargeSpeedMult : 1) * ms);
     const nx = f.x + (dx / dist) * step;
     const ny = f.y + (dy / dist) * step;

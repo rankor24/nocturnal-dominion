@@ -5,7 +5,7 @@ import { Formation, slotPosition } from './formations';
 import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
 import { packColor, shade } from './color';
 import { reachOf, RULES } from './rules';
-import { FIELD_DEPTH_M, unitMps } from './movement';
+import { DEFAULT_FIELD, FIELD_DEPTH_M, FIELD_WIDTH_M, REACH_BASE_M, unitMps } from './movement';
 import type { BattleParticle, Team } from './types';
 
 export interface StackLayout {
@@ -47,6 +47,11 @@ export interface LayoutContext {
   globalScale: number;
   /** The same ratio at the reference density: decides how much ground a regiment covers, whatever the quality setting. */
   refScale: number;
+  /** Soldier spacing in px per metre of the old 240 x 150 m field (1 there): keeps a small regiment the same size on the ground on any field. */
+  gapScale: number;
+  /** px of the ground the lines are drawn on (lib/battle/deploy.ts FieldSize): the old 240 x 150 m, or less on a smaller field. */
+  refWidth: number;
+  refHeight: number;
   plans: Record<Team, Record<string, RowPlan>>;
 }
 
@@ -57,20 +62,31 @@ export interface LayoutOptions {
   /** The quality tier's cap per side. The field's own cap (`pixelCap`) applies on top. */
   maxPerSide: number;
   quality: GraphicsQuality;
+  /** Metres per px of a field laid on real ground (lib/battle/movement.ts FieldGeometry). Unset: the flat canvas, spacing in screen px. */
+  mPerPx?: number;
 }
 
 /** Dots per side the ground footprint of a regiment is worked out for (the field's own cap applies on top). */
 const REF_PER_SIDE = 50000;
 
-export const makeLayoutContext = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[], o: LayoutOptions): LayoutContext => ({
-  width: o.width,
-  height: o.height,
-  dpr: o.dpr,
-  quality: o.quality,
-  globalScale: globalVisualScale(playerArmy, enemyArmy, Math.min(o.maxPerSide, pixelCap(o.width, o.height, o.dpr))),
-  refScale: globalVisualScale(playerArmy, enemyArmy, Math.min(REF_PER_SIDE, pixelCap(o.width, o.height, o.dpr))),
-  plans: { PLAYER: planRows(playerArmy, 'PLAYER'), ENEMY: planRows(enemyArmy, 'ENEMY') },
-});
+export const makeLayoutContext = (playerArmy: ArmyStack[], enemyArmy: ArmyStack[], o: LayoutOptions): LayoutContext => {
+  // A regiment covers the same metres on any field, so its dots are budgeted on the reference ground, not the whole field.
+  const refWidth = o.mPerPx ? Math.min(o.width, FIELD_WIDTH_M / o.mPerPx) : o.width;
+  const refHeight = o.mPerPx ? Math.min(o.height, FIELD_DEPTH_M / o.mPerPx) : o.height;
+  const cap = pixelCap(refWidth, refHeight, o.dpr);
+  return {
+    width: o.width,
+    height: o.height,
+    dpr: o.dpr,
+    quality: o.quality,
+    globalScale: globalVisualScale(playerArmy, enemyArmy, Math.min(o.maxPerSide, cap)),
+    refScale: globalVisualScale(playerArmy, enemyArmy, Math.min(REF_PER_SIDE, cap)),
+    gapScale: o.mPerPx ? DEFAULT_FIELD.mPerPx / o.mPerPx : 1,
+    refWidth,
+    refHeight,
+    plans: { PLAYER: planRows(playerArmy, 'PLAYER'), ENEMY: planRows(enemyArmy, 'ENEMY') },
+  };
+};
 
 /**
  * On-screen blocks of one side. A block is a RULES.formationAspect (wide:deep) rectangle of dots,
@@ -82,7 +98,7 @@ export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext
   const total = sideTotal(army);
   const densityMod = total > 100000 ? 0.7 : total > 10000 ? 0.9 : 1.0;
   const minGap = MIN_PITCH_DEVICE_PX / ctx.dpr;
-  const maxDepth = ctx.height * BLOCK_DEPTH;
+  const maxDepth = ctx.refHeight * BLOCK_DEPTH;
   const layouts: Record<string, StackLayout> = {};
   for (const stack of army) {
     const hp = UNIT_DEFINITIONS[stack.defId]?.baseStats.hp ?? 10;
@@ -91,8 +107,8 @@ export const computeLayouts = (army: ArmyStack[], team: Team, ctx: LayoutContext
     // a live battle (lib/battle/live.ts) fights with that ground, and the result must not depend on the graphics.
     const visualCount = stack.count > 0 ? Math.max(1, Math.ceil(stack.count * ctx.refScale)) : 0;
     const share = ctx.plans[team][stack.uid]?.share ?? 1;
-    const maxWidth = share * ROW_SPAN * ctx.width * 0.97;
-    const naturalGap = baseRadius * 2 + 1.2;
+    const maxWidth = share * ROW_SPAN * ctx.refWidth * 0.97;
+    const naturalGap = (baseRadius * 2 + 1.2) * ctx.gapScale;
     const fitGap = Math.sqrt((maxWidth * maxDepth * 0.85) / Math.max(1, visualCount));
     const gap = Math.max(minGap, Math.min(naturalGap, fitGap));
     const radius = Math.max(0.4, Math.min(baseRadius, (gap - 1) / 2));
@@ -148,6 +164,8 @@ export interface SpawnInput {
   dpr?: number;
   playerColor: string;
   enemyColor: string;
+  /** Metres per px when the field lies on real ground (the map). Unset: the field's height stands for FIELD_DEPTH_M metres. */
+  mPerPx?: number;
 }
 
 export interface SpawnResult {
@@ -164,8 +182,9 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
   const stacks: StackVisualIndex = new Map();
   const visuals: StackVisual[] = [];
   const layoutCtx = makeLayoutContext(input.playerArmy, input.enemyArmy, {
-    width: input.width, height: input.height, dpr: input.dpr ?? 1, maxPerSide: input.maxPerSide, quality: input.quality,
+    width: input.width, height: input.height, dpr: input.dpr ?? 1, maxPerSide: input.maxPerSide, quality: input.quality, mPerPx: input.mPerPx,
   });
+  const mPerPx = input.mPerPx ?? FIELD_DEPTH_M / input.height;
   const pos = { x: 0, y: 0 };
 
   const initSide = (army: ArmyStack[], team: Team) => {
@@ -201,14 +220,15 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         fy: forwardY,
         files: layout.files,
         gap: layout.gap,
-        // px per battle-ms: real metres per second, on a field whose full height stands for FIELD_DEPTH_M metres
-        speed: (unitMps(stack.defId) * input.height) / (FIELD_DEPTH_M * 1000),
-        range: reach * input.height,
+        // px per battle-ms: real metres per second
+        speed: unitMps(stack.defId) / (mPerPx * 1000),
+        range: (reach * REACH_BASE_M) / mPerPx,
         discipline: getFormationDiscipline(stack.defId),
         live: layout.visualCount,
         state: 'HOLDING',
         contact: Infinity,
-        contactPx: Math.max(2, RULES.meleeReach * input.height * 0.6),
+        contactPx: Math.max(2, (RULES.meleeReach * REACH_BASE_M * 0.6) / mPerPx),
+        chargePx: RULES.chargeDistanceM / mPerPx,
         volleyCooldown: Math.random() * 1000,
       };
       formations.push(formation);

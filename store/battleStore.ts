@@ -3,11 +3,12 @@ import { ArmyStack, UNIT_DEFINITIONS, FactionId, TerritoryTier, TerritoryAction,
 import { useGameStore } from './gameStore';
 import { useTerritoryStore } from './territoryStore';
 import { createRng, garrisonSeed, hashString } from '../lib/battle/rng';
-import { autoDeploy } from '../lib/battle/deploy';
+import { autoDeploy, rescalePositions } from '../lib/battle/deploy';
 import { resolveBattle, unitHp } from '../lib/battle/resolve';
 import { RULES } from '../lib/battle/rules';
 import { battleDuration, sampleTimeline } from '../lib/battle/playback';
 import { LiveBattle } from '../lib/battle/live';
+import { Battlefield, chooseBattlefield, clampField, geometryOf } from '../lib/battle/battlefield';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, Team } from '../lib/battle/types';
 export type { CombatLogEntry } from '../lib/battle/types';
 
@@ -26,6 +27,11 @@ interface BattleState {
 
     // Normalized coordinates (0-1) for deployment
     deploymentPositions: Record<string, {x: number, y: number}>;
+
+    /** Where on the map the battle is fought, and how big the field is (suggested at the start, the player may change it). */
+    field: Battlefield | null;
+    /** On the map the player first settles the field, then deploys. */
+    fieldConfirmed: boolean;
 
     battleSeed: number;
     /** Flat-canvas fallback: the whole fight pre-computed by the calculator, then played back. */
@@ -54,6 +60,12 @@ interface BattleState {
     // Actions
     initBattle: (territoryId: string, type: 'RAID' | 'CONQUER') => void;
     updateDeploymentPosition: (uid: string, x: number, y: number) => void;
+    /** Move, turn or resize the field (kept within FIELD_LIMITS of the attacked territory). */
+    setField: (field: Battlefield) => void;
+    /** Back to the suggested field. */
+    resetField: () => void;
+    confirmField: () => void;
+    editField: () => void;
     autoDeployPlayer: () => void;
     startBattle: () => void;
     /** Fight it out at once, without watching: the same rules run to the end. */
@@ -68,6 +80,15 @@ interface BattleState {
 }
 
 type SetFn = (partial: Partial<BattleState>) => void;
+
+const menIn = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
+
+/** The field the game proposes: near the territory, facing it from the Dark Citadel's side, big enough for the larger host. */
+const suggestedField = (territory: { lat: number; lng: number }, player: ArmyStack[], enemy: ArmyStack[]) => {
+    const citadel = useGameStore.getState().buildings.find(b => b.defId === 'dark_citadel');
+    return chooseBattlefield(territory.lat, territory.lng, citadel, Math.max(menIn(player), menIn(enemy)));
+};
+
 type GetFn = () => BattleState;
 
 /**
@@ -267,6 +288,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     initialPlayerArmy: [],
     initialEnemyArmy: [],
     deploymentPositions: {},
+    field: null,
+    fieldConfirmed: false,
     battleSeed: 0,
     timeline: null,
     live: null,
@@ -291,7 +314,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (game.army.length === 0) { game.addLog({ type: 'Error', action: 'Battle', data: "No army to command." }); return; }
         const enemies = generateEnemyGarrison(territory.defendingFaction, territory.controlTier, garrisonSeed(territory.id, territory.controlTier));
         const playerClones: ArmyStack[] = JSON.parse(JSON.stringify(game.army));
-        const positions = { ...autoDeploy(playerClones, 'PLAYER'), ...autoDeploy(enemies, 'ENEMY') };
+        const field = suggestedField(territory, playerClones, enemies);
+        const positions = { ...autoDeploy(playerClones, 'PLAYER', field.place), ...autoDeploy(enemies, 'ENEMY', field.place) };
 
         set({
             isActive: true,
@@ -303,6 +327,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             initialPlayerArmy: JSON.parse(JSON.stringify(playerClones)),
             initialEnemyArmy: JSON.parse(JSON.stringify(enemies)),
             deploymentPositions: positions,
+            field,
+            fieldConfirmed: false,
             battleSeed: hashString(`${territoryId}:${Date.now()}`),
             timeline: null,
             live: null,
@@ -324,10 +350,35 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         set({ deploymentPositions: { ...get().deploymentPositions, [uid]: { x, y } } });
     },
 
+    setField: (field) => {
+        const s = get();
+        const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
+        if (s.battlePhase !== 'DEPLOYMENT' || s.fieldConfirmed || !territory || !s.field) return;
+        const next = clampField(field, territory);
+        // Every regiment keeps its metres from the centre: a bigger field is more room, not bigger regiments.
+        set({ field: next, deploymentPositions: rescalePositions(s.deploymentPositions, s.field.place, next.place) });
+    },
+
+    resetField: () => {
+        const s = get();
+        const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
+        if (s.battlePhase !== 'DEPLOYMENT' || !territory) return;
+        const field = suggestedField(territory, s.playerArmy, s.enemyArmy);
+        set({ field, deploymentPositions: { ...autoDeploy(s.playerArmy, 'PLAYER', field.place), ...autoDeploy(s.enemyArmy, 'ENEMY', field.place) } });
+    },
+
+    confirmField: () => {
+        if (get().battlePhase === 'DEPLOYMENT') set({ fieldConfirmed: true });
+    },
+
+    editField: () => {
+        if (get().battlePhase === 'DEPLOYMENT') set({ fieldConfirmed: false });
+    },
+
     autoDeployPlayer: () => {
         const s = get();
         if (s.battlePhase !== 'DEPLOYMENT') return;
-        set({ deploymentPositions: { ...s.deploymentPositions, ...autoDeploy(s.playerArmy, 'PLAYER') } });
+        set({ deploymentPositions: { ...s.deploymentPositions, ...autoDeploy(s.playerArmy, 'PLAYER', s.liveMode ? s.field?.place : undefined) } });
     },
 
     startBattle: () => {
@@ -343,6 +394,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
                 quality: useGameStore.getState().settings.graphics,
                 playerColor: FACTION_COLORS[FactionId.PLAYER],
                 enemyColor: (territory && FACTION_COLORS[territory.defendingFaction]) || '#808080',
+                field: s.field ? geometryOf(s.field) : undefined,
             });
             set({
                 live,

@@ -10,7 +10,8 @@ import { buildMapStyle, EMPTY_FEATURES, ensurePmtilesProtocol, LOD2_MIN_ZOOM } f
 import { createLod2Layer } from '../../lib/lod2Layer';
 import { BattleSim } from '../../lib/battle/battleSim';
 import { depthOf } from '../../lib/battle/formations';
-import { Battlefield, cameraFor, FIELD_PX } from '../../lib/battle/battlefield';
+import { playerZoneMinY } from '../../lib/battle/deploy';
+import { Battlefield, cameraFor, editCameraFor, makeField, reachRing } from '../../lib/battle/battlefield';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
 import type { BattleParticle, Engagement, Team } from '../../lib/battle/types';
@@ -36,19 +37,44 @@ interface Props {
   selectedUid: string | null;
   onSelectStack: (uid: string | null) => void;
   field: Battlefield;
+  /** Before deployment: the field shows handles to move, resize and turn it (within reach of `target`). */
+  editingField?: boolean;
+  onFieldChange?: (field: Battlefield) => void;
+  /** The attacked territory: the field must stay near it. */
+  target?: { lat: number; lng: number } | null;
   /** The live battle's soldiers (lib/battle/live.ts): it moves them and feeds their losses; this view only draws. */
   liveSim?: BattleSim | null;
 }
 
 const TIME_BASE_SPEED = 0.3;
-const MIN_HIT = 30; // px of the simulation field
-const W = FIELD_PX.width;
-const H = FIELD_PX.height;
+const MIN_HIT_M = 7.5; // metres: a small regiment is still easy to grab
+
+/** Metres east and north from (lat0, lng0) to (lat, lng). */
+const metresFrom = (lat0: number, lng0: number, lat: number, lng: number) => ({
+  east: (lng - lng0) * Math.cos((lat0 * Math.PI) / 180) * 111_320,
+  north: (lat - lat0) * 111_320,
+});
+
+const handleEl = (kind: 'corner' | 'move' | 'turn') => {
+  const el = document.createElement('div');
+  const size = kind === 'corner' ? 16 : 30;
+  el.style.cssText = `width:${size}px;height:${size}px;border:2px solid #eab308;background:rgba(0,0,0,0.75);color:#facc15;`
+    + `display:flex;align-items:center;justify-content:center;font:16px system-ui;cursor:${kind === 'turn' ? 'grab' : kind === 'move' ? 'move' : 'nwse-resize'};`
+    + `border-radius:${kind === 'corner' ? '3px' : '50%'};touch-action:none;`;
+  el.textContent = kind === 'move' ? '✥' : kind === 'turn' ? '⟳' : '';
+  el.title = kind === 'move' ? 'Drag to move the battlefield' : kind === 'turn' ? 'Drag to turn the battlefield' : 'Drag to resize';
+  return el;
+};
 
 export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
+  editingField = false, onFieldChange, target = null,
 }: Props) => {
+  // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
+  const W = field.place.fieldWidth;
+  const H = field.place.fieldHeight;
+  const mPerPx = field.place.widthM / W;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const layerRef = useRef<MapBattleLayer | null>(null);
@@ -61,13 +87,13 @@ export const MapBattleView = ({
   const qc = BATTLE_QUALITY[quality];
 
   // Live values for the frame loop and the pointer handlers, so they never restart on a playback step.
-  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack });
-  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack };
+  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange });
+  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange };
 
   const layouts = useMemo(() => {
-    const ctx = makeLayoutContext(playerArmy, enemyArmy, { width: W, height: H, dpr: 1, maxPerSide: qc.maxVisiblePerSide, quality });
+    const ctx = makeLayoutContext(playerArmy, enemyArmy, { width: W, height: H, dpr: 1, maxPerSide: qc.maxVisiblePerSide, quality, mPerPx });
     return { PLAYER: computeLayouts(playerArmy, 'PLAYER', ctx), ENEMY: computeLayouts(enemyArmy, 'ENEMY', ctx) } as Record<Team, Record<string, StackLayout>>;
-  }, [playerArmy, enemyArmy, qc.maxVisiblePerSide, quality]);
+  }, [playerArmy, enemyArmy, qc.maxVisiblePerSide, quality, W, H, mPerPx]);
   const liveLayouts = useRef(layouts);
   liveLayouts.current = layouts;
 
@@ -76,12 +102,12 @@ export const MapBattleView = ({
     const el = containerRef.current;
     if (!el) return;
     ensurePmtilesProtocol();
-    const mapping = new FieldMapping(field.place);
+    const mapping = new FieldMapping(live.current.field.place);
     mappingRef.current = mapping;
     const map = new maplibregl.Map({
       container: el,
       style: buildMapStyle(),
-      ...cameraFor(mapping, el.clientWidth || 800, 35),
+      ...(live.current.editing ? editCameraFor(mapping, el.clientWidth || 800) : cameraFor(mapping, el.clientWidth || 800, 35)),
       maxPitch: 80,
       minZoom: 14,
       maxZoom: 20,
@@ -93,6 +119,9 @@ export const MapBattleView = ({
       map.addSource('field', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mapping.corners()] } } });
       map.addLayer({ id: 'field-fill', type: 'fill', source: 'field', paint: { 'fill-color': '#3f2a1d', 'fill-opacity': 0.3 } }, 'buildings-3d');
       map.addLayer({ id: 'field-line', type: 'line', source: 'field', paint: { 'line-color': '#a16207', 'line-width': 1.5, 'line-dasharray': [3, 2] } });
+      // While the field is being chosen: how far from the attacked territory it may go.
+      map.addSource('reach', { type: 'geojson', data: EMPTY_FEATURES });
+      map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#eab308', 'line-opacity': 0.45, 'line-width': 1.2, 'line-dasharray': [1, 2] } });
       map.addSource('deploy', { type: 'geojson', data: EMPTY_FEATURES });
       map.addLayer({ id: 'deploy-fill', type: 'fill', source: 'deploy', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'selected'], 0.6, 0.38] } });
       map.addLayer({ id: 'deploy-line', type: 'line', source: 'deploy', paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'selected'], 3, 1.5] } });
@@ -115,8 +144,102 @@ export const MapBattleView = ({
       mapRef.current = null;
       setReady(false);
     };
-    // The battlefield is fixed for the life of a battle.
-  }, [field]);
+    // One map for the whole battle; a moved or resized field only redraws (below).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- the field: outline and the ground grid's placement follow the store ----
+  useEffect(() => {
+    mappingRef.current = new FieldMapping(field.place);
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource('field') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mappingRef.current.corners()] } });
+  }, [field, ready]);
+
+  // ---- choosing the field: drag the middle to move it, a corner to resize it (the opposite corner stays), the ring to turn it ----
+  const handlesRef = useRef<{ move: maplibregl.Marker; turn: maplibregl.Marker; corners: maplibregl.Marker[] } | null>(null);
+  const hasFieldChange = !!onFieldChange;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const reach = map.getSource('reach') as maplibregl.GeoJSONSource | undefined;
+    if (!editingField || !hasFieldChange) {
+      reach?.setData(EMPTY_FEATURES);
+      return;
+    }
+    if (target) reach?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: reachRing(target) } });
+    const cornerPx = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
+    const change = (f: Battlefield) => live.current.onFieldChange?.(f);
+    const current = () => live.current.field;
+    const start: [number, number] = [current().place.lng, current().place.lat];
+
+    const move = new maplibregl.Marker({ element: handleEl('move'), draggable: true }).setLngLat(start).addTo(map);
+    move.on('drag', () => {
+      const ll = move.getLngLat();
+      const f = current();
+      change(makeField(f.name, ll.lng, ll.lat, f.place.bearing, f.place.widthM, f.place.depthM));
+    });
+
+    const turn = new maplibregl.Marker({ element: handleEl('turn'), draggable: true }).setLngLat(start).addTo(map);
+    turn.on('drag', () => {
+      const ll = turn.getLngLat();
+      const f = current();
+      const d = metresFrom(f.place.lat, f.place.lng, ll.lat, ll.lng);
+      if (Math.hypot(d.east, d.north) < 5) return;
+      const bearing = (Math.atan2(d.east, d.north) * 180) / Math.PI - 90; // the handle stands off the right flank, a quarter turn from the way the player faces
+      change(makeField(f.name, f.place.lng, f.place.lat, bearing, f.place.widthM, f.place.depthM));
+    });
+
+    const corners = cornerPx.map((_, i) => {
+      const m = new maplibregl.Marker({ element: handleEl('corner'), draggable: true }).setLngLat(start).addTo(map);
+      m.on('drag', () => {
+        const f = current();
+        const mapping = new FieldMapping(f.place);
+        const [ox, oy] = cornerPx[(i + 2) % 4];
+        const [oLng, oLat] = mapping.toLngLat(ox * f.place.fieldWidth, oy * f.place.fieldHeight);
+        const ll = m.getLngLat();
+        const d = metresFrom(oLat, oLng, ll.lat, ll.lng);
+        const b = (f.place.bearing * Math.PI) / 180;
+        const across = Math.abs(d.east * Math.cos(b) - d.north * Math.sin(b)); // along the armies' fronts
+        const along = Math.abs(d.east * Math.sin(b) + d.north * Math.cos(b));  // from army to army
+        change(makeField(f.name, (oLng + ll.lng) / 2, (oLat + ll.lat) / 2, f.place.bearing, Math.round(across), Math.round(along)));
+      });
+      return m;
+    });
+    handlesRef.current = { move, turn, corners };
+    placeHandles();
+    return () => {
+      move.remove();
+      turn.remove();
+      corners.forEach(m => m.remove());
+      handlesRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingField, ready, hasFieldChange, target?.lat, target?.lng]);
+
+  /** Handles sit on the field as the store has it, so they snap back when a limit is reached. */
+  const placeHandles = () => {
+    const h = handlesRef.current;
+    if (!h) return;
+    const f = live.current.field;
+    const { W, H, mPerPx } = live.current;
+    const mapping = new FieldMapping(f.place);
+    h.move.setLngLat([f.place.lng, f.place.lat]);
+    h.turn.setLngLat(mapping.toLngLat(W + 0.08 * W + 12 / mPerPx, H / 2)); // off the right flank: clear of the army panels at the top
+    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([x, y], i) => h.corners[i].setLngLat(mapping.toLngLat(x, y)));
+  };
+  useEffect(placeHandles, [field]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Choosing the field: a view from higher up; settled: frame the field from behind the lines for deployment.
+  const wasEditing = useRef(editingField);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready && wasEditing.current !== editingField) {
+      const w = containerRef.current?.clientWidth || 800;
+      map.easeTo({ ...(editingField ? editCameraFor(mappingRef.current, w) : cameraFor(mappingRef.current, w, 35)), duration: 800 });
+    }
+    wasEditing.current = editingField;
+  }, [editingField, ready]);
 
   /** Name and head-count above each regiment. */
   const setBanners = (items: { uid: string; text: string; color: string; x: number; y: number }[]) => {
@@ -175,7 +298,7 @@ export const MapBattleView = ({
     source?.setData({ type: 'FeatureCollection', features });
     setBanners(banners);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor]);
+  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor, field]);
 
   // ---- deployment: drag your regiments, tap any to inspect it ----
   useEffect(() => {
@@ -185,13 +308,16 @@ export const MapBattleView = ({
     const fieldPoint = (e: { lngLat: maplibregl.LngLat }) => mappingRef.current.fromLngLat(e.lngLat.lng, e.lngLat.lat);
     const hitStack = (army: ArmyStack[], team: Team, pt: { x: number; y: number }) =>
       army.find(s => {
+        const { W, H, mPerPx } = live.current;
         const pos = live.current.positions[s.uid];
         const lay = liveLayouts.current[team][s.uid];
         if (!pos || !lay) return false;
-        return Math.abs(pt.x - pos.x * W) < Math.max(MIN_HIT, lay.width) / 2 && Math.abs(pt.y - pos.y * H) < Math.max(MIN_HIT, lay.depth) / 2;
+        const minHit = MIN_HIT_M / mPerPx;
+        return Math.abs(pt.x - pos.x * W) < Math.max(minHit, lay.width) / 2 && Math.abs(pt.y - pos.y * H) < Math.max(minHit, lay.depth) / 2;
       });
     const onDown = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
-      if (live.current.phase !== 'DEPLOYMENT') return;
+      if (live.current.phase !== 'DEPLOYMENT' || live.current.editing) return;
+      const { W, H } = live.current;
       const pt = fieldPoint(e);
       const own = hitStack(live.current.playerArmy, 'PLAYER', pt);
       if (own) {
@@ -205,14 +331,15 @@ export const MapBattleView = ({
       live.current.onSelectStack(foe ? foe.uid : null);
     };
     const onMove = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
-      if (!drag || live.current.phase !== 'DEPLOYMENT') return;
+      if (!drag || live.current.phase !== 'DEPLOYMENT' || live.current.editing) return;
+      const { W, H } = live.current;
       const pt = fieldPoint(e);
       const lay = liveLayouts.current.PLAYER[drag.uid];
       // A wide block stops at the edge of the field instead of hanging over it.
       const halfWidth = Math.min(0.5, (lay?.width ?? 0) / 2 / W);
       const minX = Math.max(0.05, halfWidth);
       const x = Math.max(minX, Math.min(1 - minX, (pt.x - drag.dx) / W));
-      const y = Math.max(0.55, Math.min(0.95, (pt.y - drag.dy) / H));
+      const y = Math.max(playerZoneMinY(live.current.field.place), Math.min(0.95, (pt.y - drag.dy) / H));
       live.current.onUpdatePosition(drag.uid, x, y);
     };
     const onUp = () => { drag = null; };
@@ -246,7 +373,7 @@ export const MapBattleView = ({
       sim = new BattleSim();
       sim.spawn({
         playerArmy: live.current.playerArmy, enemyArmy: live.current.enemyArmy, positions: live.current.positions,
-        width: W, height: H, maxPerSide: qc.maxVisiblePerSide, quality, dpr: 1, playerColor, enemyColor,
+        width: W, height: H, mPerPx, maxPerSide: qc.maxVisiblePerSide, quality, dpr: 1, playerColor, enemyColor,
       }, qc.maxEffects);
     }
     simRef.current = sim;

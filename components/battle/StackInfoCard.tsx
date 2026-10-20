@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArmyStack, UNIT_DEFINITIONS } from '../../types';
 import { calculateStackStats } from '../../lib/armyUtils';
-import { isFrontRank } from '../../lib/battle/deploy';
+import { FieldSize, isFrontRank } from '../../lib/battle/deploy';
 import { likelyTarget } from '../../lib/battle/resolve';
 import { getUnitRole } from '../../lib/battle/roles';
 
@@ -10,10 +10,12 @@ interface Props {
     playerArmy: ArmyStack[];
     enemyArmy: ArmyStack[];
     positions: Record<string, { x: number; y: number }>;
+    /** The battle's field on the map (positions are normalised to it). */
+    field?: FieldSize;
     onClose: () => void;
 }
 
-export const StackInfoCard = ({ uid, playerArmy, enemyArmy, positions, onClose }: Props) => {
+export const StackInfoCard = ({ uid, playerArmy, enemyArmy, positions, field, onClose }: Props) => {
     const isPlayer = playerArmy.some(s => s.uid === uid);
     const army = isPlayer ? playerArmy : enemyArmy;
     const stack = army.find(s => s.uid === uid);
@@ -30,7 +32,7 @@ export const StackInfoCard = ({ uid, playerArmy, enemyArmy, positions, onClose }
             <div className="flex justify-between items-start">
                 <div>
                     <div className="font-gothic text-base text-white">{def.name}</div>
-                    <div className="text-gray-500">{stack.count.toLocaleString()} · {getUnitRole(stack.defId)} · {isFrontRank(side, positions[uid]) ? 'Front rank' : 'Rear rank'}</div>
+                    <div className="text-gray-500">{stack.count.toLocaleString()} · {getUnitRole(stack.defId)} · {isFrontRank(side, positions[uid], field) ? 'Front rank' : 'Rear rank'}</div>
                 </div>
                 <button onClick={onClose} className="text-gray-500 hover:text-white">✕</button>
             </div>
