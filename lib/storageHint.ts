@@ -30,5 +30,5 @@ export const whyNotAffordable = (cost: Cost, resources: Amounts, caps: Amounts):
   }
   const short = Object.entries(cost).filter(([res, amt]) => (resources[res as ResourceType] ?? 0) < (amt ?? 0));
   if (!short.length) return null;
-  return 'Need ' + short.slice(0, 3).map(([res, amt]) => `${formatResource((amt ?? 0) - (resources[res as ResourceType] ?? 0))} more ${nameOf(res).toLowerCase()}`).join(', ') + '.';
+  return 'Need ' + short.slice(0, 3).map(([res, amt]) => `${formatResource(Math.ceil((amt ?? 0) - (resources[res as ResourceType] ?? 0)))} more ${nameOf(res).toLowerCase()}`).join(', ') + '.';
 };

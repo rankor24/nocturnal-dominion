@@ -1,15 +1,23 @@
 import { ResourceType } from "../types";
 
 /**
- * Formats a resource number.
- * Uses 2 decimal places for small numbers, or integers for large ones.
+ * Formats a stock, cost or count the same way everywhere:
+ * whole numbers below 1,000 (never "0.00"), then 12.5k, 1.20M, 3.40B.
  */
 export const formatResource = (amount: number): string => {
-  if (amount === undefined || amount === null || typeof amount !== 'number' || isNaN(amount)) return '0';
-  if (amount < 10) return amount.toFixed(2);
-  if (amount < 1000) return Math.floor(amount).toString();
-  if (amount < 1000000) return (amount / 1000).toFixed(1) + 'k';
-  return (amount / 1000000).toFixed(2) + 'M';
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '0';
+  const sign = amount < 0 ? '-' : '';
+  const a = Math.abs(amount);
+  if (a < 1000) return sign + Math.floor(a).toString();
+  if (a < 999_950) return sign + (a / 1e3).toFixed(1) + 'k';
+  if (a < 999_995_000) return sign + (a / 1e6).toFixed(2) + 'M';
+  return sign + (a / 1e9).toFixed(2) + 'B';
+};
+
+/** "CONCENTRATED_ESSENCE" -> "Concentrated essence" */
+export const resourceName = (res: string): string => {
+  const s = res.toLowerCase().replace(/_/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
 /**

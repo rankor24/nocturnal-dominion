@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
     <title>Nocturnal Dominion</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
@@ -23,6 +23,9 @@
                 950: '#450a0a',
               },
               void: {
+                500: '#52525b',
+                600: '#3a3a40',
+                700: '#2c2c31',
                 800: '#1f1f22',
                 900: '#0f0f10',
                 950: '#050505',
@@ -38,16 +41,56 @@
         color: #e5e5e5;
         overscroll-behavior: none;
       }
-      /* Custom scrollbar for webkit */
-      ::-webkit-scrollbar {
-        width: 8px;
+      /* Scrollbars: thin, dark, blood-tinted thumb. Horizontal strips hide theirs with .no-scrollbar */
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: rgba(127, 29, 29, 0.55); border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #991b1b; }
+      * { scrollbar-width: thin; scrollbar-color: rgba(127, 29, 29, 0.55) transparent; }
+      .no-scrollbar { scrollbar-width: none; }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #3a3a40; }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+      /* Android gesture bar / notch: keep the bottom nav clear of it */
+      .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+      /* Small effects the components already name */
+      .drop-shadow-red { filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.45)); }
+      .mask-fade-sides {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
       }
-      ::-webkit-scrollbar-track {
-        background: #0f0f10;
+
+      /* Enter animations (animate-in + fade-in / slide-in-from-*) */
+      @keyframes nd-enter {
+        from {
+          opacity: var(--nd-enter-opacity, 1);
+          transform: translate3d(0, var(--nd-enter-y, 0), 0);
+        }
       }
-      ::-webkit-scrollbar-thumb {
-        background: #7f1d1d;
-        border-radius: 4px;
+      .animate-in { animation: nd-enter 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      .animate-in.duration-200 { animation-duration: 0.2s; }
+      .animate-in.duration-300 { animation-duration: 0.3s; }
+      .animate-in.duration-500 { animation-duration: 0.5s; }
+      .fade-in { --nd-enter-opacity: 0; }
+      .slide-in-from-top-1 { --nd-enter-y: -0.25rem; }
+      .slide-in-from-top-2 { --nd-enter-y: -0.5rem; }
+      .slide-in-from-bottom-5 { --nd-enter-y: 1.25rem; }
+      @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      @keyframes nd-toast-in { from { opacity: 0; transform: translateY(-8px); } }
+
+      /* Interaction states for every button */
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible {
+        outline: 2px solid #dc2626;
+        outline-offset: 2px;
+      }
+      button:not(:disabled):active { filter: brightness(1.2); }
+      button:disabled { cursor: not-allowed; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-in { animation: none; }
       }
       /* Map dark overrides */
       .maplibregl-map {
@@ -59,6 +102,11 @@
         color: #9ca3af !important;
       }
       .maplibregl-ctrl-attrib a { color: #d1d5db !important; }
+      /* Battle screen: keep the map credit above the control bar instead of under the buttons */
+      .nd-battle .maplibregl-ctrl-bottom-right, .nd-battle .maplibregl-ctrl-bottom-left { margin-bottom: 118px; }
+      @media (min-width: 640px) {
+        .nd-battle .maplibregl-ctrl-bottom-right, .nd-battle .maplibregl-ctrl-bottom-left { margin-bottom: 76px; }
+      }
     </style>
   <script type="importmap">
 {

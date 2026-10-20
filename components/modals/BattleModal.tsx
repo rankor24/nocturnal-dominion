@@ -127,21 +127,21 @@ export const BattleModal = () => {
               {/* Scrolls when the screen is shorter than the card (a phone held sideways), so the button below can always be reached. */}
               <div className="min-h-full flex flex-col items-center justify-center p-6">
                 <Icon className={`text-6xl mb-4 ${color} drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]`} />
-                <h1 className={`font-gothic text-5xl mb-2 ${color} tracking-widest uppercase`}>{title}</h1>
+                <h1 className={`font-gothic text-4xl sm:text-5xl mb-2 ${color} tracking-widest uppercase`}>{title}</h1>
                 <p className="text-gray-400 text-sm italic mb-8 font-serif text-center max-w-md">"{flavor}"</p>
                 {reasonText && <p className="text-gray-500 text-xs uppercase tracking-widest mb-6 text-center">{reasonText}</p>}
 
-                <div className="grid grid-cols-2 gap-8 w-full max-w-lg mb-8">
+                <div className="grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-lg mb-8">
                     {/* Player Stats */}
-                    <div className="bg-void-900/50 p-4 rounded border border-void-700 text-center">
+                    <div className="bg-void-900/50 p-3 sm:p-4 rounded border border-void-700 text-center">
                         <div className="text-xs text-blue-400 uppercase tracking-widest mb-2 font-bold">Your Casualties</div>
-                        <div className="text-3xl font-gothic text-gray-200">{playerStats.lostCount.toLocaleString()} <span className="text-sm text-gray-500">/ {playerStats.totalInitial.toLocaleString()}</span></div>
+                        <div className="text-2xl sm:text-3xl font-gothic text-gray-200 leading-tight">{playerStats.lostCount.toLocaleString()}<div className="text-sm text-gray-500">of {playerStats.totalInitial.toLocaleString()}</div></div>
                         <div className="text-[10px] text-red-500 mt-1 uppercase">Lost Forever</div>
                     </div>
                     {/* Enemy Stats */}
-                    <div className="bg-void-900/50 p-4 rounded border border-void-700 text-center">
+                    <div className="bg-void-900/50 p-3 sm:p-4 rounded border border-void-700 text-center">
                         <div className="text-xs text-red-400 uppercase tracking-widest mb-2 font-bold">Enemy Casualties</div>
-                        <div className="text-3xl font-gothic text-gray-200">{enemyStats.lostCount.toLocaleString()} <span className="text-sm text-gray-500">/ {enemyStats.totalInitial.toLocaleString()}</span></div>
+                        <div className="text-2xl sm:text-3xl font-gothic text-gray-200 leading-tight">{enemyStats.lostCount.toLocaleString()}<div className="text-sm text-gray-500">of {enemyStats.totalInitial.toLocaleString()}</div></div>
                         <div className="text-[10px] text-green-500 mt-1 uppercase">Slaughtered</div>
                     </div>
                 </div>
@@ -190,9 +190,9 @@ export const BattleModal = () => {
     };
 
     return (
-        <div className="fixed inset-0 z-[2000] bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-300">
+        <div className="nd-battle fixed inset-0 z-[2000] bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-300">
             {/* Header Overlay */}
-            <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/90 to-transparent p-4 flex flex-wrap gap-2 justify-between items-start pointer-events-none">
+            <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/90 to-transparent p-3 sm:p-4 flex flex-wrap gap-2 justify-between items-start pointer-events-none">
                 <div className="pointer-events-auto">
                     <h2 className="font-gothic text-2xl text-red-500 flex items-center gap-2 drop-shadow-md">
                         <GiSwordsEmblem /> {battleType}
@@ -204,7 +204,7 @@ export const BattleModal = () => {
                 </div>
                 
                 {/* Army Strength HUD */}
-                <div className="flex gap-4">
+                <div className="flex gap-3 sm:gap-4 w-full sm:w-auto justify-between">
                     <ArmyStrengthPanel title="Your Army" color={playerColor} initial={initialPlayerArmy} current={playerArmy} morale={morale.PLAYER} align="left" />
                     <ArmyStrengthPanel title="Enemy Army" color={enemyColor} initial={initialEnemyArmy} current={enemyArmy} morale={morale.ENEMY} align="right" />
                 </div>
@@ -268,7 +268,7 @@ export const BattleModal = () => {
                 )}
             </div>
 
-            {viewingLog && <BattleLogDrawer logs={logs} onClose={() => setViewingLog(false)} />}
+            {viewingLog && battleOutcome === 'NONE' && <BattleLogDrawer logs={logs} onClose={() => setViewingLog(false)} />}
             {selectedUid && battleOutcome === 'NONE' && (
                 <StackInfoCard uid={selectedUid} playerArmy={playerArmy} enemyArmy={enemyArmy} positions={deploymentPositions} field={useMap ? field?.place : undefined} onClose={() => setSelectedUid(null)} />
             )}
@@ -277,7 +277,7 @@ export const BattleModal = () => {
             {renderResultScreen()}
 
             {/* Controls Bar */}
-            <div className={`absolute bottom-0 left-0 right-0 z-20 p-4 bg-gradient-to-t from-black/80 to-transparent flex justify-center pointer-events-none ${battleOutcome !== 'NONE' ? 'hidden' : ''}`}>
+            <div className={`absolute bottom-0 left-0 right-0 z-20 px-2 pt-6 pb-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent flex justify-center pointer-events-none ${battleOutcome !== 'NONE' ? 'hidden' : ''}`}>
                 <div className="pointer-events-auto"><BattleControls onToggleLog={() => setViewingLog(v => !v)} logOpen={viewingLog} choosingField={useMap && !fieldConfirmed} /></div>
             </div>
         </div>

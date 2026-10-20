@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { UNIT_DEFINITIONS, ResourceType, UnitKind } from '../types';
 import { GiSwordsEmblem, GiCoins, GiBloodySword, GiShield, GiSpeedometer, GiHealthNormal } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
+import { formatResource } from '../lib/resourceUtils';
 
 interface MercenaryTabProps {
     notify: (msg: string) => void;
@@ -40,7 +41,7 @@ export const MercenaryTab = ({ notify }: MercenaryTabProps) => {
                 </div>
                 <div className="flex items-center gap-2 bg-yellow-900/20 px-3 py-1 rounded border border-yellow-900/50">
                     <GiCoins className="text-yellow-400 text-xl" />
-                    <span className="text-xl font-bold font-mono text-white">{Math.floor(gameState.resources[ResourceType.GOLD] || 0)}</span>
+                    <span className="text-xl font-bold font-mono text-white">{formatResource(gameState.resources[ResourceType.GOLD] || 0)}</span>
                 </div>
             </div>
 
@@ -114,7 +115,7 @@ export const MercenaryTab = ({ notify }: MercenaryTabProps) => {
                                                         }`}
                                                     >
                                                         <span>Hire x{count}</span>
-                                                        <span className="opacity-70">({totalPrice} G)</span>
+                                                        <span className="opacity-70">({formatResource(totalPrice)} G)</span>
                                                     </button>
                                                 )
                                             })}

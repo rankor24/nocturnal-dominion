@@ -2,6 +2,8 @@
 import React from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { GiSecretBook } from '../../lib/icons';
+import { CloseButton } from '../ui/CloseButton';
+import { useEscape } from '../../hooks/useEscape';
 
 interface LogModalProps {
     onClose: () => void;
@@ -10,21 +12,21 @@ interface LogModalProps {
 export const LogModal = ({ onClose }: LogModalProps) => {
     const logs = useGameStore(s => s.logs);
 
+    useEscape(onClose);
+
     return (
-        <div className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-[#0f0f10] w-full max-w-4xl h-[80vh] border border-void-700 rounded-lg flex flex-col shadow-2xl font-mono text-xs overflow-hidden">
+        <div className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
+            <div className="bg-void-900 w-full max-w-4xl h-[80dvh] border border-void-700 rounded-lg flex flex-col shadow-2xl font-mono text-xs overflow-hidden" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Forbidden Knowledge">
                 {/* Header */}
-                <div className="flex justify-between items-center p-3 border-b border-void-700 bg-void-900">
-                    <h3 className="text-red-500 font-bold uppercase tracking-wider flex items-center gap-2">
-                        <GiSecretBook /> Forbidden Knowledge
+                <div className="flex justify-between items-center pl-4 pr-2 py-2 border-b border-void-700 bg-black/40 font-sans">
+                    <h3 className="font-gothic text-xl text-red-500 tracking-wide flex items-center gap-2">
+                        <GiSecretBook className="text-lg" /> Forbidden Knowledge
                     </h3>
-                    <div className="flex items-center gap-3">
-                        <button onClick={onClose} className="text-gray-500 hover:text-white px-2 text-xl">✕</button>
-                    </div>
+                    <CloseButton onClick={onClose} />
                 </div>
                 
                 {/* Log List */}
-                <div className="flex-1 overflow-auto p-4 space-y-4">
+                <div className="flex-1 overflow-auto custom-scrollbar p-4 space-y-4">
                     {logs.length === 0 && <div className="text-gray-600 italic text-center mt-10">The grimoire is empty...</div>}
                     {logs.map(log => (
                         <div key={log.id} className="border-l-2 border-void-700 pl-3 py-1 hover:border-red-900 transition-colors">
@@ -36,7 +38,7 @@ export const LogModal = ({ onClose }: LogModalProps) => {
                                 }`}>{log.type}</span>
                                 <span className="text-gray-300">:: {log.action}</span>
                             </div>
-                            <div className="bg-black/50 p-2 rounded overflow-x-auto text-gray-400 whitespace-pre-wrap font-mono max-h-40 scrollbar-thin scrollbar-thumb-void-700">
+                            <div className="bg-black/50 p-2 rounded overflow-x-auto text-gray-400 whitespace-pre-wrap font-mono max-h-40 custom-scrollbar">
                                 {JSON.stringify(log.data, null, 2)}
                             </div>
                         </div>

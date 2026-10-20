@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { CloseButton } from './ui/CloseButton';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature } from 'geojson';
@@ -345,7 +346,7 @@ export const WorldMap = ({
           : `<div class="w-full h-full flex items-center justify-center text-sm">🏰</div>`;
         addMarker([b.site.lng, b.site.lat], `
                 <div class="relative flex flex-col items-center" style="width: 30px;">
-                    <div class="absolute bottom-[42px] left-1/2 -translate-x-1/2 px-1.5 py-px bg-black/85 border border-void-700 rounded text-[9px] font-bold text-gray-200 whitespace-nowrap">${escapeHtml(displayName)}</div>
+                    <div class="absolute bottom-[42px] left-1/2 -translate-x-1/2 px-1.5 py-px bg-black/85 border border-void-700 rounded text-[11px] font-bold text-gray-200 whitespace-nowrap">${escapeHtml(displayName)}</div>
                     <div class="w-[30px] h-[30px] rounded-full overflow-hidden bg-black/90 hover:brightness-125 transition-all" style="border: 2px solid ${color}; box-shadow: 0 0 10px ${color}99;">${art}</div>
                     <div style="width: 2px; height: 8px; background: ${color};"></div>
                 </div>`, [30, 40], [15, 40], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -357,7 +358,7 @@ export const WorldMap = ({
         addMarker([b.lng, b.lat], `
                 <div class="flex flex-col items-center relative group" style="width: 64px;">
                     <img src="${def.image}" class="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] filter hover:brightness-110 transition-all z-10" alt="${def.name}" />
-                    <div class="absolute top-[58px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[9px] font-bold text-gray-200 shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                    <div class="absolute top-[58px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-200 shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
                         ${escapeHtml(displayName)}
                     </div>
                 </div>`, [64, 64], [32, 59], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -365,7 +366,7 @@ export const WorldMap = ({
         addMarker([b.lng, b.lat], `
             <div class="flex flex-col items-center relative" style="width: 36px;">
                 <div class="text-3xl drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] filter">🏰</div>
-                <div class="absolute top-[32px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[9px] font-bold text-gray-300 shadow-md whitespace-nowrap">
+                <div class="absolute top-[32px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-300 shadow-md whitespace-nowrap">
                     ${escapeHtml(displayName)}
                 </div>
             </div>`, [36, 36], [18, 18], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -499,7 +500,7 @@ export const WorldMap = ({
                        </div>
                    </div>
                 </div>
-                <button onClick={() => setSelectedTerritory(null)} className="text-gray-500 text-xl">✕</button>
+                <CloseButton onClick={() => setSelectedTerritory(null)} />
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-4">
@@ -571,7 +572,7 @@ export const WorldMap = ({
                     : lost >= 35 ? 'Costly victory' : 'Victory expected';
                 return (
                     <div className={`mb-4 rounded border px-3 py-2 text-xs ${tone}`} title="The fight played out in advance with the real battle rules; where you stand your regiments and how the dice fall can change it.">
-                        <div className="text-[9px] uppercase tracking-widest opacity-70">Scouts' forecast</div>
+                        <div className="text-[11px] uppercase tracking-widest opacity-70">Scouts' forecast</div>
                         <div className="font-bold text-[12px]">{head}</div>
                         <div className="text-[11px] opacity-90 mt-0.5">Averaged over the test fights you lose about {lost}% of your men and they lose {theirs}%, over roughly {Math.max(1, Math.round(forecast.seconds / 60 * 10) / 10)} min.</div>
                     </div>
@@ -588,7 +589,7 @@ export const WorldMap = ({
                         <div className="bg-red-900/20 p-1.5 rounded text-red-500"><GiSwordsEmblem /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Raid</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.RAID) ? 'text-red-500 font-bold' : 'text-red-400'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.RAID) ? 'text-red-500 font-bold' : 'text-red-400'}`}>
                                 {selectedTerritory.defense > 50 ? 'BATTLE RISK' : <>-20 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/></>}
                             </div>
                         </div>
@@ -601,7 +602,7 @@ export const WorldMap = ({
                         <div className="bg-red-900/20 p-1.5 rounded text-red-500"><GiManacles /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Abduct</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.ABDUCT) ? 'text-red-500 font-bold' : 'text-red-400'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.ABDUCT) ? 'text-red-500 font-bold' : 'text-red-400'}`}>
                                 -30 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/>
                             </div>
                         </div>
@@ -614,7 +615,7 @@ export const WorldMap = ({
                         <div className="bg-purple-900/20 p-1.5 rounded text-purple-500"><GiSpy /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Infiltrate</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.INFILTRATE) ? 'text-red-500 font-bold' : 'text-yellow-500'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.INFILTRATE) ? 'text-red-500 font-bold' : 'text-yellow-500'}`}>
                                 -30 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE}/>
                             </div>
                         </div>
@@ -627,7 +628,7 @@ export const WorldMap = ({
                         <div className="bg-blue-900/20 p-1.5 rounded text-blue-500"><GiPresent /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Dark Gift</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.GIFT) ? 'text-red-500 font-bold' : 'text-gray-500'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.GIFT) ? 'text-red-500 font-bold' : 'text-gray-500'}`}>
                                 -20 <RES_ICONS.OBSIDIAN className={RES_COLORS.OBSIDIAN}/>
                             </div>
                         </div>
@@ -643,7 +644,7 @@ export const WorldMap = ({
                         <div className="bg-yellow-900/20 p-1.5 rounded text-yellow-500"><GiPartyPopper /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Dark Carnival</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.FESTIVAL) ? 'text-red-500 font-bold' : 'text-yellow-400'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.FESTIVAL) ? 'text-red-500 font-bold' : 'text-yellow-400'}`}>
                                 -200 <RES_ICONS.GOLD className={RES_COLORS.GOLD}/>
                             </div>
                         </div>
@@ -656,7 +657,7 @@ export const WorldMap = ({
                         <div className="bg-gray-800 p-1.5 rounded text-gray-400"><GiStoneWall /></div>
                         <div className="text-left">
                             <div className="text-xs font-bold text-gray-300">Fortify</div>
-                            <div className={`text-[9px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.INFRASTRUCTURE) ? 'text-red-500 font-bold' : 'text-yellow-400'}`}>
+                            <div className={`text-[11px] flex items-center gap-1 ${!canAffordAction(TerritoryAction.INFRASTRUCTURE) ? 'text-red-500 font-bold' : 'text-yellow-400'}`}>
                                 -300 <RES_ICONS.GOLD className={RES_COLORS.GOLD}/>
                             </div>
                         </div>
@@ -680,7 +681,7 @@ export const WorldMap = ({
                                  <GiSkullCrossedBones /> {selectedTerritory.defense > 50 ? 'CONQUER' : 'CLAIM'}
                             </div>
                             <div className={`text-[10px] mt-1 font-mono flex items-center gap-1 ${btnState.canAfford ? 'text-yellow-500' : 'text-red-500'}`}>
-                                 {btnState.canAfford ? 'Cost:' : 'Need:'} {btnState.cost} <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} />
+                                 {btnState.canAfford ? 'Cost:' : 'Need:'} {formatResource(btnState.cost)} <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} />
                                  {TIER_COST[TerritoryTier.OUTPOST] > btnState.cost && (
                                      <span className="text-green-400 ml-1">
                                          (-{Math.floor((TIER_COST[TerritoryTier.OUTPOST] - btnState.cost)/TIER_COST[TerritoryTier.OUTPOST]*100)}%)
@@ -708,8 +709,8 @@ export const WorldMap = ({
                                 </div>
                                 <div className={`text-[10px] mt-1 font-mono flex items-center gap-2 ${btnState.canAfford ? 'text-purple-300' : 'text-red-500'}`}>
                                      <span>{btnState.canAfford ? 'Cost:' : 'Need:'}</span>
-                                     <span className="flex items-center gap-0.5">{btnState.cost} <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></span>
-                                     {btnState.costGold > 0 && <span className="flex items-center gap-0.5">+ {btnState.costGold} <RES_ICONS.GOLD className={RES_COLORS.GOLD} /></span>}
+                                     <span className="flex items-center gap-0.5">{formatResource(btnState.cost)} <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></span>
+                                     {btnState.costGold > 0 && <span className="flex items-center gap-0.5">+ {formatResource(btnState.costGold)} <RES_ICONS.GOLD className={RES_COLORS.GOLD} /></span>}
                                 </div>
                             </div>
                        )}
@@ -736,7 +737,7 @@ export const WorldMap = ({
                   return (
                     <div key={id} className="flex items-center gap-2 mb-0.5">
                         <span className="w-2 h-2 rounded-full" style={{backgroundColor: color}}></span>
-                        <span className="text-[9px] text-gray-300">{id.replace('HOUSE_', '').split('_')[0]}</span>
+                        <span className="text-[11px] text-gray-300">{id.replace('HOUSE_', '').split('_')[0]}</span>
                     </div>
                   )
               })}
@@ -746,7 +747,7 @@ export const WorldMap = ({
                       {lairChains.map(chain => (
                           <div key={chain} className="flex items-center gap-2 mb-0.5">
                               <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: CHAIN_COLORS[chain] ?? CHAIN_COLORS.Citadel }}></span>
-                              <span className="text-[9px] text-gray-300">{chain}</span>
+                              <span className="text-[11px] text-gray-300">{chain}</span>
                           </div>
                       ))}
                   </>

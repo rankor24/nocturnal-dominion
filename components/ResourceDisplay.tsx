@@ -58,7 +58,7 @@ export const ResourceDisplay = () => {
 
             {/* Breakdown */}
             {(detail.production.length > 0 || detail.consumption.length > 0) ? (
-                <div className="text-[9px] space-y-0.5 text-left mb-2 max-h-48 overflow-y-auto custom-scrollbar pr-1">
+                <div className="text-[11px] space-y-0.5 text-left mb-2 max-h-48 overflow-y-auto custom-scrollbar pr-1">
                     {detail.production.map((p, i) => (
                         <div key={`p-${i}`} className="flex justify-between gap-4 text-green-400">
                             <span>{p.name}</span>
@@ -73,7 +73,7 @@ export const ResourceDisplay = () => {
                     ))}
                 </div>
             ) : (
-                <div className="text-[9px] text-gray-600 italic mb-2">No active production flow</div>
+                <div className="text-[11px] text-gray-600 italic mb-2">No active production flow</div>
             )}
 
             <div className="border-t border-void-800 pt-1 flex justify-between font-bold text-[10px]">
@@ -89,7 +89,7 @@ export const ResourceDisplay = () => {
   return (
     <div className="bg-void-900/90 border-b border-void-800 backdrop-blur-md relative z-50">
        {/* Primary Resources Grid - Expanded to 5 columns */}
-       <div className="grid grid-cols-5 gap-1 p-2 border-b border-void-800">
+       <div className="grid grid-cols-5 gap-1 px-2 py-1 border-b border-void-800">
           {important.map(res => {
             const Icon = RES_ICONS[res];
             const val = resources[res] || 0;
@@ -101,11 +101,11 @@ export const ResourceDisplay = () => {
             return (
               <div 
                 key={res} 
-                className="flex flex-col items-center justify-center p-1 relative cursor-help"
+                className="flex flex-col items-center justify-center px-0.5 py-0.5 min-w-0 relative cursor-help"
                 onMouseEnter={(e) => handleEnter(res, e)}
                 onMouseLeave={handleLeave}
               >
-                <div className="text-[10px] text-gray-500 uppercase tracking-wider font-bold mb-0.5">
+                <div className="text-[10px] text-gray-500 uppercase tracking-wide font-bold leading-tight truncate max-w-full">
                     {name}
                 </div>
                 <div className="flex items-center gap-1">
@@ -115,13 +115,13 @@ export const ResourceDisplay = () => {
                    </span>
                 </div>
                 {/* Mini Cap Bar */}
-                <div className="w-full h-0.5 bg-gray-800 mt-0.5 rounded-full overflow-hidden">
+                <div className="w-full h-0.5 bg-void-800 mt-0.5 rounded-full overflow-hidden">
                     <div 
                         className={`h-full ${isCapped ? 'bg-red-500' : 'bg-gray-500'}`} 
                         style={{ width: `${Math.min(100, (val/cap)*100)}%` }} 
                     />
                 </div>
-                <span className={`text-[10px] ${rate >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                <span className={`text-[10px] leading-tight ${rate > 0 ? 'text-green-500' : rate < 0 ? 'text-red-500' : 'text-gray-600'}`}>
                     {rate > 0 ? '+' : ''}{rate.toFixed(1)}/s
                 </span>
               </div>
@@ -130,7 +130,7 @@ export const ResourceDisplay = () => {
        </div>
 
        {/* Secondary Resources Scroll */}
-       <div className="flex overflow-x-auto gap-3 p-2 no-scrollbar">
+       <div className="flex overflow-x-auto gap-2 px-2 py-1.5 no-scrollbar mask-fade-sides">
           {Object.values(ResourceType).filter(r => !important.includes(r)).map(res => {
              const Icon = RES_ICONS[res];
              const val = resources[res] || 0;
@@ -144,18 +144,18 @@ export const ResourceDisplay = () => {
              return (
                <div 
                  key={res} 
-                 className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded border min-w-[80px] cursor-help ${isCapped ? 'bg-red-950/20 border-red-900' : 'bg-black/40 border-void-700'}`}
+                 className={`flex-shrink-0 flex items-center gap-2 px-2.5 py-1 rounded border min-w-[80px] cursor-help ${isCapped ? 'bg-red-950/20 border-red-900' : 'bg-black/40 border-void-700'}`}
                  onMouseEnter={(e) => handleEnter(res, e)}
                  onMouseLeave={handleLeave}
                >
                   <Icon className={`${isCapped ? 'text-red-500' : RES_COLORS[res]} text-base`} />
                   <div className="flex flex-col leading-none w-full">
-                     <span className="text-[9px] text-gray-500 uppercase tracking-wider font-bold mb-0.5">{res.replace(/_/g, ' ')}</span>
+                     <span className="text-[10px] text-gray-500 uppercase tracking-wide font-bold mb-0.5 whitespace-nowrap">{res.replace(/_/g, ' ')}</span>
                      <div className="flex items-baseline gap-1 justify-between">
                         <span className={`text-sm font-bold ${isCapped ? 'text-red-400' : 'text-gray-200'}`}>
                             {formatResource(val)}
                         </span>
-                        {Math.abs(rate) > 0.01 && <span className={`text-[9px] ${rate > 0 ? 'text-green-500' : 'text-red-500'}`}>{rate > 0 ? '+' : ''}{rate.toFixed(1)}</span>}
+                        {Math.abs(rate) > 0.01 && <span className={`text-[10px] ${rate > 0 ? 'text-green-500' : 'text-red-500'}`}>{rate > 0 ? '+' : ''}{rate.toFixed(1)}</span>}
                      </div>
                   </div>
                </div>

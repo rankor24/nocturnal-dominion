@@ -1,4 +1,5 @@
 import React from 'react';
+import { CloseButton } from '../ui/CloseButton';
 import { ArmyStack, UNIT_DEFINITIONS } from '../../types';
 import { calculateStackStats } from '../../lib/armyUtils';
 import { FieldSize, isFrontRank } from '../../lib/battle/deploy';
@@ -34,7 +35,7 @@ export const StackInfoCard = ({ uid, playerArmy, enemyArmy, positions, field, on
                     <div className="font-gothic text-base text-white">{def.name}</div>
                     <div className="text-gray-500">{stack.count.toLocaleString()} · {getUnitRole(stack.defId)} · {isFrontRank(side, positions[uid], field) ? 'Front rank' : 'Rear rank'}</div>
                 </div>
-                <button onClick={onClose} className="text-gray-500 hover:text-white">✕</button>
+                <CloseButton onClick={onClose} className="-mt-1 -mr-1" />
             </div>
             <div className="grid grid-cols-3 gap-1 mt-2 font-mono text-center">
                 <div>DMG<br /><span className="text-white">{def.baseStats.damage}</span></div>

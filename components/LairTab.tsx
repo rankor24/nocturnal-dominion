@@ -4,7 +4,7 @@ import { useGameStore, getConstructionCost, getMaxSlaves } from '../store/gameSt
 import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS, ActiveBuilding, BuildingPlacement, ResourceType, BuildingDef } from '../types';
 import { GiPerson, GiUpgrade, GiPauseButton, GiPlayButton, GiTrashCan, GiThorHammer, GiPadlock, GiCheckMark, GiCastle, GiRadarSweep } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
-import { getNightMultiplier } from '../lib/resourceUtils';
+import { getNightMultiplier, formatResource } from '../lib/resourceUtils';
 import { BuildingInspector } from './BuildingInspector';
 
 interface LairTabProps {
@@ -52,7 +52,7 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
         <div className="h-full flex flex-col bg-black relative">
             
             {/* --- TOP: CITADEL VIEW (Reduced Height for Space Economy) --- */}
-            <div className="relative h-[25vh] w-full bg-[#0a0a0a] overflow-hidden flex-none border-b border-void-800">
+            <div className="relative h-[20vh] sm:h-[25vh] w-full bg-[#0a0a0a] overflow-hidden flex-none border-b border-void-800">
                 {/* Background Image */}
                 <div 
                     className="absolute inset-0 bg-cover transition-all duration-1000"
@@ -110,7 +110,7 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                         <button
                             key={cat}
                             onClick={() => setActiveCategory(cat)}
-                            className={`px-3 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all border-b-2 ${
+                            className={`px-3 py-2.5 rounded-sm text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors border-b-2 ${
                                 activeCategory === cat 
                                 ? 'bg-void-800 border-red-600 text-red-500' 
                                 : 'bg-transparent border-transparent text-gray-500 hover:text-gray-300 hover:bg-void-900'
@@ -175,7 +175,7 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                                                 {/* If one is paused, show dot? Complex. Just show count. */}
                                             </div>
                                         ) : isLocked ? (
-                                            <div className="text-[9px] text-red-900 font-bold uppercase tracking-wider">Locked</div>
+                                            <div className="text-[11px] text-red-900 font-bold uppercase tracking-wider">Locked</div>
                                         ) : (
                                             isFreeFirst ? (
                                                 <div className="text-[10px] font-bold uppercase tracking-wider text-green-500">Free · your first lair</div>
@@ -185,8 +185,8 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                                                     const Icon = RES_ICONS[k as ResourceType];
                                                     const color = RES_COLORS[k as ResourceType];
                                                     return (
-                                                        <span key={k} className={`text-[9px] px-1 rounded flex items-center gap-0.5 ${canAfford ? 'bg-void-950 text-gray-500' : 'bg-red-950/20 text-red-500'}`}>
-                                                            {v}{Icon && <Icon className={color} />}
+                                                        <span key={k} className={`text-[11px] px-1 rounded flex items-center gap-0.5 ${canAfford ? 'bg-void-950 text-gray-500' : 'bg-red-950/20 text-red-500'}`}>
+                                                            {formatResource(v)}{Icon && <Icon className={color} />}
                                                         </span>
                                                     )
                                                 })}

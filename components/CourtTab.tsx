@@ -190,8 +190,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Offer Bribe 
                                                   {!isUnlocked(IntrigueType.BRIBE) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Lowers Claim Cost</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.BRIBE) ? 'text-red-500' : 'text-gray-500'} flex items-center gap-1`}>
+                                              <div className="text-[11px] text-gray-400">Lowers Claim Cost</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.BRIBE) ? 'text-red-500' : 'text-gray-500'} flex items-center gap-1`}>
                                                   {faction.type === FactionType.HUMAN_ORG ? (
                                                       <><span>{100 + playerLevel*20}</span> <RES_ICONS.GOLD className={RES_COLORS.GOLD}/></>
                                                   ) : (
@@ -210,8 +210,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Seduce
                                                   {!isUnlocked(IntrigueType.SEDUCE) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Improves Relations</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.SEDUCE) ? 'text-red-500' : 'text-yellow-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Improves Relations</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.SEDUCE) ? 'text-red-500' : 'text-yellow-500'}`}>
                                                   <div className="flex items-center gap-1">100 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></div>
                                               </div>
                                           </button>
@@ -226,8 +226,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Demand Tribute
                                                   {!isUnlocked(IntrigueType.DEMAND) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Extort Resources</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.DEMAND) ? 'text-red-500' : 'text-yellow-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Extort Resources</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.DEMAND) ? 'text-red-500' : 'text-yellow-500'}`}>
                                                   <div className="flex items-center gap-1">100 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></div>
                                               </div>
                                           </button>
@@ -238,8 +238,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                              className="bg-void-900 p-2 rounded border border-void-700 hover:border-red-500 text-xs text-left group"
                                           >
                                               <div className="font-bold text-red-500 mb-0.5 group-hover:text-red-400">Total War</div>
-                                              <div className="text-[9px] text-gray-400">Claims become 50% more expensive</div>
-                                              <div className="text-[9px] text-red-700 font-mono mt-1">Massive Relation Drop</div>
+                                              <div className="text-[11px] text-gray-400">Claims become 50% more expensive</div>
+                                              <div className="text-[11px] text-red-700 font-mono mt-1">Massive Relation Drop</div>
                                           </button>
                                       </div>
                                   </div>
@@ -262,8 +262,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Sell Thralls
                                                   {!isUnlocked(IntrigueType.SELL_SLAVES) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Exchange livestock for wealth</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.SELL_SLAVES) ? 'text-red-500' : 'text-green-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Exchange livestock for wealth</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.SELL_SLAVES) ? 'text-red-500' : 'text-green-500'}`}>
                                                   <div className="flex items-center gap-1">50 <RES_ICONS.SLAVES className={RES_COLORS.SLAVES} /></div>
                                               </div>
                                           </button>
@@ -278,8 +278,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Gift Thralls
                                                   {!isUnlocked(IntrigueType.GIFT_SLAVES) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Improve Relations</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.GIFT_SLAVES) ? 'text-red-500' : 'text-gray-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Improve Relations</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.GIFT_SLAVES) ? 'text-red-500' : 'text-gray-500'}`}>
                                                   <div className="flex items-center gap-1">50 <RES_ICONS.SLAVES className={RES_COLORS.SLAVES} /></div>
                                               </div>
                                           </button>
@@ -294,8 +294,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Blood Pact
                                                   {!isUnlocked(IntrigueType.ALLIANCE) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Prevent Relation Decay</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.ALLIANCE) ? 'text-red-500' : 'text-yellow-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Prevent Relation Decay</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.ALLIANCE) ? 'text-red-500' : 'text-yellow-500'}`}>
                                                   <div className="flex items-center gap-1">1000 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></div>
                                               </div>
                                           </button>
@@ -310,8 +310,8 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                   Dynastic Marriage
                                                   {!isUnlocked(IntrigueType.MARRIAGE) && <GiPadlock className="text-gray-500"/>}
                                               </div>
-                                              <div className="text-[9px] text-gray-400">Gain Vampire Lord Hero</div>
-                                              <div className={`text-[9px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.MARRIAGE) ? 'text-red-500' : 'text-purple-500'}`}>
+                                              <div className="text-[11px] text-gray-400">Gain Vampire Lord Hero</div>
+                                              <div className={`text-[11px] font-mono mt-1 ${!canAffordIntrigue(faction, IntrigueType.MARRIAGE) ? 'text-red-500' : 'text-purple-500'}`}>
                                                   <div className="flex items-center gap-1">500 <RES_ICONS.ESSENCE className={RES_COLORS.ESSENCE} /></div>
                                               </div>
                                           </button>
@@ -327,11 +327,11 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                               <GiCastle /> Dark Confederation
                                           </div>
                                           {!isUnlocked(IntrigueType.CONFEDERATE) ? (
-                                              <div className="text-[9px] text-gray-500">Requires Tech: Dark Confederation</div>
+                                              <div className="text-[11px] text-gray-500">Requires Tech: Dark Confederation</div>
                                           ) : (
                                               <>
-                                                <div className="text-[9px] text-gray-400">Absorb Faction Territories</div>
-                                                <div className={`text-[9px] font-mono flex justify-center gap-2 ${!canAffordIntrigue(faction, IntrigueType.CONFEDERATE) ? 'text-red-500' : 'text-red-400'}`}>
+                                                <div className="text-[11px] text-gray-400">Absorb Faction Territories</div>
+                                                <div className={`text-[11px] font-mono flex justify-center gap-2 ${!canAffordIntrigue(faction, IntrigueType.CONFEDERATE) ? 'text-red-500' : 'text-red-400'}`}>
                                                     <span className="flex items-center gap-1">20k <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE} /></span>
                                                     <span className="flex items-center gap-1">100 <RES_ICONS.VOID_CRYSTALS className={RES_COLORS.VOID_CRYSTALS} /></span>
                                                 </div>
@@ -377,7 +377,7 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                                             style={{ width: `${t.corruptionProgress}%` }} 
                                                                           />
                                                                       </div>
-                                                                      <span className="text-[9px] text-red-500 font-mono">{t.corruptionProgress.toFixed(0)}% Corr</span>
+                                                                      <span className="text-[11px] text-red-500 font-mono">{t.corruptionProgress.toFixed(0)}% Corr</span>
                                                                   </div>
                                                               </div>
                                                           </div>
@@ -390,32 +390,32 @@ export const CourtTab = ({ notify }: CourtTabProps) => {
                                                                     className="flex flex-col items-center p-1.5 rounded hover:bg-void-800 border border-transparent hover:border-red-900 group"
                                                                   >
                                                                       <GiSwordsEmblem className="text-red-500 mb-1" />
-                                                                      <span className="text-[9px] font-bold text-gray-400 group-hover:text-red-400">Raid</span>
-                                                                      <span className="text-[8px] text-gray-600 flex items-center gap-0.5 mt-0.5">20 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/></span>
+                                                                      <span className="text-[11px] font-bold text-gray-400 group-hover:text-red-400">Raid</span>
+                                                                      <span className="text-[10px] text-gray-600 flex items-center gap-0.5 mt-0.5">20 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/></span>
                                                                   </button>
                                                                   <button 
                                                                     onClick={() => handleTerritoryAction(t.id, TerritoryAction.ABDUCT)}
                                                                     className="flex flex-col items-center p-1.5 rounded hover:bg-void-800 border border-transparent hover:border-red-900 group"
                                                                   >
                                                                       <GiManacles className="text-red-500 mb-1" />
-                                                                      <span className="text-[9px] font-bold text-gray-400 group-hover:text-red-400">Abduct</span>
-                                                                      <span className="text-[8px] text-gray-600 flex items-center gap-0.5 mt-0.5">30 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/></span>
+                                                                      <span className="text-[11px] font-bold text-gray-400 group-hover:text-red-400">Abduct</span>
+                                                                      <span className="text-[10px] text-gray-600 flex items-center gap-0.5 mt-0.5">30 <RES_ICONS.BLOOD className={RES_COLORS.BLOOD}/></span>
                                                                   </button>
                                                                   <button 
                                                                     onClick={() => handleTerritoryAction(t.id, TerritoryAction.INFILTRATE)}
                                                                     className="flex flex-col items-center p-1.5 rounded hover:bg-void-800 border border-transparent hover:border-purple-900 group"
                                                                   >
                                                                       <GiSpy className="text-purple-500 mb-1" />
-                                                                      <span className="text-[9px] font-bold text-gray-400 group-hover:text-purple-400">Spy</span>
-                                                                      <span className="text-[8px] text-gray-600 flex items-center gap-0.5 mt-0.5">30 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE}/></span>
+                                                                      <span className="text-[11px] font-bold text-gray-400 group-hover:text-purple-400">Spy</span>
+                                                                      <span className="text-[10px] text-gray-600 flex items-center gap-0.5 mt-0.5">30 <RES_ICONS.INFLUENCE className={RES_COLORS.INFLUENCE}/></span>
                                                                   </button>
                                                                   <button 
                                                                     onClick={() => handleTerritoryAction(t.id, TerritoryAction.GIFT)}
                                                                     className="flex flex-col items-center p-1.5 rounded hover:bg-void-800 border border-transparent hover:border-blue-900 group"
                                                                   >
                                                                       <GiPresent className="text-blue-500 mb-1" />
-                                                                      <span className="text-[9px] font-bold text-gray-400 group-hover:text-blue-400">Gift</span>
-                                                                      <span className="text-[8px] text-gray-600 flex items-center gap-0.5 mt-0.5">20 <RES_ICONS.OBSIDIAN className={RES_COLORS.OBSIDIAN}/></span>
+                                                                      <span className="text-[11px] font-bold text-gray-400 group-hover:text-blue-400">Gift</span>
+                                                                      <span className="text-[10px] text-gray-600 flex items-center gap-0.5 mt-0.5">20 <RES_ICONS.OBSIDIAN className={RES_COLORS.OBSIDIAN}/></span>
                                                                   </button>
                                                               </div>
                                                           )}

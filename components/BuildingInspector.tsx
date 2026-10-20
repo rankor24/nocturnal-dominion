@@ -5,8 +5,10 @@ import { whyNotAffordable } from '../lib/storageHint';
 import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS, ActiveBuilding, BuildingDef, ResourceType, TECH_DEFINITIONS, TechEffectType, GameDifficulty } from '../types';
 import { GiPerson, GiUpgrade, GiPauseButton, GiPlayButton, GiTrashCan, GiThorHammer, GiPadlock, GiCheckMark, GiRapidshareArrow, GiDatabase } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
-import { getNightMultiplier } from '../lib/resourceUtils';
+import { getNightMultiplier, formatResource } from '../lib/resourceUtils';
 import { SIZE_BANDS, chainColor } from '../lib/realBuildings';
+import { CloseButton } from './ui/CloseButton';
+import { useEscape } from '../hooks/useEscape';
 
 interface InspectorProps {
     def: BuildingDef;
@@ -141,12 +143,15 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
         if (res.success) onClose();
     }
 
+    useEscape(onClose);
+
     return (
-        <div className="absolute inset-0 z-[1000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-void-900 w-full max-w-lg rounded-xl border border-void-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        // Fixed to the window (not the tab area) so the footer is never cut off by the bottom nav.
+        <div className="fixed inset-0 z-[1600] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200" onClick={(e) => { e.stopPropagation(); onClose(); }}>
+            <div className="bg-void-900 w-full max-w-lg rounded-xl border border-void-700 shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={def.name}>
                 
                 {/* Header Image */}
-                <div className="relative h-40 bg-black shrink-0 flex items-center justify-center overflow-hidden">
+                <div className="relative h-32 sm:h-40 bg-black shrink-0 flex items-center justify-center overflow-hidden">
                     {/* Background Blur Effect */}
                     <img 
                         src={getBuildingImage(def)} 
@@ -160,7 +165,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                         className="relative z-10 w-24 h-24 object-contain drop-shadow-[0_0_15px_rgba(0,0,0,0.8)]"
                     />
                     
-                    <button onClick={onClose} className="absolute top-2 right-2 bg-black/40 text-gray-200 rounded-full p-1.5 hover:bg-red-900 transition-colors z-20">✕</button>
+                    <CloseButton onClick={onClose} className="absolute top-2 right-2 z-20 bg-black/50 text-gray-200 hover:bg-red-900" />
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-void-900 to-transparent p-4 pt-8">
                         <div className="flex justify-between items-end">
                             <h2 className="text-2xl font-gothic text-white drop-shadow-md">{def.name}</h2>
@@ -226,12 +231,12 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                                      <span className="font-bold">+{rate.toFixed(2)}/s</span>
                                                  </div>
                                                  {activeInstance && activeInstance.slaves > 0 && slavePart > 0.01 && (
-                                                     <div className="text-[9px] text-gray-500 text-right">
+                                                     <div className="text-[11px] text-gray-500 text-right">
                                                          (Slaves: +{slavePart.toFixed(2)})
                                                      </div>
                                                  )}
                                                  {techMult > 1 && (
-                                                     <div className="text-[9px] text-green-600 text-right">
+                                                     <div className="text-[11px] text-green-600 text-right">
                                                          (Tech: +{((techMult - 1) * 100).toFixed(0)}%)
                                                      </div>
                                                  )}
@@ -250,7 +255,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                                      <span>{UNIT_DEFINITIONS[u]?.name || u}</span> <span className="font-bold">+{rate.toFixed(2)}/s</span>
                                                  </div>
                                                  {activeInstance && activeInstance.slaves > 0 && slavePart > 0.001 && (
-                                                     <div className="text-[9px] text-gray-500 text-right">
+                                                     <div className="text-[11px] text-gray-500 text-right">
                                                          (Slaves: +{slavePart.toFixed(2)})
                                                      </div>
                                                  )}
@@ -344,17 +349,17 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                              </div>
                              
                              <div className="flex items-center gap-2 mb-3">
-                                 <button onClick={() => handleSlaveChange(-1)} disabled={activeInstance.slaves <= 0} className="w-8 h-8 rounded bg-void-800 border border-void-600 flex items-center justify-center hover:bg-red-900 text-sm disabled:opacity-30">-</button>
+                                 <button onClick={() => handleSlaveChange(-1)} disabled={activeInstance.slaves <= 0} className="w-10 h-10 rounded bg-void-800 border border-void-600 flex items-center justify-center hover:bg-red-900 text-base transition-colors disabled:opacity-30">-</button>
                                  <div className="flex-1">
                                      <div className="h-2 bg-black rounded-full overflow-hidden border border-void-700">
                                          <div className="h-full bg-blue-600 transition-all duration-300" style={{ width: `${(activeInstance.slaves / maxSlaves) * 100}%` }} />
                                      </div>
-                                     <div className="flex justify-between text-[9px] text-gray-500 mt-1">
+                                     <div className="flex justify-between text-[11px] text-gray-500 mt-1">
                                          <span>Assigned: {activeInstance.slaves}</span>
                                          <span>Max: {maxSlaves}</span>
                                      </div>
                                  </div>
-                                 <button onClick={() => handleSlaveChange(1)} disabled={activeInstance.slaves >= maxSlaves || idleSlaves <= 0} className="w-8 h-8 rounded bg-void-800 border border-void-600 flex items-center justify-center hover:bg-green-900 text-sm disabled:opacity-30">+</button>
+                                 <button onClick={() => handleSlaveChange(1)} disabled={activeInstance.slaves >= maxSlaves || idleSlaves <= 0} className="w-10 h-10 rounded bg-void-800 border border-void-600 flex items-center justify-center hover:bg-green-900 text-base transition-colors disabled:opacity-30">+</button>
                              </div>
 
                              {/* Quick Buttons */}
@@ -365,7 +370,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                         onClick={() => handleSlaveChange(val)}
                                         disabled={val > 0 ? (activeInstance.slaves >= maxSlaves || idleSlaves <= 0) : (activeInstance.slaves <= 0)}
                                         className={`
-                                            text-[9px] font-bold py-1 rounded border flex justify-center items-center transition-colors
+                                            text-[11px] font-bold py-2 rounded border flex justify-center items-center transition-colors
                                             ${val > 0 
                                                 ? 'bg-void-900 border-void-700 text-green-500 hover:bg-green-900/30 hover:border-green-600' 
                                                 : 'bg-void-900 border-void-700 text-red-500 hover:bg-red-900/30 hover:border-red-600'
@@ -380,7 +385,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                 <button
                                     onClick={handleMaxSlaves}
                                     disabled={activeInstance.slaves >= maxSlaves || idleSlaves <= 0}
-                                    className="text-[9px] font-bold py-1 rounded border bg-blue-900/30 border-blue-700 text-blue-400 hover:bg-blue-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                                    className="text-[11px] font-bold py-2 rounded border bg-blue-900/30 border-blue-700 text-blue-400 hover:bg-blue-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
                                 >
                                     MAX
                                 </button>
@@ -416,7 +421,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                                 const Icon = RES_ICONS[r as ResourceType];
                                                 const color = RES_COLORS[r as ResourceType];
                                                 return (
-                                                    <span key={r} className="flex items-center gap-0.5">{v} {Icon && <Icon className={color} />}</span>
+                                                    <span key={r} className="flex items-center gap-0.5">{formatResource(v)} {Icon && <Icon className={color} />}</span>
                                                 )
                                             })}
                                         </div>

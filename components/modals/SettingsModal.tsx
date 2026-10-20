@@ -4,6 +4,8 @@ import { useGameStore } from '../../store/gameStore';
 import { GiGears, GiSkullCrossedBones } from '../../lib/icons';
 import { GraphicsQuality, GameDifficulty } from '../../types';
 import { BATTLE_QUALITY } from '../../lib/battleQuality';
+import { CloseButton } from '../ui/CloseButton';
+import { useEscape } from '../../hooks/useEscape';
 
 interface SettingsModalProps {
     onClose: () => void;
@@ -22,19 +24,21 @@ export const SettingsModal = ({ onClose }: SettingsModalProps) => {
         setDifficulty(d);
     };
 
+    useEscape(onClose);
+
     return (
-        <div className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-            <div className="bg-[#0f0f10] w-full max-w-sm border border-void-700 rounded-lg flex flex-col shadow-2xl overflow-hidden max-h-[90vh]">
+        <div className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
+            <div className="bg-void-900 w-full max-w-sm border border-void-700 rounded-lg flex flex-col shadow-2xl overflow-hidden max-h-[calc(100dvh-2rem)]" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Game Settings">
                 {/* Header */}
-                <div className="flex justify-between items-center p-4 border-b border-void-700 bg-void-900">
-                    <h3 className="text-gray-200 font-bold uppercase tracking-wider flex items-center gap-2">
-                        <GiGears className="text-gray-400" /> Game Settings
+                <div className="flex justify-between items-center pl-4 pr-2 py-2 border-b border-void-700 bg-black/40">
+                    <h3 className="font-gothic text-xl text-gray-100 tracking-wide flex items-center gap-2">
+                        <GiGears className="text-gray-400 text-lg" /> Game Settings
                     </h3>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white px-2 text-xl">✕</button>
+                    <CloseButton onClick={onClose} />
                 </div>
                 
                 {/* Content */}
-                <div className="p-6 space-y-8 overflow-y-auto">
+                <div className="p-5 space-y-7 overflow-y-auto custom-scrollbar min-h-0">
                     
                     {/* DIFFICULTY SETTINGS */}
                     <div>
@@ -104,7 +108,7 @@ export const SettingsModal = ({ onClose }: SettingsModalProps) => {
                                     }`}
                                 >
                                     {BATTLE_QUALITY[quality].label}
-                                    <div className="text-[9px] font-normal opacity-70 mt-1">
+                                    <div className="text-[11px] font-normal opacity-70 mt-1">
                                         {BATTLE_QUALITY[quality].maxVisiblePerSide.toLocaleString()} / side
                                     </div>
                                 </button>
@@ -117,10 +121,10 @@ export const SettingsModal = ({ onClose }: SettingsModalProps) => {
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-void-700 bg-black/20">
+                <div className="p-4 border-t border-void-700 bg-black/20 flex-none">
                     <button 
                         onClick={onClose}
-                        className="w-full py-2 bg-void-800 hover:bg-void-700 text-gray-300 rounded border border-void-600 font-bold"
+                        className="w-full py-2.5 bg-void-800 hover:bg-void-700 text-gray-300 rounded border border-void-600 font-bold transition-colors"
                     >
                         Close
                     </button>

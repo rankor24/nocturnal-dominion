@@ -5,6 +5,7 @@ import { whyNotAffordable } from '../lib/storageHint';
 import { TECH_DEFINITIONS, TechDef, ResourceType, UNIT_DEFINITIONS, BUILDING_DEFINITIONS } from '../types';
 import * as Icons from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
+import { formatResource, resourceName } from '../lib/resourceUtils';
 
 interface ResearchTabProps {
     notify: (msg: string) => void;
@@ -170,7 +171,8 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
             </div>
 
             {/* DETAIL PANEL */}
-            <div className="bg-void-950 border-t-2 border-void-800 p-4 min-h-[240px] z-20 shadow-[0_-5px_20px_rgba(0,0,0,0.8)] relative">
+            {/* Capped at 45% of the tab so the tree keeps its space; the action row stays pinned at the bottom. */}
+            <div className="bg-void-950 border-t-2 border-void-800 px-4 pt-4 max-h-[45%] flex-none overflow-y-auto custom-scrollbar z-20 shadow-[0_-5px_20px_rgba(0,0,0,0.8)] relative">
                 {selectedTech ? (
                     <div className="animate-in slide-in-from-bottom-5 fade-in duration-300">
                          <div className="flex justify-between items-start mb-2">
@@ -294,16 +296,14 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
                          </div>
 
                          {/* Action Area */}
-                         <div className="flex items-center justify-between mt-4 border-t border-void-800 pt-3">
+                         <div className="sticky bottom-0 -mx-4 px-4 pb-4 flex flex-wrap items-center justify-between gap-2 mt-4 border-t border-void-800 pt-3 bg-void-950">
                              {/* Cost */}
                              <div className="flex flex-wrap gap-2 items-center">
                                  {Object.entries(selectedTech.cost).map(([res, amt]) => {
                                      const r = res as ResourceType;
                                      const Icon = RES_ICONS[r];
                                      const color = RES_COLORS[r] || 'text-gray-400';
-                                     // Better naming to avoid 'Con' confusion
-                                     const name = r === ResourceType.CONCENTRATED_ESSENCE ? 'Conc. Essence' : r.replace(/_/g, ' ');
-                                     const abbr = r === ResourceType.CONCENTRATED_ESSENCE ? 'Conc. Ess.' : r.substring(0,3);
+                                     const name = resourceName(r);
 
                                      return (
                                          <div key={res} className={`text-xs px-2 py-1 rounded border font-mono flex items-center gap-1.5 ${
@@ -311,10 +311,10 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
                                              ? 'bg-void-900 border-void-700 text-gray-300' 
                                              : 'bg-red-900/20 border-red-800 text-red-500'
                                          }`} title={name}>
-                                             <span>{amt}</span>
+                                             <span>{formatResource(amt as number)}</span>
                                              {Icon && <Icon className={`${color} text-sm`} />}
+                                             {/* Phones: number + icon only (name in the tooltip) instead of a three-letter code */}
                                              <span className="hidden sm:inline">{name}</span>
-                                             <span className="sm:hidden">{abbr}</span>
                                          </div>
                                      );
                                  })}
@@ -360,8 +360,8 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
                          </div>
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-gray-600 italic gap-2 opacity-50">
-                        <Icons.GiSecretBook className="text-4xl" />
+                    <div className="flex items-center justify-center pb-4 text-gray-500 italic gap-3 text-sm">
+                        <Icons.GiSecretBook className="text-3xl flex-none opacity-60" />
                         <span>Select a node from the Dark Library to reveal its secrets.</span>
                     </div>
                 )}

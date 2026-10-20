@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { CloseButton } from './ui/CloseButton';
 import { useGameStore, getConstructionCost } from '../store/gameStore';
 import { useTerritoryStore } from '../store/territoryStore';
 import { ScoutResult, ActiveBuilding, BUILDING_DEFINITIONS, UNIT_DEFINITIONS, FactionId, ResourceType, BuildingPlacement, RealSite } from '../types';
@@ -8,6 +9,7 @@ import { WorldMap } from './WorldMap';
 import { getDistMeters } from '../lib/geoUtils';
 import { GiRadarSweep, GiThorHammer, GiSkullCrossedBones, GiPauseButton, GiPlayButton, GiTrashCan, GiRapidshareArrow, GiPadlock, GiCheckMark, GiCastle } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
+import { formatResource, resourceName } from '../lib/resourceUtils';
 import { BuildingInspector } from './BuildingInspector';
 
 interface MapTabProps {
@@ -278,7 +280,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                 <h2 className="font-gothic text-2xl text-red-500 tracking-wider">Construct Lair</h2>
                                 <p className="text-xs text-gray-400">Expand your dominion</p>
                             </div>
-                            <button onClick={() => setIsBuildMenuOpen(false)} className="text-gray-500 hover:text-white text-2xl p-2 rounded hover:bg-void-800 transition-colors">✕</button>
+                            <CloseButton onClick={() => setIsBuildMenuOpen(false)} />
                          </div>
                          
                          {/* CATEGORY TABS - Horizontal Scroll */}
@@ -348,9 +350,9 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                                     <div className="min-w-0">
                                                         <div className={`font-bold text-sm truncate ${locked ? 'text-gray-500' : 'text-gray-100'}`}>
                                                             {def.name}
-                                                            {isParasitic && <span className="ml-2 text-[9px] bg-purple-900 text-purple-200 px-1.5 rounded uppercase align-middle">Parasitic</span>}
-                                                            {def.unique && <span className="ml-2 text-[9px] bg-red-950 text-red-400 px-1.5 rounded uppercase align-middle">Unique</span>}
-                                                            {currentCount > 0 && !def.unique && <span className="ml-2 text-[9px] bg-void-800 text-gray-400 px-1.5 rounded font-mono align-middle">x{currentCount}</span>}
+                                                            {isParasitic && <span className="ml-2 text-[11px] bg-purple-900 text-purple-200 px-1.5 rounded uppercase align-middle">Parasitic</span>}
+                                                            {def.unique && <span className="ml-2 text-[11px] bg-red-950 text-red-400 px-1.5 rounded uppercase align-middle">Unique</span>}
+                                                            {currentCount > 0 && !def.unique && <span className="ml-2 text-[11px] bg-void-800 text-gray-400 px-1.5 rounded font-mono align-middle">x{currentCount}</span>}
                                                         </div>
                                                         
                                                         {/* Preview Cost Line */}
@@ -362,7 +364,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                                                     const color = RES_COLORS[k as ResourceType];
                                                                     return (
                                                                         <span key={k} className={`${affordable ? 'text-gray-500' : 'text-red-500'} bg-black/30 px-1.5 rounded flex items-center gap-0.5`}>
-                                                                            {v} {Icon && <Icon className={color} />}
+                                                                            {formatResource(v)} {Icon && <Icon className={color} />}
                                                                         </span>
                                                                     );
                                                                 })}
@@ -412,7 +414,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                                                         const color = RES_COLORS[r as ResourceType];
                                                                         return (
                                                                             <div key={r} className="text-xs text-red-400 font-mono flex justify-between items-center">
-                                                                                <div className="flex items-center gap-1">{Icon && <Icon className={color}/>}<span>{r.substring(0,3)}</span></div>
+                                                                                <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(r)}</span></div>
                                                                                 <span>-{v}/s</span>
                                                                             </div>
                                                                         )
@@ -429,7 +431,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                                                             const color = RES_COLORS[r as ResourceType];
                                                                             return (
                                                                                 <div key={r} className="text-xs text-green-400 font-mono flex justify-between items-center">
-                                                                                     <div className="flex items-center gap-1">{Icon && <Icon className={color}/>}<span>{r.substring(0,3)}</span></div>
+                                                                                     <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(r)}</span></div>
                                                                                      <span>+{v}/s</span>
                                                                                 </div>
                                                                             )
@@ -475,8 +477,8 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                                                          const color = RES_COLORS[k as ResourceType];
                                                                          return (
                                                                              <div key={k} className={`text-xs flex justify-between font-mono items-center ${affordable ? 'text-gray-300' : 'text-red-500'}`}>
-                                                                                 <div className="flex items-center gap-1">{Icon && <Icon className={color}/>}<span>{k.substring(0,3)}</span></div>
-                                                                                 <span>{v}</span>
+                                                                                 <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(k)}</span></div>
+                                                                                 <span>{formatResource(v)}</span>
                                                                              </div>
                                                                          )
                                                                      })}
@@ -526,7 +528,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                             <h2 className="text-2xl font-gothic text-white leading-none">{selectedScout.name}</h2>
                             <div className="text-gray-500 text-sm mt-1">Suggested Lair: {BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].name}</div>
                         </div>
-                        <button onClick={() => setSelectedScout(null)} className="text-gray-500 hover:text-white p-2 text-xl">✕</button>
+                        <CloseButton onClick={() => setSelectedScout(null)} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-6">
@@ -538,7 +540,7 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                                     const color = RES_COLORS[k as ResourceType];
                                     return (
                                         <span key={k} className="flex items-center gap-1 bg-void-950 px-1.5 py-0.5 rounded border border-void-800">
-                                            {v} {Icon && <Icon className={color} />}
+                                            {formatResource(v)} {Icon && <Icon className={color} />}
                                         </span>
                                     )
                                 })}

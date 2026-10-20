@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { CloseButton } from './ui/CloseButton';
 import { useGameStore } from '../store/gameStore';
 import { UNIT_DEFINITIONS, ResourceType, UnitKind, UnitSpecial, ITEM_DEFINITIONS } from '../types';
 import { calculateStackStats, getStackHealthPercentage, calculateArmyPower } from '../lib/armyUtils';
@@ -128,7 +129,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                         <img src={def.image} alt={def.name} className="w-10 h-10 object-cover rounded border border-void-700 bg-black" />
                                         <span className="font-bold text-gray-200 text-sm leading-tight">{def.name}</span>
                                     </div>
-                                    <span className="text-[9px] bg-void-950 px-1 rounded text-gray-500 self-center border border-void-800">{def.tier}</span>
+                                    <span className="text-[11px] bg-void-950 px-1 rounded text-gray-500 self-center border border-void-800">{def.tier}</span>
                                 </div>
                                 <p className="text-[10px] text-gray-500 h-8 line-clamp-2 leading-tight mb-2">{def.description}</p>
                                 <div className="grid grid-cols-2 gap-1 mb-2 text-[10px] text-gray-400 bg-black/30 p-1 rounded">
@@ -144,7 +145,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                         const Icon = RES_ICONS[r as ResourceType];
                                         const color = RES_COLORS[r as ResourceType];
                                         return (
-                                            <span key={r} className="text-[9px] px-1.5 py-0.5 rounded bg-black/50 text-gray-400 flex items-center gap-1">
+                                            <span key={r} className="text-[11px] px-1.5 py-0.5 rounded bg-black/50 text-gray-400 flex items-center gap-1">
                                                 {v} {Icon && <Icon className={color} />}
                                             </span>
                                         )
@@ -155,7 +156,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                     {(() => {
                                         const tooBig = storageShortfalls(Object.fromEntries(Object.entries(def.cost).map(([r, a]) => [r, (a as number) * def.summonBatchSize])), caps);
                                         return tooBig.length > 0 ? (
-                                            <div className="text-[9px] text-red-400 text-center mb-1 leading-tight">
+                                            <div className="text-[11px] text-red-400 text-center mb-1 leading-tight">
                                                 Storage too small: {formatResource(tooBig[0].need)} {tooBig[0].res.toLowerCase().replace(/_/g, ' ')} per ritual, you hold at most {formatResource(tooBig[0].cap)}. More room: {storageBuildingsFor(tooBig[0].res).slice(0, 2).join(', ')}
                                             </div>
                                         ) : null;
@@ -171,7 +172,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                                 <button key="max" onClick={() => handleRecruit(def.id, maxMult)} title={`Raise as many as your stores allow: ${count.toLocaleString()}`}
                                                     className="w-full py-1.5 rounded border text-[10px] flex items-center justify-center gap-2 leading-tight bg-red-950/40 border-red-800 text-red-300 hover:bg-red-900 order-last">
                                                     <span className="font-bold">MAX</span><span>x{count >= 1000 ? (count / 1000).toFixed(1).replace('.0', '') + 'k' : count}</span>
-                                                    <span className="text-[8px] opacity-70">{formatTime(def.recruitTime * maxMult * 1000)}</span>
+                                                    <span className="text-[10px] opacity-70">{formatTime(def.recruitTime * maxMult * 1000)}</span>
                                                 </button>
                                             );
                                         })()}
@@ -188,7 +189,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                             return (
                                                 <button key={mult} disabled={!affordable} title={affordable ? undefined : whyNotAffordable(Object.fromEntries(Object.entries(def.cost).map(([r, a]) => [r, (a as number) * count])), gameState.resources, caps) ?? undefined} onClick={() => handleRecruit(def.id, mult)} className={`flex-grow min-w-[30%] py-1.5 rounded border text-[10px] flex flex-col items-center justify-center leading-tight ${affordable ? 'bg-void-800 border-void-600 text-gray-300 hover:bg-red-900 hover:border-red-700' : 'bg-black border-void-900 text-gray-600 cursor-not-allowed opacity-50'}`}>
                                                     <span className="font-bold">x{countLabel}</span>
-                                                    <span className="text-[8px] opacity-70">{formatTime(time * 1000)}</span>
+                                                    <span className="text-[10px] opacity-70">{formatTime(time * 1000)}</span>
                                                 </button>
                                             )
                                         })}
@@ -247,7 +248,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                 <div className="w-20 h-20 flex-none bg-black/40 rounded border border-void-800 relative overflow-hidden group-hover:border-void-600 transition-colors">
                                     <img src={def.image} alt={def.name} className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity" />
                                     <div className="absolute bottom-0 left-0 right-0 bg-black/80 text-center text-xs font-mono font-bold text-white border-t border-void-800">{formatResource(stack.count)}</div>
-                                    <div className="absolute top-0 right-0 bg-black/60 text-[9px] px-1 rounded-bl text-gray-400">{def.tier}</div>
+                                    <div className="absolute top-0 right-0 bg-black/60 text-[11px] px-1 rounded-bl text-gray-400">{def.tier}</div>
                                 </div>
                                 <div className="flex-1 flex flex-col justify-between">
                                     <div className="flex justify-between items-start">
@@ -259,10 +260,10 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-4 gap-2 text-xs bg-black/20 p-1 rounded my-1">
-                                        <div className="text-center"><div className="text-[9px] text-gray-500 uppercase">Dmg</div><div className={`font-bold ${isDiminished ? 'text-yellow-500' : 'text-red-400'}`}>{formatResource(stats.effectiveDamage)}</div></div>
-                                        <div className="text-center"><div className="text-[9px] text-gray-500 uppercase">HP</div><div className="font-bold text-green-400">{formatResource(stats.effectiveHp)}</div></div>
-                                        <div className="text-center"><div className="text-[9px] text-gray-500 uppercase">Spd</div><div className="font-bold text-blue-400">{stats.effectiveSpeed.toFixed(0)}</div></div>
-                                        <div className="text-center"><div className="text-[9px] text-gray-500 uppercase">Def</div><div className="font-bold text-gray-300">{stats.defense.toFixed(0)}</div></div>
+                                        <div className="text-center"><div className="text-[11px] text-gray-500 uppercase">Dmg</div><div className={`font-bold ${isDiminished ? 'text-yellow-500' : 'text-red-400'}`}>{formatResource(stats.effectiveDamage)}</div></div>
+                                        <div className="text-center"><div className="text-[11px] text-gray-500 uppercase">HP</div><div className="font-bold text-green-400">{formatResource(stats.effectiveHp)}</div></div>
+                                        <div className="text-center"><div className="text-[11px] text-gray-500 uppercase">Spd</div><div className="font-bold text-blue-400">{stats.effectiveSpeed.toFixed(0)}</div></div>
+                                        <div className="text-center"><div className="text-[11px] text-gray-500 uppercase">Def</div><div className="font-bold text-gray-300">{stats.defense.toFixed(0)}</div></div>
                                     </div>
                                     {isHero && (
                                         <div className="flex justify-between items-center text-[10px] bg-void-950/50 p-1 rounded border border-void-800">
@@ -280,7 +281,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                     <button onClick={() => handleUpgradeStack(stack.uid)} disabled={!canAffordEvolution || !canEvolve} className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-2 border ${canAffordEvolution && canEvolve ? 'bg-purple-900 text-white border-purple-600 hover:bg-purple-800' : 'bg-void-950 text-gray-600 border-void-800 cursor-not-allowed'}`}>
                                         <GiUpgrade /> 
                                         {canEvolve ? 'Evolve' : 'Locked'} 
-                                        <div className="flex items-center gap-1 ml-1 text-[9px] font-normal opacity-80">
+                                        <div className="flex items-center gap-1 ml-1 text-[11px] font-normal opacity-80">
                                             ({evolveCostItems.map(c => {
                                                 const Icon = RES_ICONS[c.res];
                                                 return <span key={c.res} className="flex items-center gap-0.5">{formatResource(c.amt)} {Icon && <Icon className={RES_COLORS[c.res]} />}</span>
@@ -298,11 +299,11 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
 
             {/* HERO EQUIPMENT MODAL */}
             {equipModalHeroId && (
-                <div className="fixed inset-0 z-[1000] bg-black/90 flex items-center justify-center p-4">
-                    <div className="bg-void-900 w-full max-w-sm border border-void-700 rounded-lg p-4 shadow-2xl">
-                        <div className="flex justify-between mb-4">
+                <div className="fixed inset-0 z-[1600] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setEquipModalHeroId(null)}>
+                    <div className="bg-void-900 w-full max-w-sm border border-void-700 rounded-lg p-4 shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="flex justify-between items-center mb-4 -mr-2 -mt-2">
                             <h3 className="font-gothic text-xl text-purple-500">Hero Inventory</h3>
-                            <button onClick={() => setEquipModalHeroId(null)} className="text-gray-500">✕</button>
+                            <CloseButton onClick={() => setEquipModalHeroId(null)} />
                         </div>
                         
                         {gameState.inventory.length === 0 ? (
