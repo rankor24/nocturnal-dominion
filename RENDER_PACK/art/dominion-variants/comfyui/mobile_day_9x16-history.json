@@ -1,0 +1,151 @@
+{
+  "prompt": [
+    2,
+    "889f0e83-1188-423a-befa-f9ecacd7b5ba",
+    {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "nocturnal-dominion-variants-20261019/mobile_day_9x16.png"
+        }
+      },
+      "2": {
+        "class_type": "UpscaleModelLoader",
+        "inputs": {
+          "model_name": "4x-UltraSharp.pth"
+        }
+      },
+      "3": {
+        "class_type": "ImageUpscaleWithModel",
+        "inputs": {
+          "upscale_model": [
+            "2",
+            0
+          ],
+          "image": [
+            "1",
+            0
+          ]
+        }
+      },
+      "4": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "3",
+            0
+          ],
+          "upscale_method": "lanczos",
+          "width": 2160,
+          "height": 3840,
+          "crop": "center"
+        }
+      },
+      "5": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "4",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/mobile_day_9x16_4k"
+        }
+      },
+      "6": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "4",
+            0
+          ],
+          "upscale_method": "lanczos",
+          "width": 1152,
+          "height": 2048,
+          "crop": "disabled"
+        }
+      },
+      "7": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "6",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/mobile_day_9x16_2k"
+        }
+      }
+    },
+    {
+      "client_id": "nocturnal-dominion-art-20261019",
+      "create_time": 1792428631650
+    },
+    [
+      "7",
+      "5"
+    ]
+  ],
+  "outputs": {
+    "5": {
+      "images": [
+        {
+          "filename": "mobile_day_9x16_4k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    },
+    "7": {
+      "images": [
+        {
+          "filename": "mobile_day_9x16_2k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "889f0e83-1188-423a-befa-f9ecacd7b5ba",
+          "timestamp": 1792428651931
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [
+            "2"
+          ],
+          "prompt_id": "889f0e83-1188-423a-befa-f9ecacd7b5ba",
+          "timestamp": 1792428651986
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "889f0e83-1188-423a-befa-f9ecacd7b5ba",
+          "timestamp": 1792428672259
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "5": {
+      "node_id": "5",
+      "display_node": "5",
+      "parent_node": null,
+      "real_node_id": "5"
+    },
+    "7": {
+      "node_id": "7",
+      "display_node": "7",
+      "parent_node": null,
+      "real_node_id": "7"
+    }
+  }
+}

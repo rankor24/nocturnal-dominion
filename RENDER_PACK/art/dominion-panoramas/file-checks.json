@@ -1,0 +1,16 @@
+[
+  {
+    "id": "day",
+    "width": 2172,
+    "height": 724,
+    "sha256": "30DDE47339610A60390229B088C1AE02771E9C5FE40F83CAA389B76BAD185956",
+    "inBuild": true
+  },
+  {
+    "id": "night",
+    "width": 2172,
+    "height": 724,
+    "sha256": "B5154A5D7FDD54B1817F367C5B591FF877D6393D3D148B236258CD1242CAD496",
+    "inBuild": true
+  }
+]

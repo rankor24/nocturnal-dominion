@@ -1,0 +1,170 @@
+[
+  {
+    "id": "zombie",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "rotting_hulk",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "skeleton_warrior",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "skeleton_archer",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "skeleton_champion",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "spectre",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "banshee",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "blood_knight",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "vampire_marksman",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "sanguine_lord",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "lich",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "ancient_lich",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "bone_dragon",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "dracolich",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "vampire_lord_hero",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "sellsword",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "heavy_arbalest",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "cultist_warlock",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "peasant_militia",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "town_guard",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "crossbowman",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "battle_priest",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "crusader",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "inquisitor",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "witch_hunter",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "bombard_cannon",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "vampire_hunter",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  },
+  {
+    "id": "seraphim",
+    "matchesSource": true,
+    "inBuild": true,
+    "buildMatchesSource": true
+  }
+]

@@ -1,0 +1,534 @@
+[
+  {
+    "id": "zombie",
+    "name": "Rotting Zombie",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d68627af-cf70-4f85-89c4-b10e14e270aa.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: A single stocky shambling reanimated infantry corpse, heavy dull shoulders and slack menacing face, ashen grey and bruised maroon decaying skin, ragged dark burial clothes and blood-stained hands. Tough expendable fodder, not a muscular giant or elite knight. No green skin. Upper torso close portrait.. ACTUAL GAME DEFINITION: Rotting Zombie; \"Cheap fodder. High HP, low damage.\", Role TANK; special NONE; damage: 2, hp: 18, speed: 2, defense: 2. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "zombie",
+      "name": "Rotting Zombie",
+      "description": "\"Cheap fodder. High HP, low damage.\",",
+      "special": "NONE",
+      "tier": "TANK",
+      "kind": "UNDEAD",
+      "stats": "damage: 2, hp: 18, speed: 2, defense: 2",
+      "cost": "[ResourceType.SOULS]: 20, [ResourceType.BLOOD]: 20",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/zombie.png"
+  },
+  {
+    "id": "rotting_hulk",
+    "name": "Rotting Hulk",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-f8bc4e92-6f8c-43d6-951a-5cb8dec95588.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Rotting Hulk. Source description: \"Upgraded Zombie. Massive meat shield that heals after battle.\", Role TANK; ability CANNIBALIZE; damage: 6, hp: 45, speed: 3, defense: 8.\nDesign: Enormous bloated corpse brute, mountainous meat-shield torso, swollen pale grey flesh, blood stains and crude iron staples, small sunken head, heavy butcher cleaver, tattered dark cloth. Much bulkier than ordinary zombie. Non-graphic wounds.",
+    "definition": {
+      "id": "rotting_hulk",
+      "name": "Rotting Hulk",
+      "description": "\"Upgraded Zombie. Massive meat shield that heals after battle.\",",
+      "special": "CANNIBALIZE",
+      "tier": "TANK",
+      "kind": "UNDEAD",
+      "stats": "damage: 6, hp: 45, speed: 3, defense: 8",
+      "cost": "[ResourceType.SOULS]: 50, [ResourceType.BLOOD]: 100",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/rotting_hulk.png"
+  },
+  {
+    "id": "skeleton_warrior",
+    "name": "Skeleton Warrior",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-172dd477-c1e7-4b1a-b596-1bdb231d5705.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One expendable skeletal infantry soldier, weathered ivory skull and visible upper ribs, rusty simple iron helmet, battered round shield and notched sword, scraps of crimson cloth. Lean bony silhouette, ordinary rank-and-file infantry, not a royal armored champion. Upper torso and shield.. ACTUAL GAME DEFINITION: Skeleton Warrior; \"Basic infantry. Scales with numbers.\", Role SWARM; special SWARM_TACTICS; damage: 4, hp: 8, speed: 5, defense: 3. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "skeleton_warrior",
+      "name": "Skeleton Warrior",
+      "description": "\"Basic infantry. Scales with numbers.\",",
+      "special": "SWARM_TACTICS",
+      "tier": "SWARM",
+      "kind": "UNDEAD",
+      "stats": "damage: 4, hp: 8, speed: 5, defense: 3",
+      "cost": "[ResourceType.BONE]: 50",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_warrior.png"
+  },
+  {
+    "id": "skeleton_archer",
+    "name": "Skeleton Archer",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-9258f91e-682d-47a5-89f3-8704816ee752.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Skeleton Archer. Source description: \"Ranged infantry raised from the dead.\", Role SWARM; ability NONE; damage: 3, hp: 6, speed: 5, defense: 1.\nDesign: Agile ivory skeletal archer, skull under ragged red hood, light leather scraps, long wooden BOW and arrow pulled beside skull, quiver. Bow not crossbow; light ranged rank-and-file silhouette.",
+    "definition": {
+      "id": "skeleton_archer",
+      "name": "Skeleton Archer",
+      "description": "\"Ranged infantry raised from the dead.\",",
+      "special": "NONE",
+      "tier": "SWARM",
+      "kind": "UNDEAD",
+      "stats": "damage: 3, hp: 6, speed: 5, defense: 1",
+      "cost": "[ResourceType.BONE]: 80",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_archer.png"
+  },
+  {
+    "id": "skeleton_champion",
+    "name": "Skeleton Champion",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-1f40ecb5-3104-4770-8139-411ce9dd10b6.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Skeleton Champion. Source description: \"Upgraded Skeleton. Heavily armored dps.\", Role SWARM; ability SWARM_TACTICS; damage: 12, hp: 20, speed: 6, defense: 10.\nDesign: Heavily armored skeletal champion, ivory skull under massive angular blackened full helmet, broad spiked steel pauldrons, crimson cloth, heavy execution sword. Elite upgraded skeleton, far more armored than basic warrior.",
+    "definition": {
+      "id": "skeleton_champion",
+      "name": "Skeleton Champion",
+      "description": "\"Upgraded Skeleton. Heavily armored dps.\",",
+      "special": "SWARM_TACTICS",
+      "tier": "SWARM",
+      "kind": "UNDEAD",
+      "stats": "damage: 12, hp: 20, speed: 6, defense: 10",
+      "cost": "[ResourceType.BONE]: 150, [ResourceType.DARK_ARMOR]: 10",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/skeleton_champion.png"
+  },
+  {
+    "id": "spectre",
+    "name": "Wailing Spectre",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-c05fcf79-8613-4b4a-8463-3f8c8f535f80.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One incorporeal wailing spirit with an elongated pale spectral face and hollow eyes beneath torn translucent hooded burial robes. Body trails into icy BLUE mist, one spectral hand reaching forward, haunted tragic menace rather than cartoon ghost. Clearly intangible evasive unit, no solid armor. Upper body close portrait.. ACTUAL GAME DEFINITION: Wailing Spectre; \"Incorporeal spirits. 33% Evasion.\", Role SUPPORT; special EVASION; damage: 8, hp: 15, speed: 8, defense: 0. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "spectre",
+      "name": "Wailing Spectre",
+      "description": "\"Incorporeal spirits. 33% Evasion.\",",
+      "special": "EVASION",
+      "tier": "SUPPORT",
+      "kind": "UNDEAD",
+      "stats": "damage: 8, hp: 15, speed: 8, defense: 0",
+      "cost": "[ResourceType.SOULS]: 150, [ResourceType.ESSENCE]: 10",
+      "requiredBuilding": "spire_of_wailing"
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/spectre.png"
+  },
+  {
+    "id": "banshee",
+    "name": "Banshee",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-870e5e92-129b-4c3f-b0cc-fd97e38b4dcc.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Banshee. Source description: \"Upgraded Spectre. Near perfect evasion and high speed.\", Role SUPPORT; ability EVASION; damage: 15, hp: 25, speed: 9, defense: 0.\nDesign: Terrifying adult female incorporeal banshee, expressive skull-pale face screaming, long flowing white-blue hair, torn translucent cobalt shroud, sweeping ghostly blue vapor and spectral hands. No hood; distinctly blue spirit, not green.",
+    "definition": {
+      "id": "banshee",
+      "name": "Banshee",
+      "description": "\"Upgraded Spectre. Near perfect evasion and high speed.\",",
+      "special": "EVASION",
+      "tier": "SUPPORT",
+      "kind": "UNDEAD",
+      "stats": "damage: 15, hp: 25, speed: 9, defense: 0",
+      "cost": "[ResourceType.SOULS]: 300, [ResourceType.ESSENCE]: 20",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/banshee.png"
+  },
+  {
+    "id": "blood_knight",
+    "name": "Blood Knight",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-d9996c5b-b5fe-4791-b682-0d141b785a1c.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One imposing adult female vampire warrior, pale angular aristocratic face, subtle visible fangs, long dark hair, elaborate but functional blackened Gothic plate armor with deep crimson lacquer, crimson cape and blood-stained longsword beside face. Fierce disciplined elite lifestealing warrior, fully armored, strong shoulders and elegant menace. Upper torso and sword.. ACTUAL GAME DEFINITION: Blood Knight; \"Vampiric warriors who heal on hit.\", Role ELITE; special LIFESTEAL; damage: 25, hp: 90, speed: 7, defense: 10. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "blood_knight",
+      "name": "Blood Knight",
+      "description": "\"Vampiric warriors who heal on hit.\",",
+      "special": "LIFESTEAL",
+      "tier": "ELITE",
+      "kind": "UNDEAD",
+      "stats": "damage: 25, hp: 90, speed: 7, defense: 10",
+      "cost": "[ResourceType.BLOOD]: 1000, [ResourceType.IRON]: 200, [ResourceType.DARK_ARMOR]: 50",
+      "requiredBuilding": "dueling_grounds"
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/blood_knight.png"
+  },
+  {
+    "id": "vampire_marksman",
+    "name": "Vampire Marksman",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-82573f3f-d8ac-4d82-875a-f287ff70745b.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Vampire Marksman. Source description: \"Deadly accuracy with arrows dipped in cursed blood.\", Role ELITE; ability LIFESTEAL; damage: 35, hp: 70, speed: 7, defense: 8.\nDesign: Pale adult male vampire archer with long black hair, narrow predatory eyes and subtle fangs, sleek black leather and crimson armor, elegant black longbow and cursed blood-red arrow beside face, expert sniper pose.",
+    "definition": {
+      "id": "vampire_marksman",
+      "name": "Vampire Marksman",
+      "description": "\"Deadly accuracy with arrows dipped in cursed blood.\",",
+      "special": "LIFESTEAL",
+      "tier": "ELITE",
+      "kind": "UNDEAD",
+      "stats": "damage: 35, hp: 70, speed: 7, defense: 8",
+      "cost": "[ResourceType.BLOOD]: 800, [ResourceType.DARK_WEAPONS]: 20",
+      "requiredBuilding": "sanguine_fletcher"
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_marksman.png"
+  },
+  {
+    "id": "sanguine_lord",
+    "name": "Sanguine Lord",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-0d3a18bd-21a3-47a5-a9bd-ebc95aa12a74.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Sanguine Lord. Source description: \"Upgraded Knight. A vampiric engine of destruction.\", Role ELITE; ability LIFESTEAL; damage: 50, hp: 200, speed: 8, defense: 20.\nDesign: Massive male vampire juggernaut, ancient pale stern face and exposed fangs, gigantic obsidian-black Gothic plate with towering sharp pauldrons, crimson blood-metal ornament, two-handed blood-dark greatblade. Upgraded engine of destruction, armored not courtly.",
+    "definition": {
+      "id": "sanguine_lord",
+      "name": "Sanguine Lord",
+      "description": "\"Upgraded Knight. A vampiric engine of destruction.\",",
+      "special": "LIFESTEAL",
+      "tier": "ELITE",
+      "kind": "UNDEAD",
+      "stats": "damage: 50, hp: 200, speed: 8, defense: 20",
+      "cost": "[ResourceType.BLOOD]: 3000, [ResourceType.REFINED_OBSIDIAN]: 100",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/sanguine_lord.png"
+  },
+  {
+    "id": "lich",
+    "name": "Arch Lich",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-dd4d1bb2-285d-4f08-996a-4d34aa40cbc7.png",
+    "prompt": "Use case: stylized-concept. ONE SQUARE ARMY UNIT PORTRAIT for Nocturnal Dominion, a dark vampire strategy game. Original character art with the rich Gothic fantasy strategy-portrait presentation of Heroes of Might and Magic V and the grim aristocratic undead mood of Total War Warhammer Vampire Counts; do not copy a named existing character, insignia or game UI. Style: dramatic painterly high-fantasy game illustration with carefully modeled face, strong readable silhouette, rich material contrast, controlled brushwork, dark atmospheric background, not a photograph, not anime or cartoon, not a 3D screenshot. Square close upper-body composition, three-quarter face directed slightly toward viewer, head and characteristic weapon centrally composed with safe margin for square object-cover crops. Face and signature equipment must read at 64–80px; broad value masses, no busy crowd or distant full-body scene. Subject: One ancient skeletal dark caster with coherent ivory skull features, dark ornate high-collared robes, black obsidian shoulder guards, staff topped with a violet phylactery, restrained PURPLE necromantic fire in one skeletal hand, blood-red cloth lining. Regenerating sorcerer, not a melee knight. Upper torso, skull and staff close portrait.. ACTUAL GAME DEFINITION: Arch Lich; \"Dark casters with regeneration.\", Role CASTER; special REGENERATION; damage: 40, hp: 50, speed: 5, defense: 5. Preserve role and equipment rather than inventing unrelated abilities. Palette: charcoal black, cold desaturated metal, bone ivory and deep blood RED. For spirits icy BLUE spectral light; for dark casters alchemical PURPLE magic. Absolutely NO GREEN, no green glow, moss, green skin or green background. Dramatic cold key light, deep warm crimson shadows, subtle rim light separates silhouette from dark background. Detailed coherent anatomy, convincing face, grounded armor construction. No writing, numbers, logos, watermarks, UI border or decorative card frame. One unit only. Opaque dark background.",
+    "definition": {
+      "id": "lich",
+      "name": "Arch Lich",
+      "description": "\"Dark casters with regeneration.\",",
+      "special": "REGENERATION",
+      "tier": "CASTER",
+      "kind": "UNDEAD",
+      "stats": "damage: 40, hp: 50, speed: 5, defense: 5",
+      "cost": "[ResourceType.CONCENTRATED_ESSENCE]: 20, [ResourceType.BONE]: 1000",
+      "requiredBuilding": "cursed_library"
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/lich.png"
+  },
+  {
+    "id": "ancient_lich",
+    "name": "Ancient Lich",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-0d00c4d3-86e6-4763-9f38-091e30bc7472.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Ancient Lich. Source description: \"Upgraded Lich. Phylactery ensures one always survives retreat.\", Role CASTER; ability SURVIVOR; damage: 90, hp: 100, speed: 6, defense: 10.\nDesign: Ancient royal skeletal archmage, eroded ivory skull beneath towering black crown, elaborate black-violet ceremonial armor and high collar, levitating cracked violet phylactery orb surrounded by dark purple soul runes. Clearly older and grander than standard lich.",
+    "definition": {
+      "id": "ancient_lich",
+      "name": "Ancient Lich",
+      "description": "\"Upgraded Lich. Phylactery ensures one always survives retreat.\",",
+      "special": "SURVIVOR",
+      "tier": "CASTER",
+      "kind": "UNDEAD",
+      "stats": "damage: 90, hp: 100, speed: 6, defense: 10",
+      "cost": "[ResourceType.VOID_CRYSTALS]: 10, [ResourceType.CONCENTRATED_ESSENCE]: 100",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/ancient_lich.png"
+  },
+  {
+    "id": "bone_dragon",
+    "name": "Bone Dragon",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-e59eec36-a714-4745-a229-31487064f5ec.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Bone Dragon. Source description: \"The ultimate terror.\", Role GOD; ability LAST_STAND; damage: 300, hp: 1500, speed: 9, defense: 30.\nDesign: Enormous skeletal DRAGON portrait, ivory horned reptilian skull and long vertebral neck, jagged teeth, wing-bone roots framing head, faint blood-red ember eyes and crimson mist. No human or rider, no fleshy scales.",
+    "definition": {
+      "id": "bone_dragon",
+      "name": "Bone Dragon",
+      "description": "\"The ultimate terror.\",",
+      "special": "LAST_STAND",
+      "tier": "GOD",
+      "kind": "UNDEAD",
+      "stats": "damage: 300, hp: 1500, speed: 9, defense: 30",
+      "cost": "[ResourceType.VOID_CRYSTALS]: 150, [ResourceType.CONCENTRATED_ESSENCE]: 300, [ResourceType.BONE]: 20000",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/bone_dragon.png"
+  },
+  {
+    "id": "dracolich",
+    "name": "Dracolich",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-6e2e95bf-b7f1-4c47-be23-030594976e94.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Dracolich. Source description: \"God of Death. Cannot be fully destroyed if one remains.\", Role GOD; ability SURVIVOR; damage: 800, hp: 5000, speed: 10, defense: 50.\nDesign: Godlike undead DRAGON portrait, enormous obsidian-black fossil skull with branching crown horns, violet soul burning inside skull and ribbed neck, floating purple void crystals and necromantic smoke, skeletal wing roots. Dark black/purple silhouette distinct from ivory bone dragon.",
+    "definition": {
+      "id": "dracolich",
+      "name": "Dracolich",
+      "description": "\"God of Death. Cannot be fully destroyed if one remains.\",",
+      "special": "SURVIVOR",
+      "tier": "GOD",
+      "kind": "UNDEAD",
+      "stats": "damage: 800, hp: 5000, speed: 10, defense: 50",
+      "cost": "[ResourceType.VOID_CRYSTALS]: 500, [ResourceType.SOULS]: 10000",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/dracolich.png"
+  },
+  {
+    "id": "vampire_lord_hero",
+    "name": "Minor Lord",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-7b944663-6d06-4928-b83e-2d32da19494b.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Minor Lord. Source description: \"A vassal lord. Buffs army. Requires a free Hero Slot (Manor/Throne).\", Role HERO; ability LEADER; damage: 100, hp: 1000, speed: 8, defense: 30.\nDesign: Aristocratic adult male vampire army commander, pale refined face, swept-back white hair, subtle fangs, regal crimson court coat, black armored high collar, silver command brooch and small blood-red banner behind shoulder. Vassal lord leader, sophisticated not juggernaut.",
+    "definition": {
+      "id": "vampire_lord_hero",
+      "name": "Minor Lord",
+      "description": "\"A vassal lord. Buffs army. Requires a free Hero Slot (Manor/Throne).\",",
+      "special": "LEADER",
+      "tier": "HERO",
+      "kind": "UNDEAD",
+      "stats": "damage: 100, hp: 1000, speed: 8, defense: 30",
+      "cost": "[ResourceType.INFLUENCE]: 5000, [ResourceType.BLOOD]: 20000",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_lord_hero.png"
+  },
+  {
+    "id": "sellsword",
+    "name": "Sellsword Veteran",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-6e0c127e-e05f-4b2c-b379-5ada08091a92.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Sellsword Veteran. Source description: \"Human fighters who care only for coin. Reliable front-liners.\", Role TANK; ability NONE; damage: 8, hp: 35, speed: 5, defense: 6.\nDesign: Living grizzled scarred mercenary veteran, close-cropped hair and beard, patched practical steel and leather armor, dented round shield and sword, coin medallion. Hard pragmatic hired frontliner, no holy glow.",
+    "definition": {
+      "id": "sellsword",
+      "name": "Sellsword Veteran",
+      "description": "\"Human fighters who care only for coin. Reliable front-liners.\",",
+      "special": "NONE",
+      "tier": "TANK",
+      "kind": "MERCENARY",
+      "stats": "damage: 8, hp: 35, speed: 5, defense: 6",
+      "cost": "[ResourceType.GOLD]: 500",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/sellsword.png"
+  },
+  {
+    "id": "heavy_arbalest",
+    "name": "Heavy Arbalest",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-22e6417b-7398-44b9-bb87-925b29fcd33f.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Heavy Arbalest. Source description: \"Mercenary crossbowmen with armor-piercing bolts.\", Role ELITE; ability NONE; damage: 20, hp: 20, speed: 3, defense: 4.\nDesign: Living stocky professional mercenary crossbowman, heavy steel helmet and breastplate, dark leather, enormous clearly visible steel windlass arbalest with armor-piercing bolt and cranking mechanism, confident paid veteran.",
+    "definition": {
+      "id": "heavy_arbalest",
+      "name": "Heavy Arbalest",
+      "description": "\"Mercenary crossbowmen with armor-piercing bolts.\",",
+      "special": "NONE",
+      "tier": "ELITE",
+      "kind": "MERCENARY",
+      "stats": "damage: 20, hp: 20, speed: 3, defense: 4",
+      "cost": "[ResourceType.GOLD]: 1000, [ResourceType.IRON]: 50",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/heavy_arbalest.png"
+  },
+  {
+    "id": "cultist_warlock",
+    "name": "Cultist Warlock",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-c55c4496-28f8-41ae-8f9a-bddb955eabd2.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Cultist Warlock. Source description: \"Mad sorcerers seeking forbidden power.\", Role CASTER; ability LIFESTEAL; damage: 30, hp: 40, speed: 6, defense: 2.\nDesign: Living mad human sorcerer, gaunt wild-eyed face, ragged black and burgundy hooded robes, forbidden tome, purple alchemical blood sorcery coils around hand and staff. Human flesh, not skeleton or lich.",
+    "definition": {
+      "id": "cultist_warlock",
+      "name": "Cultist Warlock",
+      "description": "\"Mad sorcerers seeking forbidden power.\",",
+      "special": "LIFESTEAL",
+      "tier": "CASTER",
+      "kind": "MERCENARY",
+      "stats": "damage: 30, hp: 40, speed: 6, defense: 2",
+      "cost": "[ResourceType.GOLD]: 2000, [ResourceType.SOULS]: 100",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/cultist_warlock.png"
+  },
+  {
+    "id": "peasant_militia",
+    "name": "Peasant Militia",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-283d3859-fbf8-4748-8cb1-bc216a8ff2e3.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Peasant Militia. Source description: \"Armed with pitchforks and torches.\", Role SWARM; ability NONE; damage: 2, hp: 6, speed: 4, defense: 0.\nDesign: Living frightened but determined peasant, dirty coarse brown tunic, no armor, pitchfork prominently beside face and burning torch. Humble village recruit.",
+    "definition": {
+      "id": "peasant_militia",
+      "name": "Peasant Militia",
+      "description": "\"Armed with pitchforks and torches.\",",
+      "special": "NONE",
+      "tier": "SWARM",
+      "kind": "HUMAN",
+      "stats": "damage: 2, hp: 6, speed: 4, defense: 0",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/peasant_militia.png"
+  },
+  {
+    "id": "town_guard",
+    "name": "Town Guard",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-0364a96f-8d09-42d7-b0c1-9dc39b8cb55a.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Town Guard. Source description: \"Trained defenders.\", Role TANK; ability NONE; damage: 5, hp: 20, speed: 4, defense: 5.\nDesign: Living disciplined municipal guard, practical nasal steel helmet, mail and faded red town tabard, upright spear and utilitarian shield. Ordinary trained defender.",
+    "definition": {
+      "id": "town_guard",
+      "name": "Town Guard",
+      "description": "\"Trained defenders.\",",
+      "special": "NONE",
+      "tier": "TANK",
+      "kind": "HUMAN",
+      "stats": "damage: 5, hp: 20, speed: 4, defense: 5",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/town_guard.png"
+  },
+  {
+    "id": "crossbowman",
+    "name": "Crossbowman",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-3f842e4c-e12d-4b5d-ba59-90b9409c3d6f.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Crossbowman. Source description: \"Ranged defenders with heavy bolts.\", Role SWARM; ability NONE; damage: 8, hp: 12, speed: 4, defense: 2.\nDesign: Living lean young crossbow defender, open kettle helmet, light padded jack and red scarf, clearly visible wooden crossbow held across chest with heavy bolt. No heavy plate.",
+    "definition": {
+      "id": "crossbowman",
+      "name": "Crossbowman",
+      "description": "\"Ranged defenders with heavy bolts.\",",
+      "special": "NONE",
+      "tier": "SWARM",
+      "kind": "HUMAN",
+      "stats": "damage: 8, hp: 12, speed: 4, defense: 2",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/crossbowman.png"
+  },
+  {
+    "id": "battle_priest",
+    "name": "Battle Priest",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-2351a3af-6b9e-4a9b-8470-235d42045a3f.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Battle Priest. Source description: \"Heals allies and blesses weapons.\", Role SUPPORT; ability REGENERATION; damage: 5, hp: 25, speed: 5, defense: 5.\nDesign: Living mature stern war priest, tonsured grey hair, mail under ivory and red vestments, iron mace and glowing warm ivory-gold healing reliquary. Gentle golden blessing around hand.",
+    "definition": {
+      "id": "battle_priest",
+      "name": "Battle Priest",
+      "description": "\"Heals allies and blesses weapons.\",",
+      "special": "REGENERATION",
+      "tier": "SUPPORT",
+      "kind": "HUMAN",
+      "stats": "damage: 5, hp: 25, speed: 5, defense: 5",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/battle_priest.png"
+  },
+  {
+    "id": "crusader",
+    "name": "Holy Crusader",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-0f4fd7f3-fcf7-4c7d-84be-54d1de8fe1dd.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Holy Crusader. Source description: \"Heavily armored knight sworn to destroy evil.\", Role ELITE; ability NONE; damage: 20, hp: 80, speed: 6, defense: 15.\nDesign: Living righteous heavily armored knight, polished battered steel and ivory plate, red tabard, great sword and tall shield with warm golden holy seal. Noble human face visible through raised visor.",
+    "definition": {
+      "id": "crusader",
+      "name": "Holy Crusader",
+      "description": "\"Heavily armored knight sworn to destroy evil.\",",
+      "special": "NONE",
+      "tier": "ELITE",
+      "kind": "HUMAN",
+      "stats": "damage: 20, hp: 80, speed: 6, defense: 15",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/crusader.png"
+  },
+  {
+    "id": "inquisitor",
+    "name": "Inquisitor",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-b2a8bf8d-7920-4686-9558-60c341ddaae8.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Inquisitor. Source description: \"Fanatics who burn the impure.\", Role ELITE; ability NONE; damage: 25, hp: 40, speed: 6, defense: 5.\nDesign: Living austere zealous older inquisitor, severe angular face, dark ceremonial armor, deep red vestments, iron brazier torch with orange flames and book of judgments. Fanatical executioner authority.",
+    "definition": {
+      "id": "inquisitor",
+      "name": "Inquisitor",
+      "description": "\"Fanatics who burn the impure.\",",
+      "special": "NONE",
+      "tier": "ELITE",
+      "kind": "HUMAN",
+      "stats": "damage: 25, hp: 40, speed: 6, defense: 5",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/inquisitor.png"
+  },
+  {
+    "id": "witch_hunter",
+    "name": "Witch Hunter",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-65f09392-ca92-4050-adb2-6736220e4be9.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Witch Hunter. Source description: \"Inquisitorial agents trained to kill mages and beasts.\", Role CASTER; ability NONE; damage: 45, hp: 60, speed: 7, defense: 10.\nDesign: Living female inquisitorial mage hunter, sharp watchful face, broad brim black hat, practical black leather coat, silver dagger and rune-warded book, red wax seals. No magic casting, no firearms.",
+    "definition": {
+      "id": "witch_hunter",
+      "name": "Witch Hunter",
+      "description": "\"Inquisitorial agents trained to kill mages and beasts.\",",
+      "special": "NONE",
+      "tier": "CASTER",
+      "kind": "HUMAN",
+      "stats": "damage: 45, hp: 60, speed: 7, defense: 10",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/witch_hunter.png"
+  },
+  {
+    "id": "bombard_cannon",
+    "name": "Bombard Cannon",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-2be4f802-07cc-4b8c-b0c6-951e38764d3e.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Bombard Cannon. Source description: \"Heavy siege weaponry funded by the Guilds.\", Role CASTER; ability NONE; damage: 80, hp: 40, speed: 1, defense: 0.\nDesign: The unit is a HUGE medieval guild-funded iron bombard cannon, NOT a person portrait. Center massive dark iron muzzle in three-quarter view, thick wooden carriage and wheels, iron bands, red guild pennant, smoke and glowing embers. Artillery fills frame.",
+    "definition": {
+      "id": "bombard_cannon",
+      "name": "Bombard Cannon",
+      "description": "\"Heavy siege weaponry funded by the Guilds.\",",
+      "special": "NONE",
+      "tier": "CASTER",
+      "kind": "HUMAN",
+      "stats": "damage: 80, hp: 40, speed: 1, defense: 0",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/bombard_cannon.png"
+  },
+  {
+    "id": "vampire_hunter",
+    "name": "Legendary Hunter",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-ed68f20d-3cf8-42b0-b98e-c18f56a54aad.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Legendary Hunter. Source description: \"A professional slayer (Van Helsing) of your kind.\", Role HERO; ability EVASION; damage: 40, hp: 150, speed: 9, defense: 15.\nDesign: Living seasoned legendary vampire slayer, weathered handsome older face, long grey swept hair, leather travel coat, high collar, silver stakes and compact ornate crossbow. Battle-tested heroic individual, distinct from broad-brim witch hunter: no hat.",
+    "definition": {
+      "id": "vampire_hunter",
+      "name": "Legendary Hunter",
+      "description": "\"A professional slayer (Van Helsing) of your kind.\",",
+      "special": "EVASION",
+      "tier": "HERO",
+      "kind": "HUMAN",
+      "stats": "damage: 40, hp: 150, speed: 9, defense: 15",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/vampire_hunter.png"
+  },
+  {
+    "id": "seraphim",
+    "name": "Seraphim",
+    "source": "C:\\Users\\Boris\\.codex\\generated_images\\01a0f866-b0d1-7a02-a71b-5acadf5b6107\\exec-99894486-6a2e-44d0-8b2d-6853b9b143b1.png",
+    "prompt": "Create one square dark fantasy strategy-game army portrait matching the reference's gritty realistic illustrative rendering, strong chiaroscuro, finely detailed materials and smoky dark background. Heroes of Might and Magic V / dark Gothic vampire warfare mood. Close upper-body / head-and-signature-weapon framing, strong silhouette readable at 40 pixels. Single unit, no text, border, interface, logo or montage. Keep face and signature equipment within central safe area. Palette charcoal, steel, crimson; NO GREEN anywhere. Living humans have normal living skin and eyes, no fangs or decay. Spirits blue; forbidden magic purple; holy magic warm gold/ivory. Reference is for rendering and lighting only; invent a distinct character, pose, clothing and silhouette from the brief. \nUNIT: Seraphim. Source description: \"A biblically accurate angel of burning fire.\", Role GOD; ability FLYING; damage: 120, hp: 1000, speed: 9, defense: 30.\nDesign: Biblically strange NONHUMANOID angel of burning fire: concentric radiant gold eye-rings interwoven with six huge ivory feathered wings, central blazing eye, orange-red sacred flames. No human body or woman, cosmic terrifying holy army entity.",
+    "definition": {
+      "id": "seraphim",
+      "name": "Seraphim",
+      "description": "\"A biblically accurate angel of burning fire.\",",
+      "special": "FLYING",
+      "tier": "GOD",
+      "kind": "HUMAN",
+      "stats": "damage: 120, hp: 1000, speed: 9, defense: 30",
+      "cost": "",
+      "requiredBuilding": ""
+    },
+    "status": "installed in game via types/units.ts",
+    "installedPath": "public/assets/units/seraphim.png"
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": "desktop_day_16x9",
+    "size": "4k",
+    "path": "art/dominion-variants/exports/4k/desktop_day_16x9.png",
+    "width": 3840,
+    "height": 2160,
+    "bytes": 14795527,
+    "sha256": "9F3066663BF70E0EC860A2FB6B9053B037B753829E88E1CA9F4E22D200085E8C"
+  },
+  {
+    "id": "desktop_day_16x9",
+    "size": "2k",
+    "path": "art/dominion-variants/exports/2k/desktop_day_16x9.png",
+    "width": 2048,
+    "height": 1152,
+    "bytes": 4527357,
+    "sha256": "4CF51BCEFDAE133A99786728D99D4A80F65D9E27417C9B63F8680DADEC9C45B0"
+  },
+  {
+    "id": "desktop_day_16x9",
+    "size": "native",
+    "path": "art/dominion-variants/desktop_day_16x9.png",
+    "width": 1672,
+    "height": 941,
+    "bytes": 3240793,
+    "sha256": "E457B39D3D0CD4528CA5394C6BD003E521FBF1D3C26B2CB9F0C358122F43C578"
+  },
+  {
+    "id": "desktop_night_16x9",
+    "size": "4k",
+    "path": "art/dominion-variants/exports/4k/desktop_night_16x9.png",
+    "width": 3840,
+    "height": 2160,
+    "bytes": 13475437,
+    "sha256": "F9B3441989CB40208CC03CF6D991C23F3DBE63AB4ABE073AAEFD1F148C343D29"
+  },
+  {
+    "id": "desktop_night_16x9",
+    "size": "2k",
+    "path": "art/dominion-variants/exports/2k/desktop_night_16x9.png",
+    "width": 2048,
+    "height": 1152,
+    "bytes": 4216894,
+    "sha256": "58D3ADBCB4BE020FD8D777798864C8CD37F709640E0EE8812D8B13E5C57AE08C"
+  },
+  {
+    "id": "desktop_night_16x9",
+    "size": "native",
+    "path": "art/dominion-variants/desktop_night_16x9.png",
+    "width": 1672,
+    "height": 941,
+    "bytes": 2866352,
+    "sha256": "AE3F32491B6F2D9167CA281F5F150B5391F781493A6429615FD7CE5AD70F6DD6"
+  },
+  {
+    "id": "mobile_day_9x16",
+    "size": "4k",
+    "path": "art/dominion-variants/exports/4k/mobile_day_9x16.png",
+    "width": 2160,
+    "height": 3840,
+    "bytes": 14738472,
+    "sha256": "85EAF2D41F6E5C46E3B1895E2198703A8BB592A80E76C6C732275FE0E724AC2C"
+  },
+  {
+    "id": "mobile_day_9x16",
+    "size": "2k",
+    "path": "art/dominion-variants/exports/2k/mobile_day_9x16.png",
+    "width": 1152,
+    "height": 2048,
+    "bytes": 4509655,
+    "sha256": "B525E2758735B136E760B5A27D8A4244B2AF66430E0B9369C2706827AAE3189C"
+  },
+  {
+    "id": "mobile_day_9x16",
+    "size": "native",
+    "path": "art/dominion-variants/mobile_day_9x16.png",
+    "width": 941,
+    "height": 1672,
+    "bytes": 3242209,
+    "sha256": "2E7D6E08C8EA4C1CA1ED13CF9949F949B38E80D6917EEA47E1104E9F039CD37D"
+  },
+  {
+    "id": "mobile_night_9x16",
+    "size": "4k",
+    "path": "art/dominion-variants/exports/4k/mobile_night_9x16.png",
+    "width": 2160,
+    "height": 3840,
+    "bytes": 13735570,
+    "sha256": "1152F48AC338CF04F796D7F4D2B4294ACA76D33226CA4E20BCC8C18063576DC6"
+  },
+  {
+    "id": "mobile_night_9x16",
+    "size": "2k",
+    "path": "art/dominion-variants/exports/2k/mobile_night_9x16.png",
+    "width": 1152,
+    "height": 2048,
+    "bytes": 4292033,
+    "sha256": "925A0201120C1620304B31F3D71CEA6F11BEADED67B1E8605F034987D4EEDCAC"
+  },
+  {
+    "id": "mobile_night_9x16",
+    "size": "native",
+    "path": "art/dominion-variants/mobile_night_9x16.png",
+    "width": 941,
+    "height": 1672,
+    "bytes": 2924509,
+    "sha256": "0E7001C39A957DCE6288650D33FF307DB96D879CEB8CF824DD8A3445060A3BEE"
+  },
+  {
+    "id": "near_black_leather_glyphs",
+    "size": "4k",
+    "path": "art/dominion-variants/exports/4k/near_black_leather_glyphs.png",
+    "width": 4096,
+    "height": 4096,
+    "bytes": 17387453,
+    "sha256": "E9B0711CFEC55B09C55C555A84C20B8E7DDFBF7F4DA7B69F6271559C888F2FDE"
+  },
+  {
+    "id": "near_black_leather_glyphs",
+    "size": "2k",
+    "path": "art/dominion-variants/exports/2k/near_black_leather_glyphs.png",
+    "width": 2048,
+    "height": 2048,
+    "bytes": 6109520,
+    "sha256": "B799BA953A2315D9BD90161A945E0A6767D098CB584D7C24FB070D84211B0320"
+  },
+  {
+    "id": "near_black_leather_glyphs",
+    "size": "native",
+    "path": "art/dominion-variants/near_black_leather_glyphs.png",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3140808,
+    "sha256": "B7055C73131F4F8F5A457CFDCFE202968A2071EEEA028318DE89A07498647CB1"
+  }
+]

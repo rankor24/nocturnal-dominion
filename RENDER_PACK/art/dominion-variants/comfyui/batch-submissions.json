@@ -1,0 +1,26 @@
+[
+  {
+    "id": "desktop_night_16x9",
+    "promptId": "819d8b01-7f66-46a8-aac2-4a48b495a2b8",
+    "number": 1,
+    "nodeErrors": {}
+  },
+  {
+    "id": "mobile_day_9x16",
+    "promptId": "889f0e83-1188-423a-befa-f9ecacd7b5ba",
+    "number": 2,
+    "nodeErrors": {}
+  },
+  {
+    "id": "mobile_night_9x16",
+    "promptId": "dd4c8b17-0152-449a-9534-d7fb5edaf4fb",
+    "number": 3,
+    "nodeErrors": {}
+  },
+  {
+    "id": "near_black_leather_glyphs",
+    "promptId": "f9a3a324-1480-45aa-9f19-c03aed2482f1",
+    "number": 4,
+    "nodeErrors": {}
+  }
+]

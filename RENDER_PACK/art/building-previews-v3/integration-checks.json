@@ -1,0 +1,289 @@
+[
+  {
+    "id": "dark_citadel",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "blood_silo",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "ossuary",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "soul_cairn",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "treasury",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "warehouse",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "armory_storage",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "crimson_vault",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "spirit_tower",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "fortified_depot",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "dimensional_pocket",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "blood_font",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "human_pen",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "feeding_pit",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "slave_quarters",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "crimson_reservoir",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "soul_conduit",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "graveyard",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "quarry",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "bone_carver",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "catacomb_complex",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "blood_forge",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "obsidian_smelter",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "necrotic_armory",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "vampire_manor",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "throne_of_night",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "spire_of_wailing",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "dueling_grounds",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "bone_bowyer",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "sanguine_fletcher",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "cursed_library",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "hall_of_lords",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "blood_altar",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "alchemy_wing",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "void_rift",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "necromancy_sanctum",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "whispering_totem",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "shadow_siphon",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "blood_tax_office",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "cultist_lodge",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  },
+  {
+    "id": "shadow_market",
+    "http": 200,
+    "type": "image/png",
+    "sourceMatches": true,
+    "built": true
+  }
+]

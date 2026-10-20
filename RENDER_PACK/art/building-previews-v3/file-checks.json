@@ -1,0 +1,453 @@
+[
+  {
+    "id": "alchemy_wing",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "armory_storage",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "blood_altar",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "blood_font",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "blood_forge",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "blood_silo",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "blood_tax_office",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "bone_bowyer",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "bone_carver",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "catacomb_complex",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "crimson_reservoir",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "crimson_vault",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "cultist_lodge",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "cursed_library",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "dark_citadel",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "dimensional_pocket",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "dueling_grounds",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "feeding_pit",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "fortified_depot",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "graveyard",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "hall_of_lords",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "human_pen",
+    "width": 1199,
+    "height": 1312,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "necromancy_sanctum",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "necrotic_armory",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "obsidian_smelter",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "ossuary",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "quarry",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "sanguine_fletcher",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "shadow_market",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "shadow_siphon",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "slave_quarters",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "soul_cairn",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "soul_conduit",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "spire_of_wailing",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "spirit_tower",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "throne_of_night",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "treasury",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "vampire_manor",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "void_rift",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      1,
+      0,
+      1,
+      0
+    ]
+  },
+  {
+    "id": "warehouse",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "whispering_totem",
+    "width": 1254,
+    "height": 1254,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

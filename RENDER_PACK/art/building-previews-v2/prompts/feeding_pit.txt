@@ -1,0 +1,1 @@
+Reuse existing coarse-pixel Feeding Pit preview, retaining its accepted bone-rim design.

@@ -1,0 +1,130 @@
+{
+  "prompt": [
+    4,
+    "f9a3a324-1480-45aa-9f19-c03aed2482f1",
+    {
+      "1": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "nocturnal-dominion-variants-20261019/near_black_leather_glyphs.png"
+        }
+      },
+      "4": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "1",
+            0
+          ],
+          "upscale_method": "bicubic",
+          "width": 4096,
+          "height": 4096,
+          "crop": "disabled"
+        }
+      },
+      "5": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "4",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/near_black_leather_glyphs_4k"
+        }
+      },
+      "6": {
+        "class_type": "ImageScale",
+        "inputs": {
+          "image": [
+            "4",
+            0
+          ],
+          "upscale_method": "bicubic",
+          "width": 2048,
+          "height": 2048,
+          "crop": "disabled"
+        }
+      },
+      "7": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "6",
+            0
+          ],
+          "filename_prefix": "nocturnal_dominion_20261019/near_black_leather_glyphs_2k"
+        }
+      }
+    },
+    {
+      "client_id": "nocturnal-dominion-art-20261019",
+      "create_time": 1792428631667
+    },
+    [
+      "7",
+      "5"
+    ]
+  ],
+  "outputs": {
+    "5": {
+      "images": [
+        {
+          "filename": "near_black_leather_glyphs_4k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    },
+    "7": {
+      "images": [
+        {
+          "filename": "near_black_leather_glyphs_2k_00001_.png",
+          "subfolder": "nocturnal_dominion_20261019",
+          "type": "output"
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "f9a3a324-1480-45aa-9f19-c03aed2482f1",
+          "timestamp": 1792428693227
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [],
+          "prompt_id": "f9a3a324-1480-45aa-9f19-c03aed2482f1",
+          "timestamp": 1792428693295
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "f9a3a324-1480-45aa-9f19-c03aed2482f1",
+          "timestamp": 1792428695416
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "5": {
+      "node_id": "5",
+      "display_node": "5",
+      "parent_node": null,
+      "real_node_id": "5"
+    },
+    "7": {
+      "node_id": "7",
+      "display_node": "7",
+      "parent_node": null,
+      "real_node_id": "7"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "browser": "Codex built-in browser",
+  "checked": {
+    "dayAndNightImageSwitch": true,
+    "dayAndNightDownloadLinkSwitch": true,
+    "plainBlackComparison": true,
+    "leatherMode": true,
+    "strength70Then55": true
+  },
+  "consoleErrors": [],
+  "observedImageResources": [
+    "http://127.0.0.1:3000/art/dominion-variants/exports/2k/desktop_night_16x9.png",
+    "http://127.0.0.1:3000/art/dominion-variants/exports/2k/mobile_night_9x16.png",
+    "http://127.0.0.1:3000/public/assets/buildings/dark_citadel.png",
+    "http://127.0.0.1:3000/public/assets/buildings/vampire_manor.png",
+    "http://127.0.0.1:3000/public/assets/buildings/throne_of_night.png",
+    "http://127.0.0.1:3000/art/dominion-variants/comparison/trial-lanczos-crop.png",
+    "http://127.0.0.1:3000/art/dominion-variants/comparison/trial-ultrasharp-crop.png",
+    "http://127.0.0.1:3000/art/dominion-variants/near_black_leather_glyphs.png",
+    "http://127.0.0.1:3000/public/assets/dominion/citadel-night.png"
+  ]
+}

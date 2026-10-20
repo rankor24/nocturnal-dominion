@@ -1,0 +1,212 @@
+[
+  {
+    "path": "assets/units/zombie.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/rotting_hulk.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/skeleton_warrior.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/skeleton_archer.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/skeleton_champion.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/spectre.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/banshee.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/blood_knight.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/vampire_marksman.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/sanguine_lord.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/lich.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/ancient_lich.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/bone_dragon.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/dracolich.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/vampire_lord_hero.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/sellsword.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/heavy_arbalest.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/cultist_warlock.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/peasant_militia.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/town_guard.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/crossbowman.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/battle_priest.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/crusader.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/inquisitor.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/witch_hunter.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/bombard_cannon.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/vampire_hunter.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/units/seraphim.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/dominion/citadel-day.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/dominion/citadel-night.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  }
+]

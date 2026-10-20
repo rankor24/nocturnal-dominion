@@ -1,0 +1,51 @@
+[
+  {
+    "path": "assets/factions/church_inquisition.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/house_dracul.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/house_lilitu.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/house_necros.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/merchant_guild.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/peasant_villages.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  },
+  {
+    "path": "assets/factions/vampire_hunters.png",
+    "status": 200,
+    "contentType": [
+      "image/png"
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "prompt": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "nocturnal-dominion-variants-20261019/near_black_leather_glyphs.png"
+      }
+    },
+    "4": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": [
+          "1",
+          0
+        ],
+        "upscale_method": "bicubic",
+        "width": 4096,
+        "height": 4096,
+        "crop": "disabled"
+      }
+    },
+    "5": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "4",
+          0
+        ],
+        "filename_prefix": "nocturnal_dominion_20261019/near_black_leather_glyphs_4k"
+      }
+    },
+    "6": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": [
+          "4",
+          0
+        ],
+        "upscale_method": "bicubic",
+        "width": 2048,
+        "height": 2048,
+        "crop": "disabled"
+      }
+    },
+    "7": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "6",
+          0
+        ],
+        "filename_prefix": "nocturnal_dominion_20261019/near_black_leather_glyphs_2k"
+      }
+    }
+  },
+  "client_id": "nocturnal-dominion-art-20261019"
+}

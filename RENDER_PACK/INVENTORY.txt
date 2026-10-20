@@ -1,0 +1,1243 @@
+NOCTURNAL DOMINION - COMPLETE LOCAL RENDER PACK
+Created: 2026-10-20T21:30:38
+
+All source art folders and public/assets were copied without changing originals.
+Earlier generated images from this game session are included when their exact bytes
+are not already represented. Matching generated originals are mapped in INVENTORY.json.
+The original folder structure is preserved so included HTML galleries retain their links.
+
+Image files: 277 (including duplicate game/source copies and reference screenshots)
+Unique image contents: 197
+4K exports: 5 | 2K exports: 5
+
+START HERE
+4K: art/dominion-variants/exports/4k/
+2K: art/dominion-variants/exports/2k/
+New desktop/mobile/background natives: art/dominion-variants/
+Buildings: art/building-previews-v3/ (41 named buildings)
+Army: art/army-portraits-v1/ (28 named units, including Minor Lord and human armies)
+Court: art/court-portraits-v1/ (7 faction portraits)
+Main hero options: art/main-lord-options/ (4 portraits; not installed)
+Original day/night banners: public/assets/dominion/
+Earlier building trials: art/building-previews-v2/
+Other earlier session renders: earlier-session-renders/
+
+RESOLUTION NOTES
+4K applies to the four Dominion scenes and the background texture only.
+Portraits/buildings retain their original resolution; there are no 4K portrait exports.
+Desktop 4K = 3840x2160; mobile 4K = 2160x3840; texture = 4096x4096.
+Desktop 2K = 2048x1152; mobile 2K = 1152x2048; texture = 2048x2048.
+Scene exports use ComfyUI 4x-UltraSharp upscaling and exact sizing, not native 4K generation.
+The near-black texture uses a gentle bicubic resize to preserve its low contrast.
+New scene variants, texture, and main hero options are proposals, not live-game changes.
+WebP files are current runtime game assets; PNG masters are also preserved.
+
+4K FILES
+art/dominion-variants/exports/4k/desktop_day_16x9.png | 3840x2160
+art/dominion-variants/exports/4k/desktop_night_16x9.png | 3840x2160
+art/dominion-variants/exports/4k/mobile_day_9x16.png | 2160x3840
+art/dominion-variants/exports/4k/mobile_night_9x16.png | 2160x3840
+art/dominion-variants/exports/4k/near_black_leather_glyphs.png | 4096x4096
+
+FULL IMAGE INVENTORY
+Paths are relative to RENDER_PACK. SHA256 verifies exact file contents.
+
+art/army-portraits-v1/ancient_lich.png
+  1254x1254 | 3,045,154 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: dd44b481dda0af635a43d7c8f66082d84a9e0c2b6d2833debcfca45b89699450
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\ancient_lich.png
+art/army-portraits-v1/banshee.png
+  1254x1254 | 2,986,124 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 5da2223645cde842fb77a6ee8115540f6013df33f5d7b67d03a9f93f7a127ee8
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\banshee.png
+art/army-portraits-v1/battle_priest.png
+  1254x1254 | 2,961,603 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 71d5a9af0a7076a3b508699dca85bea5e8761ba67810ff0d747a5ab6ade730d7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\battle_priest.png
+art/army-portraits-v1/blood_knight.png
+  1254x1254 | 2,758,273 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 3a12759b2d64e96a764bb1a2d50d42f76b3298b73690a35b673c7036621edba2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\blood_knight.png
+art/army-portraits-v1/bombard_cannon.png
+  1254x1254 | 2,909,489 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: abced70c96ef9af56d6f2e4e17ae916e3eead7ce78448c97329c50c086a376d5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\bombard_cannon.png
+art/army-portraits-v1/bone_dragon.png
+  1254x1254 | 2,924,033 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: a0939d5d4b3824b53460db6ef4daf00db70e95a9c9b48e4d507a765fa86efcd1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\bone_dragon.png
+art/army-portraits-v1/crossbowman.png
+  1254x1254 | 2,523,227 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 89205da30135f61adcf10dc1292e48bf2105d3d06aa8ac718b9c3015d9ad2931
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\crossbowman.png
+art/army-portraits-v1/crusader.png
+  1254x1254 | 3,214,603 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 9a1175c5682d37a454b3dab91b857379edb2658d2b1284bdd75ad962df86377f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\crusader.png
+art/army-portraits-v1/cultist_warlock.png
+  1254x1254 | 2,881,938 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 32d6a7585968ed9d9afa66de4f3077052254d7f58ffc5cd73c4f6f6ca9baa9c5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\cultist_warlock.png
+art/army-portraits-v1/dracolich.png
+  1254x1254 | 3,010,199 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 2db9fb3b16199379324327ceeda2e51a58e7ab2f730111774038db3f5f2e1530
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\dracolich.png
+art/army-portraits-v1/heavy_arbalest.png
+  1254x1254 | 2,815,156 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 00ce76489d92a0d278826f00b38ce10a6c1d3095ca859f3189320880a226514a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\heavy_arbalest.png
+art/army-portraits-v1/in-game-army.png
+  673x946 | 39,311 bytes | Reference screenshot or comparison crop
+  SHA256: c030b8c591e9ab4caf26ec1d8c106a0e889a676a0e7a589f2e4ed639c596d16a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\in-game-army.png
+art/army-portraits-v1/inquisitor.png
+  1254x1254 | 2,731,961 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 2de3cd40433d7426b7100af05b7b5b5194cb827f4ee987a6d15a72035f1dd628
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\inquisitor.png
+art/army-portraits-v1/lich.png
+  1254x1254 | 2,822,561 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 04dd612b73be54fe937c887f58bf3871db71f4a0d380ead9aa7468ce26b06a27
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\lich.png
+art/army-portraits-v1/peasant_militia.png
+  1254x1254 | 2,767,584 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e46557ab4becc76a6236fbbf2f7e6279092b7ecc46a65da9d5e58a81e958e8ac
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\peasant_militia.png
+art/army-portraits-v1/rotting_hulk.png
+  1254x1254 | 2,944,753 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 5129103daa846c8be483a1ac76d4f4dfe743648dab074ea668d44218ff9a027a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\rotting_hulk.png
+art/army-portraits-v1/sanguine_lord.png
+  1254x1254 | 2,927,921 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: c2a77f3b7d32e4b61ab1edaaf0f372e3094ab616198c60106ec45394cc0110ed
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\sanguine_lord.png
+art/army-portraits-v1/sellsword.png
+  1254x1254 | 2,776,231 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: dc1003ada5f3e1b9b309c3a5d72d1594aa9c1dbbac895b8ea661466f8a46ff0d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\sellsword.png
+art/army-portraits-v1/seraphim.png
+  1254x1254 | 3,283,788 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 85c1af7958a0e2609199599f5a4219d35d0463ad4c26e1e8c024ec6ee1f6fab4
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\seraphim.png
+art/army-portraits-v1/skeleton_archer.png
+  1254x1254 | 2,553,056 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 73e60d772e3b3e49a140e350022d32b1c6f5ea1969e2ecf61ecfbded4766b343
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\skeleton_archer.png
+art/army-portraits-v1/skeleton_champion.png
+  1254x1254 | 2,861,315 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e2061aa40d473ceff5b06ec598aeda94a490cc2f106f2995755fb2909265c480
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\skeleton_champion.png
+art/army-portraits-v1/skeleton_warrior.png
+  1254x1254 | 2,554,647 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: bbe45423d53f3ccdf1a915c279fbf156ac133e910ac1092140dc9a98c3286011
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\skeleton_warrior.png
+art/army-portraits-v1/spectre.png
+  1254x1254 | 2,679,195 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: bfb5205b6b08ce71f52089d831d98fd75f5ae7037425a3ecd6a3745f46f855cc
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\spectre.png
+art/army-portraits-v1/town_guard.png
+  1254x1254 | 2,846,622 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 20330a5e1132f8e4444d04b88fd55e482ee03592a3e13a803807a4bf4715635e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\town_guard.png
+art/army-portraits-v1/vampire_hunter.png
+  1254x1254 | 2,878,535 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: c82a03689e78bc547196b8ff7876f8f1cc307ab712db8dbddf9c40e6aa1c71d5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\vampire_hunter.png
+art/army-portraits-v1/vampire_lord_hero.png
+  1254x1254 | 2,652,632 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 2358bbffb8627eb57f32d661bd79a681bfa6bae0f3446aaf7e19772b3419b406
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\vampire_lord_hero.png
+art/army-portraits-v1/vampire_marksman.png
+  1254x1254 | 2,733,317 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 4225a75b75391433d87fc7a1b3285d1f5cf9789a4800b0754ee640f8c1bf04c2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\vampire_marksman.png
+art/army-portraits-v1/witch_hunter.png
+  1254x1254 | 2,609,927 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 65918f9eb55e8e324e041df75854fb6277d8fe1bbc853e06b394125952a50225
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\witch_hunter.png
+art/army-portraits-v1/zombie.png
+  1254x1254 | 2,654,791 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 8d28f127bbf500414b361ac5021b90da14c44f969d5c792db5d9e7eaef32ee08
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\army-portraits-v1\zombie.png
+art/building-previews-v2/blood_font.png
+  1254x1254 | 1,410,560 bytes | Earlier building trial; not installed from this folder
+  SHA256: 3fcc99b04b5868fa2b9714a3678398246fa1bed6e7ef11265602914e40dbe2cb
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\blood_font.png
+art/building-previews-v2/blood_silo.png
+  1254x1254 | 1,442,629 bytes | Earlier building trial; not installed from this folder
+  SHA256: d397202dfdf33f29fc4555a9a15b1257b1b61ca142c34d629a230ef5a9c380ff
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\blood_silo.png
+art/building-previews-v2/dark_citadel.png
+  1254x1254 | 1,793,117 bytes | Earlier building trial; not installed from this folder
+  SHA256: 482cee842b8da1c831f9a737ff638c0b86bc206ee066872a4e07b97025388709
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\dark_citadel.png
+art/building-previews-v2/feeding_pit.png
+  1254x1254 | 1,409,192 bytes | Earlier building trial; not installed from this folder
+  SHA256: e7beea54e93ce9b5e4ea285b32cf357f13c89201dbb156333aeb1bf0829ec7c2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\feeding_pit.png
+art/building-previews-v2/human_pen.png
+  1254x1254 | 1,695,218 bytes | Earlier building trial; not installed from this folder
+  SHA256: 7bdf79809d125bfd20b28b4bf9406d0b97d70164e97e0c01c01322d20625a0e9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\human_pen.png
+art/building-previews-v2/slave_quarters.png
+  1254x1254 | 1,786,561 bytes | Earlier building trial; not installed from this folder
+  SHA256: 4f991a19c9da4ee994a921323034ec5558bacba8bc4eddd7f202008638638896
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v2\slave_quarters.png
+art/building-previews-v3/alchemy_wing.png
+  1254x1254 | 1,541,188 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: f90c167d65ca2e95239348eec2daf3311f7b006894667e5d108318d39ee023cd
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\alchemy_wing.png
+art/building-previews-v3/armory_storage.png
+  1254x1254 | 1,563,320 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 46c2ff68e163775c3acba9b85c1806c6d2812891ede721b7b6cbf4d47c00605f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\armory_storage.png
+art/building-previews-v3/blood_altar.png
+  1254x1254 | 1,362,587 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: ece5708e93d7155302e22aceb77b33bd306bff655064b7bc2600aaffe96c7557
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\blood_altar.png
+art/building-previews-v3/blood_font.png
+  1254x1254 | 1,410,560 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 3fcc99b04b5868fa2b9714a3678398246fa1bed6e7ef11265602914e40dbe2cb
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\blood_font.png
+art/building-previews-v3/blood_forge.png
+  1254x1254 | 1,409,509 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 972068794e7acd5042ec9ad10877be70bdd5f1abf91460a1afdbdd934cb1c825
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\blood_forge.png
+art/building-previews-v3/blood_silo.png
+  1254x1254 | 1,442,629 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: d397202dfdf33f29fc4555a9a15b1257b1b61ca142c34d629a230ef5a9c380ff
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\blood_silo.png
+art/building-previews-v3/blood_tax_office.png
+  1254x1254 | 1,601,094 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 08b30ae4a2c517bd6ec5ddba50f12ba0da68290c68e7d84ebd2180960af1671a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\blood_tax_office.png
+art/building-previews-v3/bone_bowyer.png
+  1254x1254 | 1,502,985 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: ad091ecc2b989a5f5b8ea0369143915af0c6bba871c93da68dd91c5ee0a6e028
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\bone_bowyer.png
+art/building-previews-v3/bone_carver.png
+  1254x1254 | 1,617,584 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 33f3db4ae04c84e9c8ffcb92b1195543b7cf823ad3c7d245a3c74750791a6533
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\bone_carver.png
+art/building-previews-v3/catacomb_complex.png
+  1254x1254 | 1,648,548 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 6390be0138a37a9b51c72f12e03eed8c1c92920a9ef4691008340e4c803e1256
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\catacomb_complex.png
+art/building-previews-v3/crimson_reservoir.png
+  1254x1254 | 1,609,987 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 7424ea6b248d4df98c42a2f02354b6bf0bcf407a918a05c79a882cb79371e370
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\crimson_reservoir.png
+art/building-previews-v3/crimson_vault.png
+  1254x1254 | 1,400,475 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 029502576a1048c0464a33027158e3b32cc38c48c4e142935ba88e4465dcc48f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\crimson_vault.png
+art/building-previews-v3/cultist_lodge.png
+  1254x1254 | 1,493,592 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: a9463a19b247ecae324723003451382a6bc2e9512e116ffe9f4d2aeb34bd3e50
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\cultist_lodge.png
+art/building-previews-v3/cursed_library.png
+  1254x1254 | 1,343,364 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e8bd696c75d9391d44926798b620f67ee03c6968b70f051ab376601fb42dc4bf
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\cursed_library.png
+art/building-previews-v3/dark_citadel.png
+  1254x1254 | 1,793,117 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 482cee842b8da1c831f9a737ff638c0b86bc206ee066872a4e07b97025388709
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\dark_citadel.png
+art/building-previews-v3/dimensional_pocket.png
+  1254x1254 | 1,666,793 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: abb7064a4ade5ac6f53196b0dc39d1a1d33de67537cdcb2aaeda83e2f98746c3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\dimensional_pocket.png
+art/building-previews-v3/dueling_grounds.png
+  1254x1254 | 1,516,337 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 061bafcb263d56baf53a2f8b44cc3f790975ab816d0e1595d3ae777b9f38c7a3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\dueling_grounds.png
+art/building-previews-v3/feeding_pit.png
+  1254x1254 | 1,409,192 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e7beea54e93ce9b5e4ea285b32cf357f13c89201dbb156333aeb1bf0829ec7c2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\feeding_pit.png
+art/building-previews-v3/fortified_depot.png
+  1254x1254 | 1,660,956 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 1eb9186aabf86deec294d2b5c15367f9da42f01176e93a218cd82ae198afa29a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\fortified_depot.png
+art/building-previews-v3/graveyard.png
+  1254x1254 | 2,144,506 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: f4b4747cb2e7dfd67c95368f4e2c2ce549f00548d880af521c242302c5cd13d7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\graveyard.png
+art/building-previews-v3/hall_of_lords.png
+  1254x1254 | 1,768,488 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 79017ebb642064118528d6a4840c589bf2529fc2f695af969820a1beceef1743
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\hall_of_lords.png
+art/building-previews-v3/human_pen.png
+  1199x1312 | 2,718,067 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 6916be802502a5504c9aa0d4b96eba788e16e387cedac845755d748c4dfa36e9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\human_pen.png
+art/building-previews-v3/necromancy_sanctum.png
+  1254x1254 | 1,499,057 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 5a116a7c86be88214756558dc053b0028cf7e08d670102a01fe661e9d8818503
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\necromancy_sanctum.png
+art/building-previews-v3/necrotic_armory.png
+  1254x1254 | 1,685,237 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 528d05663101b7bfdc7168b2a343699f687bf7939e4e522fb17bec7d6ca95b71
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\necrotic_armory.png
+art/building-previews-v3/obsidian_smelter.png
+  1254x1254 | 1,546,009 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 91388d6579349f0426f9fe7ba58affba82bc41b29d455d79ade2fb6ba3787dde
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\obsidian_smelter.png
+art/building-previews-v3/ossuary.png
+  1254x1254 | 1,567,394 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 86ede4a47a178fe4398a080dea1174c5bcd56c3a8b20b0b1c159969f5e23ce61
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\ossuary.png
+art/building-previews-v3/quarry.png
+  1254x1254 | 2,434,375 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 4dfb4fc013e08ee85d77a7fbf435de67f9d6f687cd7fd31303f1c401abe54682
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\quarry.png
+art/building-previews-v3/sanguine_fletcher.png
+  1254x1254 | 1,445,421 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 9892691a5ffce3ebebfc6db4dadddf01c730872263d3f0fe41eb057cbd8b348a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\sanguine_fletcher.png
+art/building-previews-v3/shadow_market.png
+  1254x1254 | 1,465,361 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e332cec9e131f9e9aa0032b7d3a979bad82481fc9c1009e7b71074e66747540a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\shadow_market.png
+art/building-previews-v3/shadow_siphon.png
+  1254x1254 | 1,366,360 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: b673d09e80be9004f0dff07fa206cfb94d85d105831415621665b3af2460aae7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\shadow_siphon.png
+art/building-previews-v3/slave_quarters.png
+  1254x1254 | 2,130,029 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: b0e1f6c540e5d0f97e79da953de51b6071f34faa7c721112652bd47ef92580ae
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\slave_quarters.png
+art/building-previews-v3/soul_cairn.png
+  1254x1254 | 1,563,439 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 2a9c448d9ab4a23d5139c2ef9ffdbc177ab9583a5704853fd6507e10b98a5fc7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\soul_cairn.png
+art/building-previews-v3/soul_conduit.png
+  1254x1254 | 1,448,214 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 7d191f2671e7c3c23e8279066c68453234547db613c34ee1f88449a6c493a843
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\soul_conduit.png
+art/building-previews-v3/spire_of_wailing.png
+  1254x1254 | 986,224 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 13d8f66d66bcbc589bd6610d3d81a637329104d2866972774075f1d168b52ba5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\spire_of_wailing.png
+art/building-previews-v3/spirit_tower.png
+  1254x1254 | 1,051,490 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 9911fdcaa34dbfc4c5271d7e6182fa650a8eb4a23c9c046e6289df512c7c2131
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\spirit_tower.png
+art/building-previews-v3/throne_of_night.png
+  1254x1254 | 1,497,196 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 24c50b9ef987fce1197b735728db3bae4b45843069ed921c5bbc6758603145da
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\throne_of_night.png
+art/building-previews-v3/treasury.png
+  1254x1254 | 1,700,934 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 15a224975f8d9943c742d95f6cd3f069b0d8f6d93e41b9548ba9154ad6a19307
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\treasury.png
+art/building-previews-v3/vampire_manor.png
+  1254x1254 | 1,420,780 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 65494441462364fcbb1183b082c49ce29d8a2f35750a06671e736727f70e44bc
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\vampire_manor.png
+art/building-previews-v3/void_rift.png
+  1254x1254 | 1,542,928 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: e1895cccf9f500ff9a8156ff9f8757c1b100cf86a63062bd7ea2d0d008d3c102
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\void_rift.png
+art/building-previews-v3/warehouse.png
+  1254x1254 | 1,741,331 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 0d13535e5dd9e2fcbc94f0b57c24997d3228c9fb06fe6f03e7080754dfa2bb48
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\warehouse.png
+art/building-previews-v3/whispering_totem.png
+  1254x1254 | 1,179,003 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 1146a4aaa0012fc5ea990a758fe387599fd360d1c9131d12d8675ebcf27625be
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\building-previews-v3\whispering_totem.png
+art/court-portraits-v1/church_inquisition.png
+  1254x1254 | 2,958,829 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 87bf87c84d033207851c8105fecd2e59503eb273b9b9384195a3f465b0522e53
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\church_inquisition.png
+art/court-portraits-v1/house_dracul.png
+  1254x1254 | 2,598,411 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 51c58e2b759ca8d11a81a7407b245188a80173c7cc1dab21ef226c3e274c550b
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\house_dracul.png
+art/court-portraits-v1/house_lilitu.png
+  1254x1254 | 2,478,241 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: c060f5e7d4a94d801d528dbf1fc27f89b210008ddcae3a2d41a82bcc4d71f5d1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\house_lilitu.png
+art/court-portraits-v1/house_necros.png
+  1254x1254 | 2,803,436 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: eb17ea1dac84b38d5ef279de3f6607d174c4634f310c2650b8ebcdf70d303e3a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\house_necros.png
+art/court-portraits-v1/in-game-court-bottom.png
+  700x680 | 41,635 bytes | Reference screenshot or comparison crop
+  SHA256: 0beced985daa996d73f33fa0f0c673be280f01d14f873d7713b2b2d767755283
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\in-game-court-bottom.png
+art/court-portraits-v1/in-game-court-top.png
+  700x680 | 44,124 bytes | Reference screenshot or comparison crop
+  SHA256: b032fb0c11a6ca5403a9ca124270a609259fae877908ad08006f68ea7f456ca9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\in-game-court-top.png
+art/court-portraits-v1/merchant_guild.png
+  1254x1254 | 2,630,993 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 082983ce0c4536b5cac45241d33eb593aeb20bf545756c91bb51df9f916c9e9d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\merchant_guild.png
+art/court-portraits-v1/peasant_villages.png
+  1254x1254 | 2,654,695 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: df7106d7f8731118c941467c20257b1ce3112ab9d483481ebc89e4106a26f203
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\peasant_villages.png
+art/court-portraits-v1/vampire_hunters.png
+  1254x1254 | 2,461,106 bytes | Art source/preview collection; game copies listed under public/assets
+  SHA256: 3bfcc2e8c97de2793c7575ba68cac9a094e4a2b8ec7a39bdb689eb0e27187478
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\court-portraits-v1\vampire_hunters.png
+art/dominion-panoramas/in-game-header.png
+  700x338 | 43,364 bytes | Reference screenshot or comparison crop
+  SHA256: 9508ade7a5cf387e892a9b3972d90d08026cb96a7953e6769475ea62b514a861
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-panoramas\in-game-header.png
+art/dominion-panoramas/in-game-night.png
+  707x946 | 59,421 bytes | Reference screenshot or comparison crop
+  SHA256: 2c1a96105b468923a94a8bd9db3e55bb89549c20c50e8ce35e95ef47dbeaa6b6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-panoramas\in-game-night.png
+art/dominion-variants/background-proposal.png
+  1265x712 | 100,912 bytes | Reference screenshot or comparison crop
+  SHA256: 3f88d15de1c628e5c735e143697303e1f57a070c3158f693452bd6bcb2e54065
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\background-proposal.png
+art/dominion-variants/comparison/trial-lanczos-crop.png
+  768x768 | 896,961 bytes | Reference screenshot or comparison crop
+  SHA256: c44c5fbd9f2c9b180ca573f033ff41f2270d02026340764c0c3e14a82707b0a3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\comparison\trial-lanczos-crop.png
+art/dominion-variants/comparison/trial-ultrasharp-crop.png
+  768x768 | 1,118,135 bytes | Reference screenshot or comparison crop
+  SHA256: 2d1ce5d2213c90ef75efc4221d1b16bbcd5c46a021a1a397076c9981720741e7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\comparison\trial-ultrasharp-crop.png
+art/dominion-variants/desktop_day_16x9.png
+  1672x941 | 3,240,793 bytes | Proposal/options; not installed
+  SHA256: e457b39d3d0cd4528ca5394c6bd003e521fbf1d3c26b2cb9f0c358122f43c578
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\desktop_day_16x9.png
+art/dominion-variants/desktop_night_16x9.png
+  1672x941 | 2,866,352 bytes | Proposal/options; not installed
+  SHA256: ae3f32491b6f2d9167ca281f5f150b5391f781493a6429615fd7ce5ad70f6dd6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\desktop_night_16x9.png
+art/dominion-variants/exports/2k/desktop_day_16x9.png
+  2048x1152 | 4,527,357 bytes | Proposal/options; not installed
+  SHA256: 4cf51bcefdae133a99786728d99d4a80f65d9e27417c9b63f8680dadec9c45b0
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\2k\desktop_day_16x9.png
+art/dominion-variants/exports/2k/desktop_night_16x9.png
+  2048x1152 | 4,216,894 bytes | Proposal/options; not installed
+  SHA256: 58d3adbcb4be020fd8d777798864c8cd37f709640e0ee8812d8b13e5c57ae08c
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\2k\desktop_night_16x9.png
+art/dominion-variants/exports/2k/mobile_day_9x16.png
+  1152x2048 | 4,509,655 bytes | Proposal/options; not installed
+  SHA256: b525e2758735b136e760b5a27d8a4244b2af66430e0b9369c2706827aae3189c
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\2k\mobile_day_9x16.png
+art/dominion-variants/exports/2k/mobile_night_9x16.png
+  1152x2048 | 4,292,033 bytes | Proposal/options; not installed
+  SHA256: 925a0201120c1620304b31f3d71cea6f11beaded67b1e8605f034987d4eedcac
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\2k\mobile_night_9x16.png
+art/dominion-variants/exports/2k/near_black_leather_glyphs.png
+  2048x2048 | 6,109,520 bytes | Proposal/options; not installed
+  SHA256: b799ba953a2315d9bd90161a945e0a6767d098cb584d7c24fb070d84211b0320
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\2k\near_black_leather_glyphs.png
+art/dominion-variants/exports/4k/desktop_day_16x9.png
+  3840x2160 | 14,795,527 bytes | Proposal/options; not installed
+  SHA256: 9f3066663bf70e0ec860a2fb6b9053b037b753829e88e1ca9f4e22d200085e8c
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\4k\desktop_day_16x9.png
+art/dominion-variants/exports/4k/desktop_night_16x9.png
+  3840x2160 | 13,475,437 bytes | Proposal/options; not installed
+  SHA256: f9b3441989cb40208cc03cf6d991c23f3dbe63ab4abe073aaefd1f148c343d29
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\4k\desktop_night_16x9.png
+art/dominion-variants/exports/4k/mobile_day_9x16.png
+  2160x3840 | 14,738,472 bytes | Proposal/options; not installed
+  SHA256: 85eaf2d41f6e5c46e3b1895e2198703a8bb592a80e76c6c732275fe0e724ac2c
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\4k\mobile_day_9x16.png
+art/dominion-variants/exports/4k/mobile_night_9x16.png
+  2160x3840 | 13,735,570 bytes | Proposal/options; not installed
+  SHA256: 1152f48ac338cf04f796d7f4d2b4294aca76d33226ca4e20bcc8c18063576dc6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\4k\mobile_night_9x16.png
+art/dominion-variants/exports/4k/near_black_leather_glyphs.png
+  4096x4096 | 17,387,453 bytes | Proposal/options; not installed
+  SHA256: e9b0711cfec55b09c55c555a84c20b8e7ddfbf7f4da7b69f6271559c888f2fde
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\exports\4k\near_black_leather_glyphs.png
+art/dominion-variants/mobile_day_9x16.png
+  941x1672 | 3,242,209 bytes | Proposal/options; not installed
+  SHA256: 2e7d6e08c8ea4c1ca1ed13cf9949f949b38e80d6917eea47e1104e9f039cd37d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\mobile_day_9x16.png
+art/dominion-variants/mobile_night_9x16.png
+  941x1672 | 2,924,509 bytes | Proposal/options; not installed
+  SHA256: 0e7001c39a957dce6288650d33ff307db96d879ceb8cf824dd8a3445060a3bee
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\mobile_night_9x16.png
+art/dominion-variants/near_black_leather_glyphs.png
+  1254x1254 | 3,140,808 bytes | Proposal/options; not installed
+  SHA256: b7055c73131f4f8f5a457cfdcfe202968a2071eeea028318de89a07498647cb1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\dominion-variants\near_black_leather_glyphs.png
+art/main-lord-options/blood_lord.png
+  1254x1254 | 2,539,048 bytes | Proposal/options; not installed
+  SHA256: 315872e76e8a74090e6002ca516377327f6f54439eede0a2ea4de066a2082502
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\main-lord-options\blood_lord.png
+art/main-lord-options/cannibal_cook.png
+  1254x1254 | 2,439,658 bytes | Proposal/options; not installed
+  SHA256: 8a23ffdc0c6f33ac3ab1754d44e9eeafb9c87bc594d98f3370e9c68cb88a1c44
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\main-lord-options\cannibal_cook.png
+art/main-lord-options/cold_lord.png
+  1254x1254 | 2,889,236 bytes | Proposal/options; not installed
+  SHA256: f073350f3fc524bac0afbf6a6c42e9bdb03a6cf18a6333aa07f0efacb0fae1b0
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\main-lord-options\cold_lord.png
+art/main-lord-options/comparison.png
+  1264x878 | 154,746 bytes | Reference screenshot or comparison crop
+  SHA256: 035a3995dbe2a511e9f89fee8f55c0f87c802e7ad7c658647f50df47342825b7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\main-lord-options\comparison.png
+art/main-lord-options/raven_lord.png
+  1254x1254 | 2,646,459 bytes | Proposal/options; not installed
+  SHA256: 007538e4e855cd173c9974cd0761d241806ca2d36b8389aef1fa435431876ec8
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\art\main-lord-options\raven_lord.png
+public/assets/buildings/alchemy_wing.png
+  1254x1254 | 1,541,188 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f90c167d65ca2e95239348eec2daf3311f7b006894667e5d108318d39ee023cd
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\alchemy_wing.png
+public/assets/buildings/alchemy_wing.webp
+  512x512 | 69,540 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 6dc1e8e1ca9d5e901da759ed503bd205e59bb598008306fd1d96672d377fb51d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\alchemy_wing.webp
+public/assets/buildings/armory_storage.png
+  1254x1254 | 1,563,320 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 46c2ff68e163775c3acba9b85c1806c6d2812891ede721b7b6cbf4d47c00605f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\armory_storage.png
+public/assets/buildings/armory_storage.webp
+  512x512 | 58,386 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 4ac637ba32200e0823cc3363169422e2c8a580e5d72731aea954830c0520c1a5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\armory_storage.webp
+public/assets/buildings/blood_altar.png
+  1254x1254 | 1,362,587 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: ece5708e93d7155302e22aceb77b33bd306bff655064b7bc2600aaffe96c7557
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_altar.png
+public/assets/buildings/blood_altar.webp
+  512x512 | 58,814 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f94438cd622d0ee7f31a73bab9a5e6d38941e17e2eee56838a8c895317550609
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_altar.webp
+public/assets/buildings/blood_font.png
+  1254x1254 | 1,410,560 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3fcc99b04b5868fa2b9714a3678398246fa1bed6e7ef11265602914e40dbe2cb
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_font.png
+public/assets/buildings/blood_font.webp
+  512x512 | 61,270 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 911c64bc5155c8bd58ceb4d7b4fe4928102d07807438dacc560b072adfbac0e1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_font.webp
+public/assets/buildings/blood_forge.png
+  1254x1254 | 1,409,509 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 972068794e7acd5042ec9ad10877be70bdd5f1abf91460a1afdbdd934cb1c825
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_forge.png
+public/assets/buildings/blood_forge.webp
+  512x512 | 60,798 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 305c2777b5f33057d3c79381338c7cf1f383c64a356d8c5eab1fbe79c7e4f077
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_forge.webp
+public/assets/buildings/blood_silo.png
+  1254x1254 | 1,442,629 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: d397202dfdf33f29fc4555a9a15b1257b1b61ca142c34d629a230ef5a9c380ff
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_silo.png
+public/assets/buildings/blood_silo.webp
+  512x512 | 57,478 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: feec6c8edb8fe5f9da62c606d860f1a42291548c2b64a1add773edcef7546b91
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_silo.webp
+public/assets/buildings/blood_tax_office.png
+  1254x1254 | 1,601,094 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 08b30ae4a2c517bd6ec5ddba50f12ba0da68290c68e7d84ebd2180960af1671a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_tax_office.png
+public/assets/buildings/blood_tax_office.webp
+  512x512 | 55,290 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 92dd834125c0f0b10adb66b58ee0eafd25d2440eb218f17ddb05fdf46ec88eab
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\blood_tax_office.webp
+public/assets/buildings/bone_bowyer.png
+  1254x1254 | 1,502,985 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: ad091ecc2b989a5f5b8ea0369143915af0c6bba871c93da68dd91c5ee0a6e028
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\bone_bowyer.png
+public/assets/buildings/bone_bowyer.webp
+  512x512 | 64,462 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f9093d180262df7685ec8134150da49f7261ef8d607dcb65c3e6a6b589a81495
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\bone_bowyer.webp
+public/assets/buildings/bone_carver.png
+  1254x1254 | 1,617,584 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 33f3db4ae04c84e9c8ffcb92b1195543b7cf823ad3c7d245a3c74750791a6533
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\bone_carver.png
+public/assets/buildings/bone_carver.webp
+  512x512 | 58,208 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 09b9c725922065ded0aab2edffa41647a7ce2bc3905e40c0acc7995e18d3de37
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\bone_carver.webp
+public/assets/buildings/catacomb_complex.png
+  1254x1254 | 1,648,548 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 6390be0138a37a9b51c72f12e03eed8c1c92920a9ef4691008340e4c803e1256
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\catacomb_complex.png
+public/assets/buildings/catacomb_complex.webp
+  512x512 | 65,372 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7b022f8ded947e544910e2abbba9712f0a7ccca730d6e589bbfbb84fdaa5d574
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\catacomb_complex.webp
+public/assets/buildings/crimson_reservoir.png
+  1254x1254 | 1,609,987 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7424ea6b248d4df98c42a2f02354b6bf0bcf407a918a05c79a882cb79371e370
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\crimson_reservoir.png
+public/assets/buildings/crimson_reservoir.webp
+  512x512 | 64,986 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 54761e2d5398f5d160e9a2d3a4a2a44ba1859c2fb2ca3976dd2fa26d6bfd8ad5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\crimson_reservoir.webp
+public/assets/buildings/crimson_vault.png
+  1254x1254 | 1,400,475 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 029502576a1048c0464a33027158e3b32cc38c48c4e142935ba88e4465dcc48f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\crimson_vault.png
+public/assets/buildings/crimson_vault.webp
+  512x512 | 51,444 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7a9ebaea344ff7b101f491ab0f8559789d3aa4cf2fcd0e23dc1126b83e16541f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\crimson_vault.webp
+public/assets/buildings/cultist_lodge.png
+  1254x1254 | 1,493,592 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: a9463a19b247ecae324723003451382a6bc2e9512e116ffe9f4d2aeb34bd3e50
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\cultist_lodge.png
+public/assets/buildings/cultist_lodge.webp
+  512x512 | 52,946 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 72999b53d930d2d9d1f1fa7153a81e7586179a02e33ff6c16886b3e28d5844e1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\cultist_lodge.webp
+public/assets/buildings/cursed_library.png
+  1254x1254 | 1,343,364 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e8bd696c75d9391d44926798b620f67ee03c6968b70f051ab376601fb42dc4bf
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\cursed_library.png
+public/assets/buildings/cursed_library.webp
+  512x512 | 55,468 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 00c4c997f7ff2c85972a2b4235bab6432b9caf8200309760e0edbca36ed656b6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\cursed_library.webp
+public/assets/buildings/dark_citadel.png
+  1254x1254 | 1,793,117 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 482cee842b8da1c831f9a737ff638c0b86bc206ee066872a4e07b97025388709
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dark_citadel.png
+public/assets/buildings/dark_citadel.webp
+  512x512 | 71,740 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: cf739c4f0b0011b50103c0fa61acef348791ac968f0facd6a81333dc62afbc55
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dark_citadel.webp
+public/assets/buildings/dimensional_pocket.png
+  1254x1254 | 1,666,793 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: abb7064a4ade5ac6f53196b0dc39d1a1d33de67537cdcb2aaeda83e2f98746c3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dimensional_pocket.png
+public/assets/buildings/dimensional_pocket.webp
+  512x512 | 81,304 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: ff002221a4dd51442008aea71b339f498b86ce1528cc5c240b8b8bed4166cff1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dimensional_pocket.webp
+public/assets/buildings/dueling_grounds.png
+  1254x1254 | 1,516,337 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 061bafcb263d56baf53a2f8b44cc3f790975ab816d0e1595d3ae777b9f38c7a3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dueling_grounds.png
+public/assets/buildings/dueling_grounds.webp
+  512x512 | 58,002 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 45859ec693d2b3b4b04efbdcb8a628bea202588515bc826d3320afa62cb752c4
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\dueling_grounds.webp
+public/assets/buildings/feeding_pit.png
+  1254x1254 | 1,409,192 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e7beea54e93ce9b5e4ea285b32cf357f13c89201dbb156333aeb1bf0829ec7c2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\feeding_pit.png
+public/assets/buildings/feeding_pit.webp
+  512x512 | 74,954 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f645ca2fff1843fdd5f62f6c3aa6ebe64dd233dc825a7960d1bfdf512b312a6e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\feeding_pit.webp
+public/assets/buildings/fortified_depot.png
+  1254x1254 | 1,660,956 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 1eb9186aabf86deec294d2b5c15367f9da42f01176e93a218cd82ae198afa29a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\fortified_depot.png
+public/assets/buildings/fortified_depot.webp
+  512x512 | 60,484 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 41137dd418cbba8c257a78f9f5c54dbcaa76db2f996de2ac142d6a18bd80eb2e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\fortified_depot.webp
+public/assets/buildings/graveyard.png
+  1254x1254 | 2,144,506 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f4b4747cb2e7dfd67c95368f4e2c2ce549f00548d880af521c242302c5cd13d7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\graveyard.png
+public/assets/buildings/graveyard.webp
+  512x512 | 80,410 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: eb6ee15c8fc2d8d5f3a1b9212394721a10c274793d261a12261fca12b98d8750
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\graveyard.webp
+public/assets/buildings/hall_of_lords.png
+  1254x1254 | 1,768,488 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 79017ebb642064118528d6a4840c589bf2529fc2f695af969820a1beceef1743
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\hall_of_lords.png
+public/assets/buildings/hall_of_lords.webp
+  512x512 | 64,804 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 4a95e42d577d719f88d341100a2d378088fcfb5b9a3cdae6fd27b53fa9c0a2ac
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\hall_of_lords.webp
+public/assets/buildings/human_pen.png
+  1199x1312 | 2,718,067 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 6916be802502a5504c9aa0d4b96eba788e16e387cedac845755d748c4dfa36e9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\human_pen.png
+public/assets/buildings/human_pen.webp
+  468x512 | 78,120 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 948a7dfabb3aee5d9c1921441b5dbae71bb918444c504f0f90cc5378baacf946
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\human_pen.webp
+public/assets/buildings/necromancy_sanctum.png
+  1254x1254 | 1,499,057 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 5a116a7c86be88214756558dc053b0028cf7e08d670102a01fe661e9d8818503
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\necromancy_sanctum.png
+public/assets/buildings/necromancy_sanctum.webp
+  512x512 | 66,876 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: cbf9867a6d7b1b26102c228991f369dbf93653a447bf2479b1d44ed2be70e8fd
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\necromancy_sanctum.webp
+public/assets/buildings/necrotic_armory.png
+  1254x1254 | 1,685,237 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 528d05663101b7bfdc7168b2a343699f687bf7939e4e522fb17bec7d6ca95b71
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\necrotic_armory.png
+public/assets/buildings/necrotic_armory.webp
+  512x512 | 69,340 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3e8ad6df1ce69c7b7e9bbfb248fa3e054d38e923f33b9ae39d170e9264a17ea6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\necrotic_armory.webp
+public/assets/buildings/obsidian_smelter.png
+  1254x1254 | 1,546,009 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 91388d6579349f0426f9fe7ba58affba82bc41b29d455d79ade2fb6ba3787dde
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\obsidian_smelter.png
+public/assets/buildings/obsidian_smelter.webp
+  512x512 | 62,450 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3fbdd4c440292844e618dcb6e045a8d7e1cae6d88fa024756626b480637f203b
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\obsidian_smelter.webp
+public/assets/buildings/ossuary.png
+  1254x1254 | 1,567,394 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 86ede4a47a178fe4398a080dea1174c5bcd56c3a8b20b0b1c159969f5e23ce61
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\ossuary.png
+public/assets/buildings/ossuary.webp
+  512x512 | 61,986 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2575ad260f47557c1801061b5156a24b1053a4ab21d21bf2d3847e6de8e13543
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\ossuary.webp
+public/assets/buildings/quarry.png
+  1254x1254 | 2,434,375 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 4dfb4fc013e08ee85d77a7fbf435de67f9d6f687cd7fd31303f1c401abe54682
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\quarry.png
+public/assets/buildings/quarry.webp
+  512x512 | 92,454 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f75841d4b9a9c0c42f1e525718a255ed2dc720e52de59c84ce788b1b4712e521
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\quarry.webp
+public/assets/buildings/sanguine_fletcher.png
+  1254x1254 | 1,445,421 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 9892691a5ffce3ebebfc6db4dadddf01c730872263d3f0fe41eb057cbd8b348a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\sanguine_fletcher.png
+public/assets/buildings/sanguine_fletcher.webp
+  512x512 | 56,974 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 93a031e1575d74499024ccd390794a73dbe70822686468a88d88a6a9b60459c1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\sanguine_fletcher.webp
+public/assets/buildings/shadow_market.png
+  1254x1254 | 1,465,361 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e332cec9e131f9e9aa0032b7d3a979bad82481fc9c1009e7b71074e66747540a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\shadow_market.png
+public/assets/buildings/shadow_market.webp
+  512x512 | 61,836 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e4b257a7e67ac13788085058a58d202e77abf80de3cdb5f6ca6f300f8f69e8b6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\shadow_market.webp
+public/assets/buildings/shadow_siphon.png
+  1254x1254 | 1,366,360 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: b673d09e80be9004f0dff07fa206cfb94d85d105831415621665b3af2460aae7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\shadow_siphon.png
+public/assets/buildings/shadow_siphon.webp
+  512x512 | 60,838 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e585e8d6fef12e2d8213310273bc5c12934fe17ab8bf115f948a3f8b4d5f5ca1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\shadow_siphon.webp
+public/assets/buildings/slave_quarters.png
+  1254x1254 | 2,130,029 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: b0e1f6c540e5d0f97e79da953de51b6071f34faa7c721112652bd47ef92580ae
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\slave_quarters.png
+public/assets/buildings/slave_quarters.webp
+  512x512 | 78,380 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 803c82062442d45eab132aae2c84c0e3c6ef56d36aacc1d0af615069b991522a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\slave_quarters.webp
+public/assets/buildings/soul_cairn.png
+  1254x1254 | 1,563,439 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2a9c448d9ab4a23d5139c2ef9ffdbc177ab9583a5704853fd6507e10b98a5fc7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\soul_cairn.png
+public/assets/buildings/soul_cairn.webp
+  512x512 | 63,218 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f6296b63ab1ef05bcfd9350d62d9341c959b1625c40a73a3d2421f5b74b22dd1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\soul_cairn.webp
+public/assets/buildings/soul_conduit.png
+  1254x1254 | 1,448,214 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7d191f2671e7c3c23e8279066c68453234547db613c34ee1f88449a6c493a843
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\soul_conduit.png
+public/assets/buildings/soul_conduit.webp
+  512x512 | 60,162 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 603ee1e412b6cf2255dbacac3dc08b8af2d4ed5e32782984fd6790cd750497d1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\soul_conduit.webp
+public/assets/buildings/spire_of_wailing.png
+  1254x1254 | 986,224 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 13d8f66d66bcbc589bd6610d3d81a637329104d2866972774075f1d168b52ba5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\spire_of_wailing.png
+public/assets/buildings/spire_of_wailing.webp
+  512x512 | 46,516 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7c546c5f8524c39510b68f161c5aea8ffa0490cd431623d7c94c83170e2d53f6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\spire_of_wailing.webp
+public/assets/buildings/spirit_tower.png
+  1254x1254 | 1,051,490 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 9911fdcaa34dbfc4c5271d7e6182fa650a8eb4a23c9c046e6289df512c7c2131
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\spirit_tower.png
+public/assets/buildings/spirit_tower.webp
+  512x512 | 47,728 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 679b15fbf326df3976e03a0f594f997a9b725a4879824e109f7128ecb3cb5493
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\spirit_tower.webp
+public/assets/buildings/throne_of_night.png
+  1254x1254 | 1,497,196 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 24c50b9ef987fce1197b735728db3bae4b45843069ed921c5bbc6758603145da
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\throne_of_night.png
+public/assets/buildings/throne_of_night.webp
+  512x512 | 68,804 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: d299ffd7c900758868cbc189c1e1575f2dafb2044849f5aff88f0e298bfc2667
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\throne_of_night.webp
+public/assets/buildings/treasury.png
+  1254x1254 | 1,700,934 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 15a224975f8d9943c742d95f6cd3f069b0d8f6d93e41b9548ba9154ad6a19307
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\treasury.png
+public/assets/buildings/treasury.webp
+  512x512 | 64,018 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 792443a44338657fdea3fa3d6a0e924f8543bdc8d9aa665cfdf1574ca377e3ac
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\treasury.webp
+public/assets/buildings/vampire_manor.png
+  1254x1254 | 1,420,780 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 65494441462364fcbb1183b082c49ce29d8a2f35750a06671e736727f70e44bc
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\vampire_manor.png
+public/assets/buildings/vampire_manor.webp
+  512x512 | 58,076 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c82198ee7abf35bc1369f4cae5d77301d610be1067b8ce30e598ff252822cb6a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\vampire_manor.webp
+public/assets/buildings/void_rift.png
+  1254x1254 | 1,542,928 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e1895cccf9f500ff9a8156ff9f8757c1b100cf86a63062bd7ea2d0d008d3c102
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\void_rift.png
+public/assets/buildings/void_rift.webp
+  512x512 | 72,256 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 81d7bc768df05dc7b557597260b971d7a8020b64a7027a702435df32c17dfaf6
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\void_rift.webp
+public/assets/buildings/warehouse.png
+  1254x1254 | 1,741,331 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 0d13535e5dd9e2fcbc94f0b57c24997d3228c9fb06fe6f03e7080754dfa2bb48
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\warehouse.png
+public/assets/buildings/warehouse.webp
+  512x512 | 62,708 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: b7772c3646eb721dd318cb371e74b3cc5f43aaf8a4f0c12dcea71f4d9c231140
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\warehouse.webp
+public/assets/buildings/whispering_totem.png
+  1254x1254 | 1,179,003 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 1146a4aaa0012fc5ea990a758fe387599fd360d1c9131d12d8675ebcf27625be
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\whispering_totem.png
+public/assets/buildings/whispering_totem.webp
+  512x512 | 57,642 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 9f31631ac04014b9e31f1ceb768bd593615899a5f3ea2ae696f889eb5c0e9efe
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\buildings\whispering_totem.webp
+public/assets/dominion/citadel-day.png
+  2172x724 | 3,137,056 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 30dde47339610a60390229b088c1ae02771e9c5fe40f83caa389b76bad185956
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\dominion\citadel-day.png
+public/assets/dominion/citadel-day.webp
+  1600x533 | 204,086 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: b9dea8483468c327d72285cceaa202544c51f6a3ce44f0d3d423ac367710ed21
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\dominion\citadel-day.webp
+public/assets/dominion/citadel-night.png
+  2172x724 | 2,699,745 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: b5154a5d7fdd54b1817f367c5b591ff877d6393d3d148b236258cd1242cad496
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\dominion\citadel-night.png
+public/assets/dominion/citadel-night.webp
+  1600x533 | 172,992 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 13ede6bbb73acea6ad4f7b4be5af58680c7b200b3caa10e9bfa05342fe0b43b5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\dominion\citadel-night.webp
+public/assets/factions/church_inquisition.png
+  1254x1254 | 2,958,829 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 87bf87c84d033207851c8105fecd2e59503eb273b9b9384195a3f465b0522e53
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\church_inquisition.png
+public/assets/factions/church_inquisition.webp
+  512x512 | 68,902 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 991cb8bb1f89235248b252fab78d7844855b3e8eee50d2846710f7cf27593d27
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\church_inquisition.webp
+public/assets/factions/house_dracul.png
+  1254x1254 | 2,598,411 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 51c58e2b759ca8d11a81a7407b245188a80173c7cc1dab21ef226c3e274c550b
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_dracul.png
+public/assets/factions/house_dracul.webp
+  512x512 | 51,732 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 9ba2ac465ec4f0ea374cb31e7d76fb495ce5d72ec21f5d4819351f879c288244
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_dracul.webp
+public/assets/factions/house_lilitu.png
+  1254x1254 | 2,478,241 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c060f5e7d4a94d801d528dbf1fc27f89b210008ddcae3a2d41a82bcc4d71f5d1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_lilitu.png
+public/assets/factions/house_lilitu.webp
+  512x512 | 43,982 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7657efe626834cdf9c5296c507a6ecd1d2b9993eb34792fcd817db326071010e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_lilitu.webp
+public/assets/factions/house_necros.png
+  1254x1254 | 2,803,436 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: eb17ea1dac84b38d5ef279de3f6607d174c4634f310c2650b8ebcdf70d303e3a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_necros.png
+public/assets/factions/house_necros.webp
+  512x512 | 57,234 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: d4ade7472d3686bef09e1956d7846a0143c81fad28e72087634b2105e4a9c5b7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\house_necros.webp
+public/assets/factions/merchant_guild.png
+  1254x1254 | 2,630,993 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 082983ce0c4536b5cac45241d33eb593aeb20bf545756c91bb51df9f916c9e9d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\merchant_guild.png
+public/assets/factions/merchant_guild.webp
+  512x512 | 54,920 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c214d9d310c50b71a3dd92ec80ed924eb9d7326e9be8195c1944172c306d21f0
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\merchant_guild.webp
+public/assets/factions/peasant_villages.png
+  1254x1254 | 2,654,695 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: df7106d7f8731118c941467c20257b1ce3112ab9d483481ebc89e4106a26f203
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\peasant_villages.png
+public/assets/factions/peasant_villages.webp
+  512x512 | 49,052 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2a1a1fbf015ff04cf25d9086df95de457e732f038d041e764d593dc07f5f2d34
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\peasant_villages.webp
+public/assets/factions/vampire_hunters.png
+  1254x1254 | 2,461,106 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3bfcc2e8c97de2793c7575ba68cac9a094e4a2b8ec7a39bdb689eb0e27187478
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\vampire_hunters.png
+public/assets/factions/vampire_hunters.webp
+  512x512 | 44,760 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 37e45b5f697328e94220d74997727daa8b3bf831b326b1cce93bc85a1966647e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\factions\vampire_hunters.webp
+public/assets/units/ancient_lich.png
+  1254x1254 | 3,045,154 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: dd44b481dda0af635a43d7c8f66082d84a9e0c2b6d2833debcfca45b89699450
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\ancient_lich.png
+public/assets/units/ancient_lich.webp
+  512x512 | 70,952 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 4941f16148dac48219f7dc7ea6dc415f63cfd2b8060006f6e015791f8f067bf5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\ancient_lich.webp
+public/assets/units/banshee.png
+  1254x1254 | 2,986,124 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 5da2223645cde842fb77a6ee8115540f6013df33f5d7b67d03a9f93f7a127ee8
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\banshee.png
+public/assets/units/banshee.webp
+  512x512 | 66,068 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3297260e497b54fa2ae62e3d082c91da4e8ebd75cf90a2d6305da870245904f9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\banshee.webp
+public/assets/units/battle_priest.png
+  1254x1254 | 2,961,603 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 71d5a9af0a7076a3b508699dca85bea5e8761ba67810ff0d747a5ab6ade730d7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\battle_priest.png
+public/assets/units/battle_priest.webp
+  512x512 | 67,506 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: cbf6caab0a636a012d22b495c16cb7c9f55801448f3225d163ea9058e88218e9
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\battle_priest.webp
+public/assets/units/blood_knight.png
+  1254x1254 | 2,758,273 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3a12759b2d64e96a764bb1a2d50d42f76b3298b73690a35b673c7036621edba2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\blood_knight.png
+public/assets/units/blood_knight.webp
+  512x512 | 51,102 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f69b2c9cfb3e9c3c0e69b159db5b488351d4d937df5ba5c3ebb235bd1b3058d7
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\blood_knight.webp
+public/assets/units/bombard_cannon.png
+  1254x1254 | 2,909,489 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: abced70c96ef9af56d6f2e4e17ae916e3eead7ce78448c97329c50c086a376d5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\bombard_cannon.png
+public/assets/units/bombard_cannon.webp
+  512x512 | 66,320 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2493fe8a1f409d055006cd7dc9c200f07a7d8cbdc652bba7378fc6051207a971
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\bombard_cannon.webp
+public/assets/units/bone_dragon.png
+  1254x1254 | 2,924,033 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: a0939d5d4b3824b53460db6ef4daf00db70e95a9c9b48e4d507a765fa86efcd1
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\bone_dragon.png
+public/assets/units/bone_dragon.webp
+  512x512 | 70,580 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: ccb81bf057e5b5eb4e17c653bfbe957b6cd5e7b51198ec74c65658b761433875
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\bone_dragon.webp
+public/assets/units/crossbowman.png
+  1254x1254 | 2,523,227 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 89205da30135f61adcf10dc1292e48bf2105d3d06aa8ac718b9c3015d9ad2931
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\crossbowman.png
+public/assets/units/crossbowman.webp
+  512x512 | 45,368 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: cc1a75bd6e90fe2a99faf5dedc8c661e4070edf2e8feac8c7e2fcfa884990414
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\crossbowman.webp
+public/assets/units/crusader.png
+  1254x1254 | 3,214,603 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 9a1175c5682d37a454b3dab91b857379edb2658d2b1284bdd75ad962df86377f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\crusader.png
+public/assets/units/crusader.webp
+  512x512 | 77,972 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2ae13b670bb9e78ce9256437a1768c0a2c38ef4ce31c5e3e239c87c44306cb4b
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\crusader.webp
+public/assets/units/cultist_warlock.png
+  1254x1254 | 2,881,938 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 32d6a7585968ed9d9afa66de4f3077052254d7f58ffc5cd73c4f6f6ca9baa9c5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\cultist_warlock.png
+public/assets/units/cultist_warlock.webp
+  512x512 | 65,952 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 090b9805520140177668624c789ed6ec0ac7bff6249ce3ba1cbdce667ff36b61
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\cultist_warlock.webp
+public/assets/units/dracolich.png
+  1254x1254 | 3,010,199 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2db9fb3b16199379324327ceeda2e51a58e7ab2f730111774038db3f5f2e1530
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\dracolich.png
+public/assets/units/dracolich.webp
+  512x512 | 69,380 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 3b917e437795057f647fd2e13cc140a65e04fab308760dee340e2115fff7c8b3
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\dracolich.webp
+public/assets/units/heavy_arbalest.png
+  1254x1254 | 2,815,156 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 00ce76489d92a0d278826f00b38ce10a6c1d3095ca859f3189320880a226514a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\heavy_arbalest.png
+public/assets/units/heavy_arbalest.webp
+  512x512 | 60,360 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 5141727372262dfda855dd14275482b78275b9e20dfc6a468a05c73b414671b2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\heavy_arbalest.webp
+public/assets/units/inquisitor.png
+  1254x1254 | 2,731,961 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2de3cd40433d7426b7100af05b7b5b5194cb827f4ee987a6d15a72035f1dd628
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\inquisitor.png
+public/assets/units/inquisitor.webp
+  512x512 | 64,686 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: a21483baebe95362e7ba6b5becdc023140de3ede61cff2300e11ec1c5ac06b83
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\inquisitor.webp
+public/assets/units/lich.png
+  1254x1254 | 2,822,561 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 04dd612b73be54fe937c887f58bf3871db71f4a0d380ead9aa7468ce26b06a27
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\lich.png
+public/assets/units/lich.webp
+  512x512 | 59,174 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 98a26ab18451634419832286414bec00d8bbef5fed5a5ca063fe4e2ec2cbf1ed
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\lich.webp
+public/assets/units/peasant_militia.png
+  1254x1254 | 2,767,584 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e46557ab4becc76a6236fbbf2f7e6279092b7ecc46a65da9d5e58a81e958e8ac
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\peasant_militia.png
+public/assets/units/peasant_militia.webp
+  512x512 | 61,154 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c2695a371d4f7adf6232e7566a5ad86fe5f713a790173d2a5cd33dc472541c21
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\peasant_militia.webp
+public/assets/units/rotting_hulk.png
+  1254x1254 | 2,944,753 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 5129103daa846c8be483a1ac76d4f4dfe743648dab074ea668d44218ff9a027a
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\rotting_hulk.png
+public/assets/units/rotting_hulk.webp
+  512x512 | 70,150 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 01111cc04e70cd99b9d5d130d113e2f68657dd1be5d396a12baff2e58998e405
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\rotting_hulk.webp
+public/assets/units/sanguine_lord.png
+  1254x1254 | 2,927,921 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c2a77f3b7d32e4b61ab1edaaf0f372e3094ab616198c60106ec45394cc0110ed
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\sanguine_lord.png
+public/assets/units/sanguine_lord.webp
+  512x512 | 64,936 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: aa86518016f13625baa6dd929158e13a017c86ff66125d0eb090f4399961f298
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\sanguine_lord.webp
+public/assets/units/sellsword.png
+  1254x1254 | 2,776,231 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: dc1003ada5f3e1b9b309c3a5d72d1594aa9c1dbbac895b8ea661466f8a46ff0d
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\sellsword.png
+public/assets/units/sellsword.webp
+  512x512 | 59,454 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: be4534a0977c445740529c13a032ae298e14d36b450af283f79b862cf552994f
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\sellsword.webp
+public/assets/units/seraphim.png
+  1254x1254 | 3,283,788 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 85c1af7958a0e2609199599f5a4219d35d0463ad4c26e1e8c024ec6ee1f6fab4
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\seraphim.png
+public/assets/units/seraphim.webp
+  512x512 | 89,420 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: f5bf4547e8b8c2e3eacd705d84f4ba70ed9044559e51b576fdebda68430b6ffd
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\seraphim.webp
+public/assets/units/skeleton_archer.png
+  1254x1254 | 2,553,056 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 73e60d772e3b3e49a140e350022d32b1c6f5ea1969e2ecf61ecfbded4766b343
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_archer.png
+public/assets/units/skeleton_archer.webp
+  512x512 | 61,214 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 948ea4b177fd5b71607aece25096f8aceea44a0a60afe76c86eb26720efa21ca
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_archer.webp
+public/assets/units/skeleton_champion.png
+  1254x1254 | 2,861,315 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: e2061aa40d473ceff5b06ec598aeda94a490cc2f106f2995755fb2909265c480
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_champion.png
+public/assets/units/skeleton_champion.webp
+  512x512 | 70,672 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 929a8530e09b8e34a5919210daaadf72031bb63d6ded9453e92bd39eb63f21ee
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_champion.webp
+public/assets/units/skeleton_warrior.png
+  1254x1254 | 2,554,647 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: bbe45423d53f3ccdf1a915c279fbf156ac133e910ac1092140dc9a98c3286011
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_warrior.png
+public/assets/units/skeleton_warrior.webp
+  512x512 | 48,420 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: a0150dd5c8013c42dbf5f57cfd0e76c61e71205a23dc15478f720477be2a4cab
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\skeleton_warrior.webp
+public/assets/units/spectre.png
+  1254x1254 | 2,679,195 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: bfb5205b6b08ce71f52089d831d98fd75f5ae7037425a3ecd6a3745f46f855cc
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\spectre.png
+public/assets/units/spectre.webp
+  512x512 | 47,784 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: fd60c697aee6bce9adeefdf2b5de84d560965603c982a8eb864b97a1efcb9108
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\spectre.webp
+public/assets/units/town_guard.png
+  1254x1254 | 2,846,622 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 20330a5e1132f8e4444d04b88fd55e482ee03592a3e13a803807a4bf4715635e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\town_guard.png
+public/assets/units/town_guard.webp
+  512x512 | 56,124 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 0f4fbfc6791a9dfb5f5ffd1b90d3b097e2f355ac964c5a97b4e264783778a1da
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\town_guard.webp
+public/assets/units/vampire_hunter.png
+  1254x1254 | 2,878,535 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: c82a03689e78bc547196b8ff7876f8f1cc307ab712db8dbddf9c40e6aa1c71d5
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_hunter.png
+public/assets/units/vampire_hunter.webp
+  512x512 | 57,612 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 5a5a7b0ff3807033605f57e07e5302f10a0c6edf3751c2af005a71142225c15e
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_hunter.webp
+public/assets/units/vampire_lord_hero.png
+  1254x1254 | 2,652,632 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 2358bbffb8627eb57f32d661bd79a681bfa6bae0f3446aaf7e19772b3419b406
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_lord_hero.png
+public/assets/units/vampire_lord_hero.webp
+  512x512 | 53,160 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 8f2a4ee9cdc5f24f61eddf29a7d86398e039bde3e24c102dac79c69e2ab640ef
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_lord_hero.webp
+public/assets/units/vampire_marksman.png
+  1254x1254 | 2,733,317 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 4225a75b75391433d87fc7a1b3285d1f5cf9789a4800b0754ee640f8c1bf04c2
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_marksman.png
+public/assets/units/vampire_marksman.webp
+  512x512 | 57,370 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 7179e8b373bd1a13cf5d9da5f434c07d88f0f2f4a282c20427034cd0c9d6df19
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\vampire_marksman.webp
+public/assets/units/witch_hunter.png
+  1254x1254 | 2,609,927 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 65918f9eb55e8e324e041df75854fb6277d8fe1bbc853e06b394125952a50225
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\witch_hunter.png
+public/assets/units/witch_hunter.webp
+  512x512 | 49,814 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 1723ce6ebae6cd080a9a1ab6e974f5e6ba63c4c95787551be05ef6f8e3d4f833
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\witch_hunter.webp
+public/assets/units/zombie.png
+  1254x1254 | 2,654,791 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: 8d28f127bbf500414b361ac5021b90da14c44f969d5c792db5d9e7eaef32ee08
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\zombie.png
+public/assets/units/zombie.webp
+  512x512 | 52,800 bytes | Game assets: WebP runtime copies; PNG source masters
+  SHA256: a05e7645be03e1d9fcd1a151d5582ef9357ef951378792e3fe07a317349b8e98
+  Original: C:\Users\Boris\Code\Personal\nocturnal-dominion\public\assets\units\zombie.webp
+earlier-session-renders/exec-190214a5-7cc4-42d2-ae92-9876688fdcd6.png
+  1254x1254 | 1,892,134 bytes | Earlier session render; approval/installation not assigned
+  SHA256: 32a71735296abfdae2a025d0e6d858f1d6fba7edca391bb76f11e46877d1d3b4
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-190214a5-7cc4-42d2-ae92-9876688fdcd6.png
+earlier-session-renders/exec-2f33096c-ec63-42cb-9a4d-c58ff34c9d50.png
+  1254x1254 | 1,902,577 bytes | Earlier session render; approval/installation not assigned
+  SHA256: 46ccb0f50ba2a4b476fa8613565dc67a031f5cd5ee509575c957d11a8df24ac4
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2f33096c-ec63-42cb-9a4d-c58ff34c9d50.png
+earlier-session-renders/exec-417e2a36-0a4e-4d95-bc52-d61c3951559f.png
+  1254x1254 | 2,006,183 bytes | Earlier session render; approval/installation not assigned
+  SHA256: bf0ba1df58216191393689a050dfd2c2c01b59e729784c4dd1fc6f0722507ba1
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-417e2a36-0a4e-4d95-bc52-d61c3951559f.png
+earlier-session-renders/exec-42b27000-3186-4891-be6f-0890a1bdf12e.png
+  1254x1254 | 1,662,215 bytes | Earlier session render; approval/installation not assigned
+  SHA256: a9041c7bd9c9df4e23801dd3d5e9ebd98f64036d51f791bae5d48622387a9913
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-42b27000-3186-4891-be6f-0890a1bdf12e.png
+earlier-session-renders/exec-5244cfc3-cc24-4113-be42-474bdeda26e5.png
+  1254x1254 | 1,652,447 bytes | Earlier session render; approval/installation not assigned
+  SHA256: b3445494716cf9bca347fe221286a8f2778ecbf2691d8ad68e8d3de5f147c0c5
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-5244cfc3-cc24-4113-be42-474bdeda26e5.png
+earlier-session-renders/exec-60f6a531-ad6f-4d6f-a4c4-1a4e41da575f.png
+  1254x1254 | 1,721,490 bytes | Earlier session render; approval/installation not assigned
+  SHA256: ca93a32225208eab0aecf9432ca7d586852360c3fa7b0a24663c0f22b59b7398
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-60f6a531-ad6f-4d6f-a4c4-1a4e41da575f.png
+earlier-session-renders/exec-80bb9d54-7dce-4ba8-b52a-dee263f5edfd.png
+  1199x1312 | 2,661,830 bytes | Earlier session render; approval/installation not assigned
+  SHA256: 29a7e169894fc50dc16b0e68dff6a3bd747e2a8a8abe379702bcfc80376f1aa4
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-80bb9d54-7dce-4ba8-b52a-dee263f5edfd.png
+earlier-session-renders/exec-9a4313d2-9f77-4c32-8860-52b18d790208.png
+  1254x1254 | 2,003,224 bytes | Earlier session render; approval/installation not assigned
+  SHA256: ebbb0d5e9f4416c30041a992f7daf1335a47eaf867c3c9534962abebda65eded
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9a4313d2-9f77-4c32-8860-52b18d790208.png
+earlier-session-renders/exec-a9d8eacc-ce71-4784-941a-717a229942af.png
+  1254x1254 | 1,650,311 bytes | Earlier session render; approval/installation not assigned
+  SHA256: d69717ae66df590bcae0042eaf7fd0e74939f8f33cff86df7248381d2a287132
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-a9d8eacc-ce71-4784-941a-717a229942af.png
+earlier-session-renders/exec-d525be13-7c3f-412a-bce3-048ecf9d9116.png
+  1254x1254 | 2,032,688 bytes | Earlier session render; approval/installation not assigned
+  SHA256: 5df94ec882425a4f5da273a2568f30e00d5a49fc9c3af4996c28b83944b0b994
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-d525be13-7c3f-412a-bce3-048ecf9d9116.png
+earlier-session-renders/exec-f14c7478-c64e-4d1e-a839-c05ba0ee756a.png
+  1254x1254 | 1,515,442 bytes | Earlier session render; approval/installation not assigned
+  SHA256: 70b6e844389401db868161151d0b28c823c123bf85082e70c5bc84561fda29d0
+  Original: C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-f14c7478-c64e-4d1e-a839-c05ba0ee756a.png
+
+GENERATED ORIGINAL ALIASES (already included under named files)
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0364a96f-8d09-42d7-b0c1-9dc39b8cb55a.png -> art/army-portraits-v1/town_guard.png, public/assets/units/town_guard.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-05b5e8e0-aa55-4347-9174-7298a06fbae0.png -> art/dominion-variants/mobile_day_9x16.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0b0951f8-4582-4179-974c-f965adf01019.png -> art/main-lord-options/cold_lord.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0c14be0a-7f01-43ec-b170-a83900f0bb28.png -> art/main-lord-options/blood_lord.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0d00c4d3-86e6-4763-9f38-091e30bc7472.png -> art/army-portraits-v1/ancient_lich.png, public/assets/units/ancient_lich.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0d3a18bd-21a3-47a5-a9bd-ebc95aa12a74.png -> art/army-portraits-v1/sanguine_lord.png, public/assets/units/sanguine_lord.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-0f4fd7f3-fcf7-4c7d-84be-54d1de8fe1dd.png -> art/army-portraits-v1/crusader.png, public/assets/units/crusader.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-1009f64d-7d87-474f-a6e5-d4a22cfcfca2.png -> art/building-previews-v3/alchemy_wing.png, public/assets/buildings/alchemy_wing.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-13ed5285-f37e-4a71-b73c-67a52ba618b9.png -> art/building-previews-v3/blood_tax_office.png, public/assets/buildings/blood_tax_office.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-172dd477-c1e7-4b1a-b596-1bdb231d5705.png -> art/army-portraits-v1/skeleton_warrior.png, public/assets/units/skeleton_warrior.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-179bf3ca-ec32-487e-b973-0cdcd6f08e27.png -> art/building-previews-v3/crimson_vault.png, public/assets/buildings/crimson_vault.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-1f40ecb5-3104-4770-8139-411ce9dd10b6.png -> art/army-portraits-v1/skeleton_champion.png, public/assets/units/skeleton_champion.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-22e6417b-7398-44b9-bb87-925b29fcd33f.png -> art/army-portraits-v1/heavy_arbalest.png, public/assets/units/heavy_arbalest.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2351a3af-6b9e-4a9b-8470-235d42045a3f.png -> art/army-portraits-v1/battle_priest.png, public/assets/units/battle_priest.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-253baced-8d8f-4ee2-aa2e-e70221e7499e.png -> art/building-previews-v3/necromancy_sanctum.png, public/assets/buildings/necromancy_sanctum.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-283d3859-fbf8-4748-8cb1-bc216a8ff2e3.png -> art/army-portraits-v1/peasant_militia.png, public/assets/units/peasant_militia.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2be4f802-07cc-4b8c-b0c6-951e38764d3e.png -> art/army-portraits-v1/bombard_cannon.png, public/assets/units/bombard_cannon.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2d6d7eeb-ee86-4113-aab2-33ac32d96987.png -> art/building-previews-v3/sanguine_fletcher.png, public/assets/buildings/sanguine_fletcher.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2de508dd-d605-4ee2-bd65-04092ac1e50c.png -> art/building-previews-v3/armory_storage.png, public/assets/buildings/armory_storage.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-2e497347-26ac-4502-9ab0-224fbfdd03c9.png -> art/building-previews-v3/ossuary.png, public/assets/buildings/ossuary.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-33942195-664b-40ff-82c7-be8604c7a1cc.png -> art/building-previews-v2/blood_silo.png, art/building-previews-v3/blood_silo.png, public/assets/buildings/blood_silo.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-3a139a83-47db-44a8-8a0d-9d3d880d3bd2.png -> art/building-previews-v3/obsidian_smelter.png, public/assets/buildings/obsidian_smelter.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-3a4eca25-f7dd-47f4-b77f-85188524c666.png -> art/building-previews-v2/blood_font.png, art/building-previews-v3/blood_font.png, public/assets/buildings/blood_font.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-3cef21b7-f502-4ca9-a0bb-90e83f0a98db.png -> art/building-previews-v2/dark_citadel.png, art/building-previews-v3/dark_citadel.png, public/assets/buildings/dark_citadel.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-3f842e4c-e12d-4b5d-ba59-90b9409c3d6f.png -> art/army-portraits-v1/crossbowman.png, public/assets/units/crossbowman.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-41a686e1-4699-4fe5-b2f3-acd1bc27f499.png -> art/building-previews-v3/shadow_siphon.png, public/assets/buildings/shadow_siphon.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-435d6b87-5c1b-49b8-901d-f552f6a8f0fc.png -> art/building-previews-v3/slave_quarters.png, public/assets/buildings/slave_quarters.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-45b07d6b-255b-4f3a-98aa-18c027f0b0ec.png -> art/building-previews-v3/catacomb_complex.png, public/assets/buildings/catacomb_complex.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-48047d0d-2a89-4d25-991c-1fdc1ed34e46.png -> public/assets/dominion/citadel-day.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-485d3907-82c2-482d-b666-dfd2853719e1.png -> public/assets/dominion/citadel-night.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-4b698319-c3a9-4994-bd86-332f087de20b.png -> art/building-previews-v3/fortified_depot.png, public/assets/buildings/fortified_depot.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-4dbee666-da18-448e-8cbc-e353b296fd87.png -> art/building-previews-v3/shadow_market.png, public/assets/buildings/shadow_market.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-4e1d5d15-84c6-4b38-97ed-d648776b6b80.png -> art/building-previews-v3/spire_of_wailing.png, public/assets/buildings/spire_of_wailing.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-50d0d450-826b-4527-9422-995c9fea612a.png -> art/building-previews-v3/human_pen.png, public/assets/buildings/human_pen.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-515f3daf-74af-4a7c-89a0-96f71f92b83a.png -> art/dominion-variants/near_black_leather_glyphs.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-53401691-e7d2-4d9a-8248-946da7095743.png -> art/building-previews-v2/slave_quarters.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-59ea3158-85e2-4cf0-ae48-2a228d077659.png -> art/court-portraits-v1/vampire_hunters.png, public/assets/factions/vampire_hunters.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-60e0eca9-2fc3-40f6-b34a-fd713f9691f6.png -> art/dominion-variants/desktop_night_16x9.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-64092198-0f8f-430e-9108-0d4c07611a8d.png -> art/building-previews-v3/cultist_lodge.png, public/assets/buildings/cultist_lodge.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-65f09392-ca92-4050-adb2-6736220e4be9.png -> art/army-portraits-v1/witch_hunter.png, public/assets/units/witch_hunter.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-68b3fda2-af82-47d3-9eb1-99922af0dde4.png -> art/building-previews-v3/cursed_library.png, public/assets/buildings/cursed_library.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-6ca6eee8-d8f4-40b3-8171-0a1d3defbc7c.png -> art/building-previews-v2/human_pen.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-6e0c127e-e05f-4b2c-b379-5ada08091a92.png -> art/army-portraits-v1/sellsword.png, public/assets/units/sellsword.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-6e2e95bf-b7f1-4c47-be23-030594976e94.png -> art/army-portraits-v1/dracolich.png, public/assets/units/dracolich.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-70408517-c19b-49b6-b7d6-42dabc32bf9c.png -> art/building-previews-v3/necrotic_armory.png, public/assets/buildings/necrotic_armory.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-798db834-147b-47a6-8867-00309fa9ddb2.png -> art/court-portraits-v1/peasant_villages.png, public/assets/factions/peasant_villages.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-7b944663-6d06-4928-b83e-2d32da19494b.png -> art/army-portraits-v1/vampire_lord_hero.png, public/assets/units/vampire_lord_hero.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-7e500b03-c5fe-45b9-9b3e-c572c8531479.png -> art/building-previews-v3/warehouse.png, public/assets/buildings/warehouse.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-8050ac98-06ae-459c-a6ce-35e3bd1896c4.png -> art/building-previews-v3/bone_bowyer.png, public/assets/buildings/bone_bowyer.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-80fe9986-11b6-4858-83d3-b78baa21cc5e.png -> art/dominion-variants/mobile_night_9x16.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-82573f3f-d8ac-4d82-875a-f287ff70745b.png -> art/army-portraits-v1/vampire_marksman.png, public/assets/units/vampire_marksman.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-83039d2c-a722-4ba4-bbf2-e6f41f7bb066.png -> art/building-previews-v3/throne_of_night.png, public/assets/buildings/throne_of_night.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-870e5e92-129b-4c3f-b0cc-fd97e38b4dcc.png -> art/army-portraits-v1/banshee.png, public/assets/units/banshee.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-8a5fe3e5-ccf8-453c-bbde-63d59900aa3b.png -> art/building-previews-v3/graveyard.png, public/assets/buildings/graveyard.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-8e1501a8-722d-4e65-bb8f-5375a68a2704.png -> art/building-previews-v3/treasury.png, public/assets/buildings/treasury.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-8fd31063-5c36-49ba-aa77-8bf3cc611a0d.png -> art/main-lord-options/cannibal_cook.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9258f91e-682d-47a5-89f3-8704816ee752.png -> art/army-portraits-v1/skeleton_archer.png, public/assets/units/skeleton_archer.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9312a746-2f65-4c0e-92fd-d2a35f4e10f4.png -> art/building-previews-v3/dimensional_pocket.png, public/assets/buildings/dimensional_pocket.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9481f4f5-3651-45d0-af10-c4dac47868df.png -> art/building-previews-v3/crimson_reservoir.png, public/assets/buildings/crimson_reservoir.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-966774a3-872a-46b3-b3b6-7d82fcfc2451.png -> art/building-previews-v3/void_rift.png, public/assets/buildings/void_rift.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-99894486-6a2e-44d0-8b2d-6853b9b143b1.png -> art/army-portraits-v1/seraphim.png, public/assets/units/seraphim.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9a5c120f-f129-44b9-bd9f-b8387a65a653.png -> art/building-previews-v3/bone_carver.png, public/assets/buildings/bone_carver.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-9bb95cad-b839-4be7-8f4e-7e62a55d9df9.png -> art/building-previews-v3/dueling_grounds.png, public/assets/buildings/dueling_grounds.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-a88570b6-04c5-4eee-8c55-1007b2147d9c.png -> art/court-portraits-v1/house_lilitu.png, public/assets/factions/house_lilitu.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-b2a8bf8d-7920-4686-9558-60c341ddaae8.png -> art/army-portraits-v1/inquisitor.png, public/assets/units/inquisitor.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-b80be6dc-ca9a-4f43-8d84-e6ad548e71c0.png -> art/building-previews-v3/hall_of_lords.png, public/assets/buildings/hall_of_lords.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-bd19b853-9baf-4b4b-befb-1f7a36f14c30.png -> art/court-portraits-v1/church_inquisition.png, public/assets/factions/church_inquisition.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-c05fcf79-8613-4b4a-8463-3f8c8f535f80.png -> art/army-portraits-v1/spectre.png, public/assets/units/spectre.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-c55c4496-28f8-41ae-8f9a-bddb955eabd2.png -> art/army-portraits-v1/cultist_warlock.png, public/assets/units/cultist_warlock.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-ce2a1cb7-3d53-4378-a47d-392e4c85b41b.png -> art/building-previews-v3/whispering_totem.png, public/assets/buildings/whispering_totem.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-d0116813-a0da-40a9-867d-0758b0fc5002.png -> art/building-previews-v3/soul_cairn.png, public/assets/buildings/soul_cairn.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-d68627af-cf70-4f85-89c4-b10e14e270aa.png -> art/army-portraits-v1/zombie.png, public/assets/units/zombie.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-d95a7700-6336-4d2a-9597-b56085fbb861.png -> art/building-previews-v3/blood_forge.png, public/assets/buildings/blood_forge.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-d9996c5b-b5fe-4791-b682-0d141b785a1c.png -> art/army-portraits-v1/blood_knight.png, public/assets/units/blood_knight.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-dd295b1d-d626-4935-8b24-cb6a16b3f22b.png -> art/building-previews-v3/spirit_tower.png, public/assets/buildings/spirit_tower.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-dd4d1bb2-285d-4f08-996a-4d34aa40cbc7.png -> art/army-portraits-v1/lich.png, public/assets/units/lich.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e11d1174-cc37-4095-b224-099a3e3f9c87.png -> art/main-lord-options/raven_lord.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e14bacc9-f2a7-4299-81a0-15f0eef55ed2.png -> art/building-previews-v3/blood_altar.png, public/assets/buildings/blood_altar.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e2e99c9b-5125-48cc-96a1-e9eb1bb27d24.png -> art/court-portraits-v1/merchant_guild.png, public/assets/factions/merchant_guild.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e51de1a3-d1a8-4ea1-90f0-896c2ff8e3e3.png -> art/building-previews-v3/quarry.png, public/assets/buildings/quarry.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e59eec36-a714-4745-a229-31487064f5ec.png -> art/army-portraits-v1/bone_dragon.png, public/assets/units/bone_dragon.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e5bd1d9d-45a8-4d93-ac70-25077b68ca4e.png -> art/building-previews-v3/vampire_manor.png, public/assets/buildings/vampire_manor.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-e78ebe23-83e3-4e19-88d0-4c6c7c7f9ad2.png -> art/building-previews-v2/feeding_pit.png, art/building-previews-v3/feeding_pit.png, public/assets/buildings/feeding_pit.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-ecec97bc-600e-4bfa-b949-64c7a799cfdc.png -> art/court-portraits-v1/house_dracul.png, public/assets/factions/house_dracul.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-ed1c438b-37b2-49d0-b236-422a6a3787f6.png -> art/dominion-variants/desktop_day_16x9.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-ed68f20d-3cf8-42b0-b98e-c18f56a54aad.png -> art/army-portraits-v1/vampire_hunter.png, public/assets/units/vampire_hunter.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-f8bc4e92-6f8c-43d6-951a-5cb8dec95588.png -> art/army-portraits-v1/rotting_hulk.png, public/assets/units/rotting_hulk.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-fa68b1d6-096f-44f2-9cec-0bc48e96a1b8.png -> art/building-previews-v3/soul_conduit.png, public/assets/buildings/soul_conduit.png
+C:\Users\Boris\.codex\generated_images\01a0f866-b0d1-7a02-a71b-5acadf5b6107\exec-fb86b665-8574-4e6e-8eb4-879de505bed3.png -> art/court-portraits-v1/house_necros.png, public/assets/factions/house_necros.png
