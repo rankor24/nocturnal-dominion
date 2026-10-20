@@ -12,6 +12,9 @@ interface ArmyTabProps {
     notify: (msg: string) => void;
 }
 
+/** Rituals listed at once: a player who buys again and again would otherwise push the whole screen below a wall of rows. */
+const QUEUE_SHOWN = 6;
+
 export const ArmyTab = ({ notify }: ArmyTabProps) => {
     const gameState = useGameStore();
     const armyPower = calculateArmyPower(gameState.army);
@@ -65,7 +68,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                 <div className="bg-void-950/50 p-3 rounded border border-void-800">
                     <h3 className="font-gothic text-gray-400 text-sm mb-2 border-b border-void-800 pb-1">Rituals in Progress</h3>
                     <div className="space-y-2">
-                        {gameState.recruitmentQueue.map(order => {
+                        {[...gameState.recruitmentQueue].sort((a, b) => a.finishTime - b.finishTime).slice(0, QUEUE_SHOWN).map(order => {
                             const def = UNIT_DEFINITIONS[order.defId];
                             const totalDuration = order.finishTime - order.startTime;
                             const elapsed = now - order.startTime;
@@ -77,7 +80,7 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                     <div className="flex justify-between items-center text-xs relative z-10 text-gray-200">
                                         <div className="flex items-center gap-2">
                                             <img src={def.image} className="w-6 h-6 rounded object-cover border border-void-700" alt="" />
-                                            <div className="font-bold">{formatResource(order.count)}x {def.name}</div>
+                                            <div className="font-bold">{order.count.toLocaleString()}× {def.name}</div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <div className="font-mono text-gray-400">{formatTime(remaining)}</div>
@@ -88,6 +91,11 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                 </div>
                             );
                         })}
+                        {gameState.recruitmentQueue.length > QUEUE_SHOWN && (
+                            <div className="text-[11px] text-gray-500 text-center pt-1">
+                                + {gameState.recruitmentQueue.length - QUEUE_SHOWN} more rituals ({[...gameState.recruitmentQueue].sort((a, b) => a.finishTime - b.finishTime).slice(QUEUE_SHOWN).reduce((n, o) => n + o.count, 0).toLocaleString()} units), finishing later
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
