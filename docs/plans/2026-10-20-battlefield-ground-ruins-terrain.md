@@ -59,6 +59,14 @@ So today items 1, 2 and 4 can never happen: the fields were chosen to avoid buil
 - **For good:** fallen buildings are saved in the campaign (`ruins` in the save), whoever wins, also on FINISH, auto-resolve and retreat. They show as rubble heaps on the campaign map and in later battles (rubble ground), and a lair cannot be placed in one.
 - Not done: soldiers crushed by a falling building, line of sight through ruins, rubble on the campaign map is a plain heap (the brick lumps are battle-only).
 
+## Step D: done (2026-10-20)
+
+- **Data:** LĢIA's laser-scanned 20 m terrain model of Latvia (open data, CC BY), cut to the game's area (lng 23.30-25.05, lat 56.55-57.30: every territory plus a margin), faded to sea level over its last 4 km, tiled by `tools/riga-3d/build_dem.py` into `public/dem/{z}/{x}/{y}.png` (Terrarium, zoom 8-12, 499 tiles, 18 MB on disk, heights to 10 cm). Old Town reads 5.9 m, the river ~0-1 m, the area -10 to 138 m. The free EU-DEM tiles were rejected: ~20 m too high over Riga with the city blocks in them. The 400 MB archive was deleted after tiling (Boris); `~/.claude/work/riga-3d/dem_grid.npy` (91 MB) keeps the cut-out so tiles can be rebuilt with `--from-grid`.
+- **Map:** 3D terrain drawn twice as tall (`TERRAIN_EXAGGERATION` 2; off on the LOW graphics setting), a soft hillshade, and faint contour lines from the same tiles (`maplibre-contour`, in a worker): every 10 m from afar down to every metre in the streets, major lines a little stronger. Both the campaign map and the battle map.
+- **Things that follow the ground:** MapLibre raises its own layers, extrusions and markers. The detailed centre mesh gets each building's ground height (a per-building texture re-read when terrain tiles load); battle soldiers, arrows, blood, bricks and dust stand on heights sampled over the field (41 x n grid, bilinear); lair roof badges add the ground height.
+- Checked in the game: terrain on, Old Town buildings seated on the ground close up, contour lines and shading visible but faint over the Daugava valley, a battle on raised ground with every soldier above the surface.
+- Not done: terrain has no effect on the fight (slopes, height advantage); phone speed with terrain unmeasured (LOW turns it off).
+
 ## Decisions for Boris
 
 1. **Field size limits (step A).** Free placement anywhere within ~1 km of the attacked territory (recommended), or only from a list of vetted spots.

@@ -62,6 +62,7 @@ const VERTEX = `#version 300 es
 uniform mat4 u_matrix;
 uniform sampler2D u_tints;
 uniform sampler2D u_ruins;
+uniform sampler2D u_ground; // ground height under each building (3D terrain), decimetres in R (high) and G (low)
 uniform float u_zPerM;   // mesh height units per metre
 in vec3 a_pos;
 in float a_h;
@@ -76,7 +77,9 @@ void main() {
   ivec2 t = ivec2(b % ${TINT_WIDTH}, b / ${TINT_WIDTH});
   v_tint = texelFetch(u_tints, t, 0); // alpha 1 = a lair holds this building
   v_ruin = texelFetch(u_ruins, t, 0).r;
+  vec4 gnd = texelFetch(u_ground, t, 0);
   vec3 p = a_pos;
+  p.z += (gnd.r * 65280.0 + gnd.g * 255.0) * 0.1 * u_zPerM; // stand on the raised ground
   if (v_ruin > 0.0) {
     // Falling: everything above the street sinks to an eighth of its height, the top left ragged (a heap, not a slab).
     float jag = fract(sin(dot(a_pos.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -201,6 +204,31 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
   let ruinPixels: Uint8Array | null = null;   // R per building (0..255 = standing..rubble), RGBA layout like the tints
   let ruinsWanted = new Map<number, number>();
   let ruinsDirty = false;
+  // 3D terrain: where each detailed building stands (mercator) and the ground height there, re-read as terrain loads.
+  let uGround: WebGLUniformLocation | null = null;
+  let groundTexture: WebGLTexture | null = null;
+  let groundPixels: Uint8Array | null = null;
+  let groundDirty = false;
+  let footprints: Float64Array | null = null; // mercator x, y per building (0 = no such building)
+  let demChanged = true;
+
+  const readGround = () => {
+    if (!map || !groundPixels || !footprints) return;
+    const terrain = !!map.getTerrain();
+    for (let i = 0; i * 2 < footprints.length; i++) {
+      const x = footprints[i * 2], y = footprints[i * 2 + 1];
+      if (!x && !y) continue;
+      const e = terrain ? map.queryTerrainElevation(new maplibregl.MercatorCoordinate(x, y, 0).toLngLat()) ?? 0 : 0;
+      const dm = Math.max(0, Math.min(65535, Math.round(e * 10)));
+      groundPixels[i * 4] = dm >> 8;
+      groundPixels[i * 4 + 1] = dm & 255;
+    }
+    groundDirty = true;
+    map.triggerRepaint();
+  };
+  const onSourceData = (e: maplibregl.MapSourceDataEvent) => { if (e.sourceId === 'dem') demChanged = true; };
+  const onTerrain = () => { demChanged = true; };
+  const onIdle = () => { if (demChanged) { demChanged = false; readGround(); } };
 
   const fillRuins = () => {
     if (!ruinPixels) return;
@@ -252,6 +280,10 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       uLight = gl.getUniformLocation(program, 'u_light');
       uTints = gl.getUniformLocation(program, 'u_tints');
       uRuins = gl.getUniformLocation(program, 'u_ruins');
+      uGround = gl.getUniformLocation(program, 'u_ground');
+      m.on('sourcedata', onSourceData);
+      m.on('terrain', onTerrain);
+      m.on('idle', onIdle);
       uZPerM = gl.getUniformLocation(program, 'u_zPerM');
 
       loadLod2(url).then(mesh => {
@@ -299,6 +331,34 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
         fillRuins();
         zPerM = header.stretch / header.q; // heights are stored stretched to mercator metres (tools/riga-3d/pack_lod2.py)
 
+        // Each building's middle at street level (its vertices with no height), for the ground height under it.
+        const sums = new Float64Array(rows * TINT_WIDTH * 3);
+        for (let v = 0; v < header.nVerts; v++) {
+          if (mesh.heights[v] > 2) continue;
+          const b = mesh.buildings[v] * 3;
+          sums[b] += mesh.positions[v * 3]; sums[b + 1] += mesh.positions[v * 3 + 1]; sums[b + 2]++;
+        }
+        const sm = header.q / TWO_PI_R;
+        const mu0 = (header.cx + TWO_PI_R / 2) / TWO_PI_R;
+        const mv0 = (TWO_PI_R / 2 - header.cy) / TWO_PI_R;
+        footprints = new Float64Array(rows * TINT_WIDTH * 2);
+        for (let b = 1; b < rows * TINT_WIDTH; b++) {
+          const n = sums[b * 3 + 2];
+          if (!n) continue;
+          footprints[b * 2] = mu0 + (sums[b * 3] / n) * sm;
+          footprints[b * 2 + 1] = mv0 - (sums[b * 3 + 1] / n) * sm;
+        }
+        groundPixels = new Uint8Array(TINT_WIDTH * rows * 4);
+        groundTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, groundTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, TINT_WIDTH, rows);
+        groundDirty = true;
+        demChanged = true;
+
         // mesh units -> mercator [0..1]: origin + (x, -y, z) * quantum / world size (z is already stretched to mercator metres)
         const s = header.q / TWO_PI_R;
         const u0 = (header.cx + TWO_PI_R / 2) / TWO_PI_R;
@@ -333,6 +393,14 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
         ruinsDirty = false;
       }
       gl.uniform1i(uRuins, 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, groundTexture);
+      if (groundDirty && groundPixels) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TINT_WIDTH, groundPixels.length / 4 / TINT_WIDTH, gl.RGBA, gl.UNSIGNED_BYTE, groundPixels);
+        groundDirty = false;
+      }
+      gl.uniform1i(uGround, 2);
       gl.uniform1f(uZPerM, zPerM);
       gl.activeTexture(gl.TEXTURE0);
       gl.enable(gl.DEPTH_TEST);
@@ -354,6 +422,11 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       if (tintTexture) gl.deleteTexture(tintTexture);
       if (ruinTexture) gl.deleteTexture(ruinTexture);
       ruinTexture = null;
+      if (groundTexture) gl.deleteTexture(groundTexture);
+      groundTexture = null;
+      map?.off('sourcedata', onSourceData);
+      map?.off('terrain', onTerrain);
+      map?.off('idle', onIdle);
       if (program) gl.deleteProgram(program);
       tintTexture = null;
       vao = null;

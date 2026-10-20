@@ -38,8 +38,10 @@ export const createRoofAnchorLayer = (id: string, anchors: () => RoofAnchor[]): 
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       for (const a of anchors()) {
-        const ground = maplibregl.MercatorCoordinate.fromLngLat(a.lngLat, 0);
-        const roof = maplibregl.MercatorCoordinate.fromLngLat(a.lngLat, a.height);
+        // On 3D terrain the marker stands on the raised ground, and so does the roof.
+        const base = map.queryTerrainElevation(a.lngLat) ?? 0;
+        const ground = maplibregl.MercatorCoordinate.fromLngLat(a.lngLat, base);
+        const roof = maplibregl.MercatorCoordinate.fromLngLat(a.lngLat, base + a.height);
         const g = toScreen(m, ground.x, ground.y, ground.z, w, h);
         const r = toScreen(m, roof.x, roof.y, roof.z, w, h);
         const dx = g && r ? r[0] - g[0] : 0;

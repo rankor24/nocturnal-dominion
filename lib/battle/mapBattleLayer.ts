@@ -214,7 +214,12 @@ const DUST_COLORS = ['#8a8178', '#6f6862', '#9a8f84'];
 const GRAVITY = 9.8e-6;      // metres per ms²
 const MAX_BRICKS = 20000;    // the oldest settled bricks go first
 
+/** Ground heights over the field (3D terrain, metres incl. exaggeration): `cols` x `rows` samples spanning it. */
+export interface FieldHeights { cols: number; rows: number; width: number; height: number; data: Float32Array }
+
 export interface MapBattleLayer extends maplibregl.CustomLayerInterface {
+  /** Everything stands on these heights (null: flat). */
+  setHeights: (heights: FieldHeights | null) => void;
   /** A building falls at field px (x, y): `radiusPx` its size on the field, `heightM` how tall it stood. */
   addCollapse: (x: number, y: number, radiusPx: number, heightM: number) => void;
   /** Advance the falling bricks and the dust by `ms` of battle time. */
@@ -242,6 +247,20 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
   let drawn = 0;
   let bricks: Brick[] = [];
   let puffs: Puff[] = [];
+  let heights: FieldHeights | null = null;
+
+  /** Ground height at field px (x, y), bilinear between the samples. */
+  const heightAt = (x: number, y: number) => {
+    const h = heights;
+    if (!h) return 0;
+    const fx = Math.min(h.cols - 1.001, Math.max(0, (x / h.width) * (h.cols - 1)));
+    const fy = Math.min(h.rows - 1.001, Math.max(0, (y / h.height) * (h.rows - 1)));
+    const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+    const d = h.data, c = h.cols;
+    return d[j * c + i] * (1 - tx) * (1 - ty) + d[j * c + i + 1] * tx * (1 - ty) + d[(j + 1) * c + i] * (1 - tx) * ty + d[(j + 1) * c + i + 1] * tx * ty;
+  };
+  const pushP = (x: number, y: number, z: number, color: number, size: number) => points.push(x, y, z + heightAt(x, y), color, size);
+  const pushL = (x: number, y: number, z: number, color: number) => lines.push(x, y, z + heightAt(x, y), color);
 
   const fillPoints = () => {
     points.reset();
@@ -253,38 +272,38 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     const sizeOf = (d: (typeof sim.particles)[number]) => Math.max(0.35, forms[d.stackIndex].gap * mpp * 0.55, d.radius * 1.6 * mpp);
     for (const d of sim.particles) {
       if (!d.dead) continue;
-      points.push(d.x, d.y, 0.08, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
+      pushP(d.x, d.y, 0.08, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
     }
     for (const d of sim.particles) {
       if (d.dead) continue;
-      points.push(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sizeOf(d) * (d.isFlying ? 1.6 : 1));
+      pushP(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sizeOf(d) * (d.isFlying ? 1.6 : 1));
     }
     drawn = points.n;
     const gore = sim.fx.gore;
     for (let i = 0; i < gore.cap; i++) {
       if (gore.life[i] <= 0) continue;
       const a = Math.round(Math.max(0, Math.min(1, gore.life[i])) * 255);
-      points.push(gore.x[i], gore.y[i], 0.12, ((gore.color[i] & 0x00ffffff) | (a << 24)) >>> 0, 0.35);
+      pushP(gore.x[i], gore.y[i], 0.12, ((gore.color[i] & 0x00ffffff) | (a << 24)) >>> 0, 0.35);
     }
     const pool = sim.fx.arrows;
     for (let i = 0; i < pool.n; i++) {
       if (pool.kind[i] !== SHELL) continue;
       const t = pool.t[i];
-      points.push(pool.sx[i] + (pool.ex[i] - pool.sx[i]) * t, pool.sy[i] + (pool.ey[i] - pool.sy[i]) * t,
+      pushP(pool.sx[i] + (pool.ex[i] - pool.sx[i]) * t, pool.sy[i] + (pool.ey[i] - pool.sy[i]) * t,
         LAUNCH_M + pool.arc[i] * mpp * 4 * t * (1 - t), SHELL_COLOR, 1.4);
     }
     for (const ex of sim.fx.explosions) {
       if (ex.life <= 0) continue;
-      points.push(ex.x, ex.y, 1.5, packColor(ex.color, Math.round(Math.max(0, ex.life) * 200)), Math.max(1, ex.radius * 2 * mpp));
+      pushP(ex.x, ex.y, 1.5, packColor(ex.color, Math.round(Math.max(0, ex.life) * 200)), Math.max(1, ex.radius * 2 * mpp));
     }
     for (const b of sim.fx.breath) {
       if (b.life <= 0) continue;
-      points.push(b.x, b.y, 3, packColor(b.color, Math.round(Math.max(0, b.life) * 150)), b.size * 2 * mpp);
+      pushP(b.x, b.y, 3, packColor(b.color, Math.round(Math.max(0, b.life) * 150)), b.size * 2 * mpp);
     }
-    for (const b of bricks) points.push(b.x, b.y, Math.max(0.1, b.z), b.color, b.size);
+    for (const b of bricks) pushP(b.x, b.y, Math.max(0.1, b.z), b.color, b.size);
     for (const p of puffs) {
       const a = Math.max(0, Math.min(1, p.life)) * p.fade;
-      points.push(p.x, p.y, p.z, ((p.color & 0x00ffffff) | (Math.round(a * 255) << 24)) >>> 0, p.size);
+      pushP(p.x, p.y, p.z, ((p.color & 0x00ffffff) | (Math.round(a * 255) << 24)) >>> 0, p.size);
     }
   };
 
@@ -300,15 +319,15 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       const color = ARROW_COLORS[pool.team[i]] ?? ARROW_COLORS[0];
       for (const tt of [t0, t]) {
         // Real arc: the canvas's "up the screen" is height above Riga here.
-        lines.push(pool.sx[i] + (pool.ex[i] - pool.sx[i]) * tt, pool.sy[i] + (pool.ey[i] - pool.sy[i]) * tt,
+        pushL(pool.sx[i] + (pool.ex[i] - pool.sx[i]) * tt, pool.sy[i] + (pool.ey[i] - pool.sy[i]) * tt,
           LAUNCH_M + pool.arc[i] * mpp * 4 * tt * (1 - tt), color);
       }
     }
     for (const b of sim.fx.beams) {
       if (b.life <= 0) continue;
       const c = packColor(b.color, Math.round(Math.max(0, b.life) * 255));
-      lines.push(b.x1, b.y1, 2.5, c);
-      lines.push(b.x2, b.y2, 1.2, c);
+      pushL(b.x1, b.y1, 2.5, c);
+      pushL(b.x2, b.y2, 1.2, c);
     }
   };
 
@@ -373,6 +392,11 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     },
 
     lastDrawn: () => drawn,
+
+    setHeights(h) {
+      heights = h;
+      map?.triggerRepaint();
+    },
 
     addCollapse(x, y, radiusPx, heightM) {
       if (!mapping) return;

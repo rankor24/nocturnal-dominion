@@ -128,7 +128,7 @@ export const MapBattleView = ({
     mappingRef.current = mapping;
     const map = new maplibregl.Map({
       container: el,
-      style: buildMapStyle(),
+      style: buildMapStyle(undefined, { terrain: quality !== 'LOW' }),
       ...(live.current.editing ? editCameraFor(mapping, el.clientWidth || 800) : cameraFor(mapping, el.clientWidth || 800, 35)),
       maxPitch: 80,
       minZoom: 14,
@@ -178,6 +178,32 @@ export const MapBattleView = ({
     const map = mapRef.current;
     if (!map || !ready) return;
     (map.getSource('field') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mappingRef.current.corners()] } });
+  }, [field, ready]);
+
+  // ---- 3D terrain: the soldiers stand on the raised ground (heights sampled over the field, re-read as terrain loads) ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    let changed = true;
+    const read = () => {
+      const layer = layerRef.current;
+      if (!layer) return;
+      if (!map.getTerrain()) { layer.setHeights(null); return; }
+      const mapping = new FieldMapping(live.current.field.place);
+      const { fieldWidth: w, fieldHeight: h } = mapping.p;
+      const cols = 41, rows = Math.max(2, Math.round((cols - 1) * (h / w)) + 1);
+      const data = new Float32Array(cols * rows);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        data[j * cols + i] = map.queryTerrainElevation(mapping.toLngLat((i / (cols - 1)) * w, (j / (rows - 1)) * h)) ?? 0;
+      }
+      layer.setHeights({ cols, rows, width: w, height: h, data });
+    };
+    const onData = (e: maplibregl.MapSourceDataEvent) => { if (e.sourceId === 'dem') changed = true; };
+    const onIdle = () => { if (changed) { changed = false; read(); } };
+    map.on('sourcedata', onData);
+    map.on('idle', onIdle);
+    read();
+    return () => { map.off('sourcedata', onData); map.off('idle', onIdle); };
   }, [field, ready]);
 
   // ---- choosing the field: drag the middle to move it, a corner to resize it (the opposite corner stays), the ring to turn it ----

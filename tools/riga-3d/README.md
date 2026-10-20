@@ -73,3 +73,24 @@ Every building is a tile feature with a stable id (its row in `out_footprints.pk
 ## Adding more neighbourhoods
 
 Run step 2 for each extra neighbourhood (all 58 together would be ~150 MB of source and a far bigger mesh), pass all outlines to `build_tiles.py`, and re-pack. Check the file size and a phone's frame rate before going wide.
+
+## 4. Terrain (3D ground and contour lines)
+
+`public/dem/{z}/{x}/{y}.png`: Terrarium-encoded height tiles (zoom 8-12, ~21 m per pixel at zoom 12) over the game's
+area (lng 23.30-25.05, lat 56.55-57.30, every territory plus a margin). The map raises the ground with them
+(`terrain` in `lib/mapStyle.ts`, drawn twice as tall: Riga is flat), shades it faintly, and draws height lines from the
+same tiles with `maplibre-contour` (in a worker, no extra files).
+
+**Source:** LĢIA (Latvian Geospatial Information Agency), "Digitālais reljefa modelis" 20 m, open data, CC BY
+(https://www.lgia.gov.lv/en/Digit%C4%81lais%20reljefa%20modelis). Bare ground from aerial laser scanning: no buildings
+or trees (the free EU-DEM tiles on AWS read ~20 m too high over Riga and carry the city blocks, so they were not used).
+
+```bash
+curl -L -o raw/dtm/DTM_Latvija_20m.7z https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/citi/dtm/DTM_Latvija_20m.7z  # 400 MB
+7z e -so raw/dtm/DTM_Latvija_20m.7z | python build_dem.py dem_out   # streams the 4.7 GB text, nothing unpacked to disk
+cp -r dem_out <repo>/public/dem
+```
+
+The text is "X Y Z" in LKS-92 TM (EPSG:3059), one point every 20 m over all Latvia. Only points inside the box are
+kept; heights fade to sea level over the last 4 km inside it, so the raised ground has no cliff at its edge. The
+archive can be deleted afterwards (the tiles are all the game needs; the script also leaves `dem_grid.npy`).

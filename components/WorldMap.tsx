@@ -97,7 +97,7 @@ export const WorldMap = ({
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: buildMapStyle(),
+      style: buildMapStyle(undefined, { terrain: useGameStore.getState().settings.graphics !== 'LOW' }),
       center: [centerLng, centerLat],
       zoom: DEFAULT_ZOOM,
       pitch: DEFAULT_PITCH,
