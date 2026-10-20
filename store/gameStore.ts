@@ -121,6 +121,14 @@ const BASE_CAPS: Record<ResourceType, number> = {
     [ResourceType.GOLD]: 1000
 };
 
+/**
+ * Influence is the power of a dominion, so every territory the player holds raises how much of it can be stored:
+ * 1,000 x (tier + 1) each (an outpost 2,000, a Dominion 5,000). Without this the cap stays at 1,000 + 1,000 per Citadel
+ * level and the techs and buildings that cost 20,000-250,000 influence (Dark Court, Noble Lineage, the Throne of Night)
+ * could never be paid for: a cost above the cap can never be saved up.
+ */
+export const INFLUENCE_CAP_PER_TIER = 1000;
+
 const SAVE_KEY = 'nocturnal_save_default';
 const GLOBAL_ARMY_CAP = 500000;
 const GLOBAL_PACE_MODIFIER = 0.5; 
@@ -170,6 +178,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
               Object.entries(def.storage).forEach(([res, val]) => {
                   caps[res as ResourceType] += (val * levelMult);
               });
+          }
+      });
+      useTerritoryStore.getState().territories.forEach(t => {
+          if (t.defendingFaction === FactionId.PLAYER && t.id !== 'player_home_base') {
+              caps[ResourceType.INFLUENCE] += INFLUENCE_CAP_PER_TIER * (t.controlTier + 1);
           }
       });
       return caps;

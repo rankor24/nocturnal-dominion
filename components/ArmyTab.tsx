@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { UNIT_DEFINITIONS, ResourceType, UnitKind, UnitSpecial, ITEM_DEFINITIONS } from '../types';
 import { calculateStackStats, getStackHealthPercentage, calculateArmyPower } from '../lib/armyUtils';
 import { formatResource } from '../lib/resourceUtils';
+import { storageShortfalls, whyNotAffordable } from '../lib/storageHint';
 import { GiBloodySword, GiHealthNormal, GiSpeedometer, GiShield, GiClover, GiSwordsEmblem, GiUpgrade, GiTrashCan, GiAbdominalArmor } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
 
@@ -14,6 +15,7 @@ interface ArmyTabProps {
 export const ArmyTab = ({ notify }: ArmyTabProps) => {
     const gameState = useGameStore();
     const armyPower = calculateArmyPower(gameState.army);
+    const caps = gameState.getResourceCaps();
     const [now, setNow] = useState(Date.now());
     const [equipModalHeroId, setEquipModalHeroId] = useState<string | null>(null);
 
@@ -141,6 +143,15 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                     })}
                                 </div>
                                 {isUnlocked && buildingReqMet ? (
+                                    <>
+                                    {(() => {
+                                        const tooBig = storageShortfalls(Object.fromEntries(Object.entries(def.cost).map(([r, a]) => [r, (a as number) * def.summonBatchSize])), caps);
+                                        return tooBig.length > 0 ? (
+                                            <div className="text-[9px] text-red-400 text-center mb-1 leading-tight">
+                                                Storage too small: {formatResource(tooBig[0].need)} {tooBig[0].res.toLowerCase().replace(/_/g, ' ')} per ritual, you hold at most {formatResource(tooBig[0].cap)}
+                                            </div>
+                                        ) : null;
+                                    })()}
                                     <div className="flex flex-wrap gap-1">
                                         {[1, 5, 50, 100, 1000].map(mult => {
                                             const count = def.summonBatchSize * mult;
@@ -153,13 +164,14 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                             else if (count >= 1000) countLabel = (count / 1000).toFixed(0) + 'k';
 
                                             return (
-                                                <button key={mult} disabled={!affordable} onClick={() => handleRecruit(def.id, mult)} className={`flex-grow min-w-[30%] py-1.5 rounded border text-[10px] flex flex-col items-center justify-center leading-tight ${affordable ? 'bg-void-800 border-void-600 text-gray-300 hover:bg-red-900 hover:border-red-700' : 'bg-black border-void-900 text-gray-600 cursor-not-allowed opacity-50'}`}>
+                                                <button key={mult} disabled={!affordable} title={affordable ? undefined : whyNotAffordable(Object.fromEntries(Object.entries(def.cost).map(([r, a]) => [r, (a as number) * count])), gameState.resources, caps) ?? undefined} onClick={() => handleRecruit(def.id, mult)} className={`flex-grow min-w-[30%] py-1.5 rounded border text-[10px] flex flex-col items-center justify-center leading-tight ${affordable ? 'bg-void-800 border-void-600 text-gray-300 hover:bg-red-900 hover:border-red-700' : 'bg-black border-void-900 text-gray-600 cursor-not-allowed opacity-50'}`}>
                                                     <span className="font-bold">x{countLabel}</span>
                                                     <span className="text-[8px] opacity-70">{formatTime(time * 1000)}</span>
                                                 </button>
                                             )
                                         })}
                                     </div>
+                                    </>
                                 ) : (
                                     <div className="text-[10px] text-red-500 text-center font-bold bg-black/50 p-1 rounded border border-red-900/30">
                                         {!isUnlocked ? 'LOCKED BY RESEARCH' : 'REQUIRES STRUCTURE'}

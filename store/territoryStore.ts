@@ -45,6 +45,15 @@ export const TIER_COST_GOLD = {
   [TerritoryTier.DOMINION]: 50000
 };
 
+/** Raid loot multiplier by the tier of the territory raided. */
+export const RAID_LOOT_BY_TIER: Record<number, number> = {
+  [TerritoryTier.UNCLAIMED]: 1,
+  [TerritoryTier.OUTPOST]: 1,
+  [TerritoryTier.ESTABLISHED]: 4,
+  [TerritoryTier.STRONGHOLD]: 12,
+  [TerritoryTier.DOMINION]: 30,
+};
+
 export const getClaimCost = (tier: TerritoryTier, corruption: number, relation: number) => {
     const base = TIER_COST[tier];
     const corruptionMod = 1 - (corruption / 250); 
@@ -239,9 +248,11 @@ export const useTerritoryStore = create<TerritoryStore>((set, get) => ({
             costAmt = 200;
             if ((game.resources[costRes] || 0) < costAmt) return { success: false, message: "Need 200 Blood" };
          }
-         const boneGain = 200 + Math.floor(Math.random() * 300);
-         const ironGain = Math.floor(Math.random() * 50);
-         const goldGain = 100 + Math.floor(Math.random() * 200); 
+         // Spoils grow with what the garrison guarded (before: a flat 300 bone from a Dominion and from a village alike).
+         const loot = RAID_LOOT_BY_TIER[t.controlTier] ?? 1;
+         const boneGain = Math.floor((200 + Math.floor(Math.random() * 300)) * loot);
+         const ironGain = Math.floor(Math.floor(Math.random() * 50) * loot);
+         const goldGain = Math.floor((100 + Math.floor(Math.random() * 200)) * loot);
          game.resources[ResourceType.BONE] = (game.resources[ResourceType.BONE] || 0) + boneGain;
          game.resources[ResourceType.IRON] = (game.resources[ResourceType.IRON] || 0) + ironGain;
          game.resources[ResourceType.GOLD] = (game.resources[ResourceType.GOLD] || 0) + goldGain;
@@ -311,28 +322,31 @@ export const useTerritoryStore = create<TerritoryStore>((set, get) => ({
     const defendingFaction = factionStore.factions[t.defendingFaction];
     const cost = getClaimCost(TerritoryTier.OUTPOST, t.corruptionProgress, defendingFaction?.relation || 0);
 
-    if (!force) {
-        if ((game.resources[ResourceType.INFLUENCE] || 0) < cost) {
-          return { success: false, message: `Need ${cost} Influence` };
-        }
-        useGameStore.setState(gs => ({
-            resources: { ...gs.resources, [ResourceType.INFLUENCE]: (gs.resources[ResourceType.INFLUENCE] || 0) - cost }
-        }));
+    if (!force && (game.resources[ResourceType.INFLUENCE] || 0) < cost) {
+        return { success: false, message: `Need ${cost} Influence` };
     }
+    // The price on the button is paid either way. After a battle (force) the walls are already down, so it is taken from
+    // what the player has rather than blocking the claim.
+    useGameStore.setState(gs => ({
+        resources: { ...gs.resources, [ResourceType.INFLUENCE]: Math.max(0, (gs.resources[ResourceType.INFLUENCE] || 0) - cost) }
+    }));
     
+    // A conquered holding keeps most of what it was: one tier lower (a Dominion becomes a Stronghold), never below an outpost.
+    // (It used to become an outpost whatever it was, so taking a 100,000-man Dominion paid like a village.)
+    const conquered = Math.max(TerritoryTier.OUTPOST, t.controlTier - 1) as TerritoryTier;
     set(prev => {
       const updated = [...prev.territories];
       updated[tIndex] = {
         ...t,
         defendingFaction: FactionId.PLAYER,
-        controlTier: TerritoryTier.OUTPOST,
+        controlTier: conquered,
         corruptionProgress: 50,
-        radius: TIER_RADIUS[TerritoryTier.OUTPOST]
+        radius: TIER_RADIUS[conquered]
       };
       return { territories: updated };
     });
 
-    return { success: true, message: "Territory Claimed!" };
+    return { success: true, message: conquered > TerritoryTier.OUTPOST ? `Territory Claimed! It stands as a ${TerritoryTier[conquered].toLowerCase()}.` : "Territory Claimed!" };
   },
 
   upgradeTerritory: (id) => {

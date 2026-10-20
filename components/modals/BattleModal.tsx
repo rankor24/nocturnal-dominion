@@ -85,7 +85,7 @@ export const BattleModal = () => {
                 totalInitial += s.count;
                 const survivorStack = current.find(c => c.uid === s.uid);
                 const survivorCount = survivorStack ? survivorStack.count : 0;
-                lostCount += (s.count - survivorCount);
+                lostCount += Math.max(0, s.count - survivorCount);
             });
             return { lostCount, totalInitial };
         };
@@ -123,7 +123,9 @@ export const BattleModal = () => {
             : '';
 
         return (
-            <div className="absolute inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-6 animate-in fade-in duration-500">
+            <div className="absolute inset-0 z-50 bg-black/90 overflow-y-auto animate-in fade-in duration-500">
+              {/* Scrolls when the screen is shorter than the card (a phone held sideways), so the button below can always be reached. */}
+              <div className="min-h-full flex flex-col items-center justify-center p-6">
                 <Icon className={`text-6xl mb-4 ${color} drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]`} />
                 <h1 className={`font-gothic text-5xl mb-2 ${color} tracking-widest uppercase`}>{title}</h1>
                 <p className="text-gray-400 text-sm italic mb-8 font-serif text-center max-w-md">"{flavor}"</p>
@@ -152,7 +154,7 @@ export const BattleModal = () => {
                                 <span>{UNIT_DEFINITIONS[start.defId]?.name ?? start.defId}</span>
                                 <span className="font-mono">
                                     {end.toLocaleString()} / {start.count.toLocaleString()}
-                                    <span className="text-red-500 ml-2">−{(start.count - end).toLocaleString()}</span>
+                                    <span className="text-red-500 ml-2">−{Math.max(0, start.count - end).toLocaleString()}</span>
                                 </span>
                             </div>
                         );
@@ -179,9 +181,10 @@ export const BattleModal = () => {
                             : 'bg-red-900 border-red-700 text-white hover:bg-red-800'
                         }`}
                     >
-                        {battleOutcome === 'VICTORY' ? 'Claim Dominion' : 'Leave Battlefield'}
+                        {battleOutcome === 'VICTORY' ? (battleType === 'CONQUER' ? 'Claim Dominion' : 'Collect Spoils') : 'Leave Battlefield'}
                     </button>
                 </div>
+              </div>
             </div>
         );
     };

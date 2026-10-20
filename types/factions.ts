@@ -46,7 +46,7 @@ export interface Faction {
   avatarIcon: string;
 }
 
-const factionPortrait = (id: string) => `${import.meta.env.BASE_URL}assets/factions/${id}.png`;
+const factionPortrait = (id: string) => `${import.meta.env.BASE_URL}assets/factions/${id}.webp`;
 
 export const FACTION_PORTRAITS: Partial<Record<FactionId, string>> = {
   [FactionId.HOUSE_DRACUL]: factionPortrait('house_dracul'),

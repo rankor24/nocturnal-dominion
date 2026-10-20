@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { whyNotAffordable } from '../lib/storageHint';
 import { TECH_DEFINITIONS, TechDef, ResourceType, UNIT_DEFINITIONS, BUILDING_DEFINITIONS } from '../types';
 import * as Icons from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
@@ -17,7 +18,7 @@ const formatDuration = (sec: number) => {
 };
 
 export const ResearchTab = ({ notify }: ResearchTabProps) => {
-    const { researchedTechs, activeResearch, startResearch, resources } = useGameStore();
+    const { researchedTechs, activeResearch, startResearch, resources, getResourceCaps } = useGameStore();
     const [selectedTech, setSelectedTech] = useState<TechDef | null>(null);
     const [now, setNow] = useState(Date.now());
     const containerRef = useRef<HTMLDivElement>(null);
@@ -336,7 +337,10 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
                                  // Available
                                  const canAfford = Object.entries(selectedTech.cost).every(([res, amt]) => (resources[res as ResourceType] || 0) >= (amt as number));
 
+                                 const why = canAfford ? null : whyNotAffordable(selectedTech.cost as Partial<Record<ResourceType, number>>, resources, getResourceCaps());
                                  return (
+                                     <div className="flex flex-col items-end gap-1">
+                                     {why && <span className="text-[10px] text-red-400 max-w-[260px] text-right leading-tight">{why}</span>}
                                      <button 
                                         onClick={() => handleResearch(selectedTech.id)}
                                         disabled={activeResearch !== null || !canAfford}
@@ -350,6 +354,7 @@ export const ResearchTab = ({ notify }: ResearchTabProps) => {
                                      >
                                          {canAfford ? 'START RESEARCH' : 'INSUFFICIENT RESOURCES'}
                                      </button>
+                                     </div>
                                  );
                              })()}
                          </div>

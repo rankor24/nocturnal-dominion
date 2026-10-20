@@ -168,6 +168,28 @@ export const PLAYBACK_STEP_MS = RULES.tickMs;
 
 const LOG_CAP = 200;
 
+/**
+ * Take a battle's losses off the army the player has NOW. A battle fights a copy of the army made when it opened; while it
+ * ran (minutes at 1x) the game kept going: recruits finished, lairs raised units. Replacing the army with the battle's
+ * copy threw all of that away, so the losses are applied to the live army instead.
+ */
+const applyBattleLosses = (initial: ArmyStack[], final: ArmyStack[]): ArmyStack[] => {
+    const finalByUid = new Map(final.map(st => [st.uid, st] as const));
+    const initialByUid = new Map(initial.map(st => [st.uid, st] as const));
+    return useGameStore.getState().army.flatMap(g => {
+        const ini = initialByUid.get(g.uid);
+        if (!ini) return [g];                                   // raised while the battle ran
+        const fin = finalByUid.get(g.uid);
+        // Never a gain: a battle only takes men away (a rounding quirk once showed a regiment 32 men stronger afterwards).
+        const lostCount = Math.max(0, ini.count - (fin?.count ?? 0));
+        const lostHp = Math.max(0, ini.totalHp - (fin?.totalHp ?? 0));
+        const count = Math.max(0, g.count - lostCount);
+        if (count <= 0) return [];
+        const totalHp = Math.max(1, Math.round(Math.min(g.totalHp - lostHp, count * (UNIT_DEFINITIONS[g.defId]?.baseStats.hp ?? 1))));
+        return [{ ...g, count, totalHp }];
+    });
+};
+
 const finishBattle = (set: SetFn, get: GetFn) => {
     const s = get();
     if (!s.timeline && !s.live) return;
@@ -185,7 +207,7 @@ const finishBattle = (set: SetFn, get: GetFn) => {
         : finalPlayer.length > 0 ? 'RETREAT' : 'DEFEAT';
 
     // Survivors always come home (SURVIVOR stacks, routed remnants, stalemate withdrawals).
-    useGameStore.setState({ army: finalPlayer });
+    useGameStore.setState({ army: applyBattleLosses(s.initialPlayerArmy, finalPlayer) });
     // Whatever came down stays down, whoever won (FINISH and auto-resolve count too).
     const fallen = s.live?.ruins?.fallen ?? [];
     if (fallen.length) useGameStore.setState(gs => ({ ruins: [...new Set([...gs.ruins, ...fallen])] }));
@@ -502,7 +524,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
                 })
                 .filter(st => st.count > 0)
             : s.playerArmy;
-        useGameStore.setState({ army: survivors });
+        useGameStore.setState({ army: applyBattleLosses(s.initialPlayerArmy, survivors) });
         const fallen = s.live?.ruins?.fallen ?? [];
         if (fallen.length) useGameStore.setState(gs => ({ ruins: [...new Set([...gs.ruins, ...fallen])] }));
         useGameStore.getState().addLog({ type: 'Response', action: 'Retreat', data: "You fled the battlefield." });

@@ -55,7 +55,7 @@ export interface ActiveBuilding {
   paused?: boolean;
 }
 
-const buildingImage = (id: string) => `${import.meta.env.BASE_URL}assets/buildings/${id}.png`;
+const buildingImage = (id: string) => `${import.meta.env.BASE_URL}assets/buildings/${id}.webp`;
 
 export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
   // --- CITADEL START ---

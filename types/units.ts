@@ -72,7 +72,7 @@ export interface RecruitmentOrder {
   finishTime: number;
 }
 
-const unitImage = (id: string) => `${import.meta.env.BASE_URL}assets/units/${id}.png`;
+const unitImage = (id: string) => `${import.meta.env.BASE_URL}assets/units/${id}.webp`;
 
 export const UNIT_DEFINITIONS: Record<string, UnitDef> = {
   // --- TIER 1 ---

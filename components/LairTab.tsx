@@ -12,8 +12,8 @@ interface LairTabProps {
     setActiveTab: (tab: string) => void;
 }
 
-const BG_DAY = `${import.meta.env.BASE_URL}assets/dominion/citadel-day.png`;
-const BG_NIGHT = `${import.meta.env.BASE_URL}assets/dominion/citadel-night.png`;
+const BG_DAY = `${import.meta.env.BASE_URL}assets/dominion/citadel-day.webp`;
+const BG_NIGHT = `${import.meta.env.BASE_URL}assets/dominion/citadel-night.webp`;
 
 export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
     const gameState = useGameStore();
@@ -136,7 +136,8 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                             
                             // Cost check for the NEXT building
                             const nextCost = getConstructionCost(def.id, count);
-                            const canAfford = Object.entries(nextCost).every(([r, amt]) => (resources[r as ResourceType] || 0) >= amt);
+                            const isFreeFirst = buildings.length === 0; // the very first lair costs nothing
+                            const canAfford = isFreeFirst || Object.entries(nextCost).every(([r, amt]) => (resources[r as ResourceType] || 0) >= amt);
 
                             return (
                                 <button 
@@ -176,6 +177,9 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                                         ) : isLocked ? (
                                             <div className="text-[9px] text-red-900 font-bold uppercase tracking-wider">Locked</div>
                                         ) : (
+                                            isFreeFirst ? (
+                                                <div className="text-[10px] font-bold uppercase tracking-wider text-green-500">Free · your first lair</div>
+                                            ) : (
                                             <div className="flex gap-1 overflow-hidden opacity-70 group-hover:opacity-100">
                                                 {Object.entries(nextCost).slice(0, 2).map(([k,v]) => {
                                                     const Icon = RES_ICONS[k as ResourceType];
@@ -187,6 +191,7 @@ export const LairTab = ({ notify, setActiveTab }: LairTabProps) => {
                                                     )
                                                 })}
                                             </div>
+                                            )
                                         )}
                                     </div>
 

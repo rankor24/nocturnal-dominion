@@ -1,6 +1,7 @@
 
 import React from 'react';
-import { useGameStore, getMaxSlaves, getUpgradeCost } from '../store/gameStore';
+import { useGameStore, getConstructionCost, getMaxSlaves, getUpgradeCost } from '../store/gameStore';
+import { whyNotAffordable } from '../lib/storageHint';
 import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS, ActiveBuilding, BuildingDef, ResourceType, TECH_DEFINITIONS, TechEffectType, GameDifficulty } from '../types';
 import { GiPerson, GiUpgrade, GiPauseButton, GiPlayButton, GiTrashCan, GiThorHammer, GiPadlock, GiCheckMark, GiRapidshareArrow, GiDatabase } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
@@ -28,7 +29,10 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
     // Derived State
     const isLocked = (def.requires?.some(r => !gameState.buildings.find(b => b.defId === r)) || (def.requiredTech && !researchedTechs.includes(def.requiredTech))) && !activeInstance;
     
-    const canAfford = Object.entries(def.baseCost).every(([r, amt]) => (resources[r as ResourceType] || 0) >= amt);
+    // The very first lair is free (store: constructManualBuilding); later ones cost what the store will charge (it scales with how many stand).
+    const isFirstLair = gameState.buildings.length === 0;
+    const nextBuildCost = getConstructionCost(def.id, gameState.buildings.filter(b => b.defId === def.id).length);
+    const canAfford = isFirstLair || Object.entries(nextBuildCost).every(([r, amt]) => (resources[r as ResourceType] || 0) >= amt);
     
     const maxSlaves = getMaxSlaves(def.id, activeInstance);
     const idleSlaves = resources[ResourceType.SLAVES] || 0;
@@ -435,6 +439,12 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                             </div>
                         </div>
                     ) : (
+                        <>
+                        {!isLocked && !canAfford && (
+                            <div className="text-[10px] text-red-400 text-center mb-2 leading-tight">
+                                {whyNotAffordable(nextBuildCost, resources, gameState.getResourceCaps())}
+                            </div>
+                        )}
                         <button 
                             onClick={onConstruct}
                             disabled={!canAfford || isLocked}
@@ -448,6 +458,7 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                         >
                             {isLocked ? <><GiPadlock /> Locked</> : <><GiThorHammer /> Place on Map</>}
                         </button>
+                        </>
                     )}
                 </div>
             </div>
