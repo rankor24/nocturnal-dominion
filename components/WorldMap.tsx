@@ -65,6 +65,7 @@ export const WorldMap = ({
   const territories = useTerritoryStore(s => s.territories);
   const { claimTerritory, upgradeTerritory, performTerritoryAction } = useTerritoryStore();
   const resources = useGameStore(s => s.resources);
+  const ruins = useGameStore(s => s.ruins);
   const factions = useFactionStore(s => s.factions);
   const initBattle = useBattleStore(s => s.initBattle);
   const battleActive = useBattleStore(s => s.isActive);
@@ -172,7 +173,8 @@ export const WorldMap = ({
           return;
         }
         const site = pickBuilding(map, e.point);
-        if (site) onMapClick(site.lat, site.lng, site);
+        if (site && useGameStore.getState().ruins.includes(site.id)) notify('Only rubble is left of it. Choose a standing building.');
+        else if (site) onMapClick(site.lat, site.lng, site);
         else notify('Tap a building to take it over.');
         return;
       }
@@ -215,6 +217,18 @@ export const WorldMap = ({
     return () => { map.off('idle', paint); };
   }, [buildings, mapReady]);
 
+  // Buildings brought down in battle lie in rubble for good (lib/mapStyle.ts BUILDING_PAINT, the detailed mesh's ruins).
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady || !ruins.length) return;
+    const paint = () => {
+      for (const id of ruins) map.setFeatureState({ source: BUILDING_SOURCE, sourceLayer: BUILDING_SOURCE_LAYER, id }, { ruin: 1 });
+      lod2Ref.current?.setRuins(new Map(ruins.map(id => [id, 1])));
+    };
+    try { paint(); } catch { map.once('idle', paint); }
+    return () => { map.off('idle', paint); };
+  }, [ruins, mapReady]);
+
   // Older lairs and scouted sites are a bare map point: once their spot is on screen, move them into the building there.
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -223,7 +237,7 @@ export const WorldMap = ({
       if (map.getZoom() < 14) return;
       const loose = buildings.filter(b => !b.site && !snapGaveUpRef.current.has(b.uid) && inRigaData(b.lat, b.lng) && map.getBounds().contains([b.lng, b.lat]));
       if (!loose.length) return;
-      const taken = new Set(buildings.flatMap(b => (b.site ? [b.site.id] : [])));
+      const taken = new Set([...buildings.flatMap(b => (b.site ? [b.site.id] : [])), ...useGameStore.getState().ruins]);
       for (const b of loose) {
         const site = snapToBuilding(map, b.lat, b.lng, taken);
         if (site) {

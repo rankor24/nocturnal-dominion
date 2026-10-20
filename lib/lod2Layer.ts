@@ -13,8 +13,14 @@ type Lod2Chunk = [number, number, number, number, number, number, number, number
 interface Lod2Header { cx: number; cy: number; q: number; stretch: number; nVerts: number; nIdx: number; chunks: Lod2Chunk[]; owners: Record<string, number[]> }
 interface Lod2Mesh { header: Lod2Header; positions: Int16Array; heights: Uint8Array; buildings: Uint16Array; indices: Uint32Array }
 
-/** The detailed mesh as a map layer, plus a way to paint whole buildings (by tile feature id) in a lair's colour. */
-export type Lod2Layer = maplibregl.CustomLayerInterface & { setTints: (tints: Map<number, string>) => void };
+/**
+ * The detailed mesh as a map layer, plus a way to paint whole buildings (by tile feature id) in a lair's colour, and to
+ * bring buildings down: `setRuins` maps a tile feature id to 0 (standing) .. 1 (a low heap of rubble on its footprint).
+ */
+export type Lod2Layer = maplibregl.CustomLayerInterface & {
+  setTints: (tints: Map<number, string>) => void;
+  setRuins: (ruins: Map<number, number>) => void;
+};
 
 const TINT_WIDTH = 256; // building colours live in a small texture, one texel per building, 256 per row
 
@@ -55,18 +61,31 @@ export const loadLod2 = async (url: string): Promise<Lod2Mesh> => {
 const VERTEX = `#version 300 es
 uniform mat4 u_matrix;
 uniform sampler2D u_tints;
+uniform sampler2D u_ruins;
+uniform float u_zPerM;   // mesh height units per metre
 in vec3 a_pos;
 in float a_h;
 in float a_b;
 out vec3 v_enu;
 out float v_h;
 out vec4 v_tint;
+out float v_ruin;
 void main() {
-  v_enu = a_pos;
   v_h = a_h * 0.5;
   int b = int(a_b + 0.5);
-  v_tint = texelFetch(u_tints, ivec2(b % ${TINT_WIDTH}, b / ${TINT_WIDTH}), 0); // alpha 1 = a lair holds this building
-  gl_Position = u_matrix * vec4(a_pos, 1.0);
+  ivec2 t = ivec2(b % ${TINT_WIDTH}, b / ${TINT_WIDTH});
+  v_tint = texelFetch(u_tints, t, 0); // alpha 1 = a lair holds this building
+  v_ruin = texelFetch(u_ruins, t, 0).r;
+  vec3 p = a_pos;
+  if (v_ruin > 0.0) {
+    // Falling: everything above the street sinks to an eighth of its height, the top left ragged (a heap, not a slab).
+    float jag = fract(sin(dot(a_pos.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    float drop = v_h * 0.88 * v_ruin - (v_h > 0.5 ? jag * 1.6 * v_ruin : 0.0);
+    p.z -= max(0.0, drop) * u_zPerM;
+    v_h *= 1.0 - 0.88 * v_ruin;
+  }
+  v_enu = p;
+  gl_Position = u_matrix * vec4(p, 1.0);
 }`;
 
 // Height ramp: the same stops as the extruded LOD1 buildings, so the two levels of detail read as one city.
@@ -75,6 +94,7 @@ precision highp float;
 in vec3 v_enu;
 in float v_h;
 in vec4 v_tint;
+in float v_ruin;
 uniform vec3 u_light;
 out vec4 outColor;
 
@@ -104,6 +124,8 @@ void main() {
     lit = mix(lit, lit * 1.2, smoothstep(0.55, 0.95, n.z));
     col = lit + v_tint.rgb * 0.06;
   }
+  // Rubble: dust and broken brick (lib/mapStyle.ts RUBBLE_COLOR, #3a322d), the same light.
+  col = mix(col, vec3(0.227, 0.196, 0.176) * (0.45 + 0.9 * diffuse), v_ruin);
   outColor = vec4(col, 1.0);
 }`;
 
@@ -172,6 +194,23 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
   let owners = new Map<number, number[]>();   // tile feature id -> detailed buildings drawn for it
   let wanted = new Map<number, string>();     // feature id -> colour, as last asked for (may arrive before the mesh)
   let tintsDirty = false;
+  let uRuins: WebGLUniformLocation | null = null;
+  let uZPerM: WebGLUniformLocation | null = null;
+  let zPerM = 1;
+  let ruinTexture: WebGLTexture | null = null;
+  let ruinPixels: Uint8Array | null = null;   // R per building (0..255 = standing..rubble), RGBA layout like the tints
+  let ruinsWanted = new Map<number, number>();
+  let ruinsDirty = false;
+
+  const fillRuins = () => {
+    if (!ruinPixels) return;
+    ruinPixels.fill(0);
+    for (const [fid, t] of ruinsWanted) {
+      const v = Math.round(Math.max(0, Math.min(1, t)) * 255);
+      for (const i of owners.get(fid) ?? []) ruinPixels[i * 4] = Math.max(ruinPixels[i * 4], v);
+    }
+    ruinsDirty = true;
+  };
 
   const fillTints = () => {
     if (!tintPixels) return;
@@ -194,6 +233,12 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       map?.triggerRepaint();
     },
 
+    setRuins(ruins) {
+      ruinsWanted = new Map(ruins);
+      fillRuins();
+      map?.triggerRepaint();
+    },
+
     onAdd(m, gl) {
       map = m;
       const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
@@ -206,6 +251,8 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       uMatrix = gl.getUniformLocation(program, 'u_matrix');
       uLight = gl.getUniformLocation(program, 'u_light');
       uTints = gl.getUniformLocation(program, 'u_tints');
+      uRuins = gl.getUniformLocation(program, 'u_ruins');
+      uZPerM = gl.getUniformLocation(program, 'u_zPerM');
 
       loadLod2(url).then(mesh => {
         const { header } = mesh;
@@ -241,6 +288,16 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, TINT_WIDTH, rows);
         fillTints();
+        ruinPixels = new Uint8Array(TINT_WIDTH * rows * 4);
+        ruinTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, ruinTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, TINT_WIDTH, rows);
+        fillRuins();
+        zPerM = header.stretch / header.q; // heights are stored stretched to mercator metres (tools/riga-3d/pack_lod2.py)
 
         // mesh units -> mercator [0..1]: origin + (x, -y, z) * quantum / world size (z is already stretched to mercator metres)
         const s = header.q / TWO_PI_R;
@@ -268,6 +325,16 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
         tintsDirty = false;
       }
       gl.uniform1i(uTints, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, ruinTexture);
+      if (ruinsDirty && ruinPixels) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TINT_WIDTH, ruinPixels.length / 4 / TINT_WIDTH, gl.RGBA, gl.UNSIGNED_BYTE, ruinPixels);
+        ruinsDirty = false;
+      }
+      gl.uniform1i(uRuins, 1);
+      gl.uniform1f(uZPerM, zPerM);
+      gl.activeTexture(gl.TEXTURE0);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
@@ -285,6 +352,8 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       buffers.length = 0;
       if (vao) gl.deleteVertexArray(vao);
       if (tintTexture) gl.deleteTexture(tintTexture);
+      if (ruinTexture) gl.deleteTexture(ruinTexture);
+      ruinTexture = null;
       if (program) gl.deleteProgram(program);
       tintTexture = null;
       vao = null;

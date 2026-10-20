@@ -22,15 +22,23 @@ export const ensurePmtilesProtocol = () => {
   pmtilesRegistered = true;
 };
 
+/** Feature state `ruin`: 0 standing, 1 a heap of rubble (set while a building falls in battle, and for good after). */
+const RUIN: maplibregl.ExpressionSpecification = ['coalesce', ['feature-state', 'ruin'], 0];
+/** Colour of rubble: dust and broken brick. */
+export const RUBBLE_COLOR = '#3a322d';
+
 const BUILDING_PAINT: maplibregl.FillExtrusionLayerSpecification['paint'] = {
   // A building a lair has taken over shows its chain colour (feature state set by components/WorldMap.tsx, ids from the tiles).
   // Others: low houses stay dark, towers warm toward blood red, so the skyline reads at a glance. lib/lod2Layer.ts uses the same ramp.
+  // A fallen building greys into rubble as it sinks to a low heap on its own footprint.
   'fill-extrusion-color': [
     'case',
     ['boolean', ['feature-state', 'claimed'], false], ['to-color', ['feature-state', 'color']],
-    ['interpolate', ['linear'], ['get', 'h'], 0, '#1d1a22', 10, '#2a2230', 25, '#432a3a', 50, '#6b2a36', 100, '#8a2a30'],
+    ['interpolate', ['linear'], RUIN,
+      0, ['interpolate', ['linear'], ['get', 'h'], 0, '#1d1a22', 10, '#2a2230', 25, '#432a3a', 50, '#6b2a36', 100, '#8a2a30'],
+      1, RUBBLE_COLOR],
   ],
-  'fill-extrusion-height': ['get', 'h'],
+  'fill-extrusion-height': ['interpolate', ['linear'], RUIN, 0, ['get', 'h'], 1, ['min', ['get', 'h'], ['max', 1.5, ['*', 0.12, ['get', 'h']]]]],
   'fill-extrusion-base': 0,
   'fill-extrusion-opacity': 0.93,
   'fill-extrusion-vertical-gradient': true,

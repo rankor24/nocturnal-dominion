@@ -27,7 +27,7 @@ const linesOf = (g: Geometry): Position[][] =>
  * Rasterise what stands on the field into a ground grid of `cellM` metre cells (coarser on a huge field, so a route
  * search stays cheap). `mapping` lays the field (px) on the map.
  */
-export const buildGround = (map: maplibregl.Map, mapping: FieldMapping, cellM?: number): GroundData => {
+export const buildGround = (map: maplibregl.Map, mapping: FieldMapping, cellM?: number, ruins: ReadonlySet<number> = new Set()): GroundData => {
   const { fieldWidth: W, fieldHeight: H, widthM, depthM } = mapping.p;
   const mPerPx = mapping.metresPerPx;
   const cm = cellM ?? Math.max(2, Math.sqrt((widthM * depthM) / 40000));
@@ -78,6 +78,7 @@ export const buildGround = (map: maplibregl.Map, mapping: FieldMapping, cellM?: 
   for (const f of map.querySourceFeatures('buildings', { sourceLayer: 'buildings' })) {
     const id = typeof f.id === 'number' ? f.id : Number(f.id);
     if (!Number.isFinite(id)) continue;
+    if (ruins.has(id)) { fill(f.geometry, GROUND.RUBBLE); continue; } // brought down in an earlier battle
     let b = index.get(id);
     if (b === undefined) {
       b = g.buildings.length;

@@ -7,7 +7,8 @@ import { useGameStore } from '../../store/gameStore';
 import { PLAYBACK_STEP_MS } from '../../store/battleStore';
 import { BATTLE_QUALITY } from '../../lib/battleQuality';
 import { buildMapStyle, EMPTY_FEATURES, ensurePmtilesProtocol, LOD2_MIN_ZOOM } from '../../lib/mapStyle';
-import { createLod2Layer } from '../../lib/lod2Layer';
+import { createLod2Layer, Lod2Layer } from '../../lib/lod2Layer';
+import { BUILDING_SOURCE, BUILDING_SOURCE_LAYER } from '../../lib/realBuildings';
 import { BattleSim } from '../../lib/battle/battleSim';
 import { depthOf } from '../../lib/battle/formations';
 import { playerZoneMinY } from '../../lib/battle/deploy';
@@ -48,12 +49,21 @@ interface Props {
   onGround?: (ground: GroundData) => void;
   /** A new value = a fresh suggestion: look round the target for open ground first. */
   scoutNonce?: number;
+  /** Buildings already in ruins from earlier battles (map ids): drawn as rubble, and rubble ground. */
+  ruins?: number[];
+  /** Buildings this battle has brought down so far: each falls as it is added. */
+  battleRuins?: number[];
+  /** The confirmed field's ground (where each building stands, for the dust). */
+  ground?: GroundData | null;
   /** The live battle's soldiers (lib/battle/live.ts): it moves them and feeds their losses; this view only draws. */
   liveSim?: BattleSim | null;
 }
 
 const TIME_BASE_SPEED = 0.3;
 const MIN_HIT_M = 7.5; // metres: a small regiment is still easy to grab
+const NO_RUINS: number[] = [];
+/** How long a building takes to come down, ms. */
+const FALL_MS = 2200;
 
 /** Metres east and north from (lat0, lng0) to (lat, lng). */
 const metresFrom = (lat0: number, lng0: number, lat: number, lng: number) => ({
@@ -76,6 +86,7 @@ export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
   editingField = false, onFieldChange, target = null, onGround, scoutNonce = 0,
+  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null,
 }: Props) => {
   // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
   const W = field.place.fieldWidth;
@@ -94,8 +105,12 @@ export const MapBattleView = ({
   const qc = BATTLE_QUALITY[quality];
 
   // Live values for the frame loop and the pointer handlers, so they never restart on a playback step.
-  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround });
-  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround };
+  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground });
+  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground };
+  const lod2Ref = useRef<Lod2Layer | null>(null);
+  /** How far each ruined building has come down (0..1), and the ones falling now (start time). */
+  const ruinState = useRef(new Map<number, number>());
+  const falling = useRef(new Map<number, number>());
 
   const layouts = useMemo(() => {
     const ctx = makeLayoutContext(playerArmy, enemyArmy, { width: W, height: H, dpr: 1, maxPerSide: qc.maxVisiblePerSide, quality, mPerPx });
@@ -122,7 +137,9 @@ export const MapBattleView = ({
     });
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
     map.on('load', () => {
-      map.addLayer(createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM));
+      const lod2 = createLod2Layer('lod2-centre', `${import.meta.env.BASE_URL}riga-centre-lod2.bin.gz`, LOD2_MIN_ZOOM);
+      lod2Ref.current = lod2;
+      map.addLayer(lod2);
       map.addSource('field', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [mapping.corners()] } } });
       map.addLayer({ id: 'field-fill', type: 'fill', source: 'field', paint: { 'fill-color': '#3f2a1d', 'fill-opacity': 0.3 } }, 'buildings-3d');
       map.addLayer({ id: 'field-line', type: 'line', source: 'field', paint: { 'line-color': '#a16207', 'line-width': 1.5, 'line-dasharray': [3, 2] } });
@@ -246,7 +263,7 @@ export const MapBattleView = ({
       if (!editingField) {
         // The whole field is in view while it is chosen, so the tiles under it are loaded.
         const mapping = new FieldMapping(live.current.field.place);
-        const read = () => live.current.onGround?.(buildGround(map, mapping));
+        const read = () => live.current.onGround?.(buildGround(map, mapping, undefined, new Set(live.current.ruins)));
         if (map.areTilesLoaded()) read(); else map.once('idle', read);
       }
       map.easeTo({ ...(editingField ? editCameraFor(mappingRef.current, w) : cameraFor(mappingRef.current, w, 35)), duration: 800 });
@@ -441,6 +458,34 @@ export const MapBattleView = ({
     });
   }, [phase]);
 
+  // ---- ruins: old ones lie in rubble from the start; ones this battle brings down fall in a cloud of dust ----
+  const setRuin = (map: maplibregl.Map, id: number, t: number) => {
+    ruinState.current.set(id, t);
+    try { map.setFeatureState({ source: BUILDING_SOURCE, sourceLayer: BUILDING_SOURCE_LAYER, id }, { ruin: t }); } catch { /* style still loading: the next frame sets it */ }
+  };
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const paint = () => {
+      for (const id of ruins) if (!falling.current.has(id)) setRuin(map, id, 1);
+      lod2Ref.current?.setRuins(ruinState.current);
+    };
+    try { paint(); } catch { map.once('idle', paint); }
+  }, [ruins, ready]);
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!map || !ready) return;
+    const now = performance.now();
+    for (const id of battleRuins) {
+      if (ruinState.current.has(id)) continue;
+      ruinState.current.set(id, 0);
+      falling.current.set(id, now);
+      const b = live.current.ground?.buildings.find(x => x.id === id);
+      if (b && layer) layer.addCollapse(b.x, b.y, Math.sqrt(b.area / Math.PI) / live.current.mPerPx, b.h);
+    }
+  }, [battleRuins, ready]);
+
   // ---- the frame loop ----
   useEffect(() => {
     const map = mapRef.current;
@@ -460,6 +505,16 @@ export const MapBattleView = ({
       last = now;
       const sim = simRef.current;
       const st = live.current;
+      // Falling buildings sink faster and faster (they fall); the bricks and the dust go on even after the battle.
+      if (falling.current.size) {
+        for (const [id, start] of falling.current) {
+          const k = Math.min(1, (now - start) / FALL_MS);
+          setRuin(map, id, k * k);
+          if (k >= 1) falling.current.delete(id);
+        }
+        lod2Ref.current?.setRuins(ruinState.current);
+      }
+      if (!st.paused) layerRef.current?.advanceDebris(Math.min(rawDt, 64) * (st.phase === 'COMBAT' ? st.speed : 1));
       if (sim && st.phase !== 'DEPLOYMENT') {
         if (!st.paused) {
           const dt = Math.min(rawDt, 64);

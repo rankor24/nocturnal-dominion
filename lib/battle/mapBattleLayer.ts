@@ -127,20 +127,26 @@ in vec3 a_pos;
 in vec4 a_color;
 in float a_size;
 out vec4 v_color;
+out float v_soft;
 void main() {
   gl_Position = u_matrix * vec4(a_pos, 1.0);
-  // a_size is metres: the same soldier is bigger near the camera and smaller far away
-  gl_PointSize = clamp(u_k * a_size / gl_Position.w, 1.5, 28.0);
+  // a_size is metres: the same soldier is bigger near the camera and smaller far away. Dust clouds (over 3 m) may grow
+  // large and have soft edges.
+  v_soft = a_size > 3.0 ? 1.0 : 0.0;
+  gl_PointSize = clamp(u_k * a_size / gl_Position.w, 1.5, a_size > 3.0 ? 220.0 : 28.0);
   v_color = a_color;
 }`;
 const POINT_FS = `#version 300 es
 precision mediump float;
 in vec4 v_color;
+in float v_soft;
 out vec4 outColor;
 void main() {
   vec2 d = gl_PointCoord - 0.5;
-  if (dot(d, d) > 0.25) discard;
+  float r2 = dot(d, d);
+  if (r2 > 0.25) discard;
   outColor = v_color;
+  if (v_soft > 0.5) outColor.a *= exp(-r2 * 14.0);
 }`;
 const LINE_VS = `#version 300 es
 uniform mat4 u_matrix;
@@ -196,7 +202,23 @@ class Batch {
 const SHELL_COLOR = packColor('#1f2937');
 const ARROW_COLORS = [packColor('#f4efe4'), packColor('#ffd98a')];
 
+/**
+ * A building coming down: bricks thrown out of its walls that fall and stay where they land, and dust clouds that
+ * billow up and settle. Field px across, metres up, like everything else here. Picture only.
+ */
+interface Brick { x: number; y: number; z: number; vx: number; vy: number; vz: number; color: number; size: number; settled: boolean; cx: number; cy: number; r2: number; heap: number }
+interface Puff { x: number; y: number; z: number; vz: number; size: number; grow: number; life: number; fade: number; color: number }
+
+const BRICK_COLORS = ['#6b3a2e', '#7a4636', '#5a4a40', '#3d3530', '#8a6a55'].map(c => packColor(c));
+const DUST_COLORS = ['#8a8178', '#6f6862', '#9a8f84'];
+const GRAVITY = 9.8e-6;      // metres per ms²
+const MAX_BRICKS = 20000;    // the oldest settled bricks go first
+
 export interface MapBattleLayer extends maplibregl.CustomLayerInterface {
+  /** A building falls at field px (x, y): `radiusPx` its size on the field, `heightM` how tall it stood. */
+  addCollapse: (x: number, y: number, radiusPx: number, heightM: number) => void;
+  /** Advance the falling bricks and the dust by `ms` of battle time. */
+  advanceDebris: (ms: number) => void;
   /** What to draw: the running simulation and where its field lies. */
   setBattle: (sim: BattleSim | null, mapping: FieldMapping | null) => void;
   /** Advance the purely visual effects (specks, beams, blasts) by `timeScale` canvas frames. */
@@ -218,6 +240,8 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
   const points = new Batch();
   const lines = new Batch();
   let drawn = 0;
+  let bricks: Brick[] = [];
+  let puffs: Puff[] = [];
 
   const fillPoints = () => {
     points.reset();
@@ -256,6 +280,11 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     for (const b of sim.fx.breath) {
       if (b.life <= 0) continue;
       points.push(b.x, b.y, 3, packColor(b.color, Math.round(Math.max(0, b.life) * 150)), b.size * 2 * mpp);
+    }
+    for (const b of bricks) points.push(b.x, b.y, Math.max(0.1, b.z), b.color, b.size);
+    for (const p of puffs) {
+      const a = Math.max(0, Math.min(1, p.life)) * p.fade;
+      points.push(p.x, p.y, p.z, ((p.color & 0x00ffffff) | (Math.round(a * 255) << 24)) >>> 0, p.size);
     }
   };
 
@@ -344,6 +373,59 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     },
 
     lastDrawn: () => drawn,
+
+    addCollapse(x, y, radiusPx, heightM) {
+      if (!mapping) return;
+      const mpp = mapping.metresPerPx;
+      const rM = radiusPx * mpp;
+      // The heap the building leaves (lib/mapStyle.ts BUILDING_PAINT: an eighth of its height, at least 1.5 m): bricks
+      // that land on it settle on a mound over it, so it reads as broken masonry, not a slab; the rest spill round it.
+      const heap = Math.min(heightM, Math.max(1.5, 0.12 * heightM));
+      const n = Math.round(Math.min(1500, Math.max(200, Math.PI * rM * rM * 1.6))); // about 1.6 lumps per m² of footprint
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * radiusPx;
+        const out = (0.001 + Math.random() * (i % 3 === 0 ? 0.007 : 0.002)) / mpp; // px per ms, outward: most stay on the heap
+        bricks.push({
+          x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: heap + Math.random() * (heightM - heap),
+          vx: Math.cos(a) * out, vy: Math.sin(a) * out, vz: Math.random() * 0.005,
+          color: BRICK_COLORS[(Math.random() * BRICK_COLORS.length) | 0], size: 0.3 + Math.random() * 0.6,
+          settled: false, cx: x, cy: y, r2: radiusPx * radiusPx, heap,
+        });
+      }
+      if (bricks.length > MAX_BRICKS) bricks = bricks.slice(bricks.length - MAX_BRICKS);
+      const clouds = Math.round(Math.min(40, Math.max(12, rM)));
+      for (let i = 0; i < clouds; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * radiusPx * 1.1;
+        puffs.push({
+          x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: Math.random() * heightM * 0.7,
+          vz: 0.0006 + Math.random() * 0.0012, size: Math.max(4, rM * (0.35 + Math.random() * 0.4)),
+          grow: 0.0025 + Math.random() * 0.004, life: 1, fade: 0.32 + Math.random() * 0.2,
+          color: packColor(DUST_COLORS[(Math.random() * DUST_COLORS.length) | 0]),
+        });
+      }
+      map?.triggerRepaint();
+    },
+
+    advanceDebris(ms) {
+      if (ms <= 0 || (!bricks.length && !puffs.length)) return;
+      for (const b of bricks) {
+        if (b.settled) continue; // rubble now
+        b.x += b.vx * ms; b.y += b.vy * ms;
+        b.vz -= GRAVITY * ms; b.z += b.vz * ms;
+        // Over the footprint the ground is the heap, a mound highest in the middle.
+        const d2 = ((b.x - b.cx) ** 2 + (b.y - b.cy) ** 2) / b.r2;
+        const floor = d2 < 1 ? b.heap * (1.15 - 0.6 * d2) + b.size * 0.4 : 0;
+        if (b.z <= floor) { b.z = floor; b.settled = true; }
+      }
+      for (const p of puffs) {
+        p.z += p.vz * ms;
+        p.size += p.grow * ms;
+        p.life -= ms / 4500;
+      }
+      if (puffs.some(p => p.life <= 0)) puffs = puffs.filter(p => p.life > 0);
+    },
 
     onAdd(m, gl) {
       map = m;

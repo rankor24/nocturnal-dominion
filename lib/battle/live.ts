@@ -7,6 +7,7 @@ import { Formation, stepFormations, widthOf } from './formations';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import { GroundData, hasObstacles } from './ground';
 import { Nav } from './nav';
+import { isSiege, Ruins } from './ruin';
 import { createRng, Rng } from './rng';
 import { getUnitRole } from './roles';
 import { damageMultiplierAgainst, effectiveDefense, finalizeArmy, moraleLoss, shouldRout, unitHp } from './resolve';
@@ -53,6 +54,8 @@ export interface LiveOptions {
   field?: FieldGeometry;
   /** What stands on that ground (buildings, water, roads; lib/battle/ground.ts). None: an open field. */
   ground?: GroundData | null;
+  /** Buildings that never fall (the player's lairs), by map id. */
+  protectedBuildings?: number[];
 }
 
 export interface LiveFrame {
@@ -62,6 +65,8 @@ export interface LiveFrame {
   engagements: Engagement[];
   morale: Record<Team, number>;
   log: CombatLogEntry[];
+  /** Map ids of buildings that came down this tick. */
+  collapsed: number[];
 }
 
 export interface LiveResult {
@@ -99,6 +104,8 @@ export class LiveBattle {
   private result: LiveResult | null = null;
   /** Routes round buildings and water; null on an open field. */
   readonly nav: Nav | null;
+  /** Buildings brought down by the fighting; null without buildings. */
+  readonly ruins: Ruins | null;
 
   constructor(o: LiveOptions) {
     this.rng = createRng(o.seed);
@@ -116,7 +123,10 @@ export class LiveBattle {
       playerColor: o.playerColor, enemyColor: o.enemyColor,
     }, q.maxEffects);
     this.sim.driveFormations = false;
-    this.nav = hasObstacles(o.ground) ? new Nav(o.ground) : null;
+    // The battle's own copy of the ground: falling buildings turn it to rubble.
+    const ground = hasObstacles(o.ground) ? { ...o.ground, kind: o.ground.kind.slice(), owner: o.ground.owner.slice() } : null;
+    this.nav = ground ? new Nav(ground) : null;
+    this.ruins = ground && ground.buildings.length > 0 ? new Ruins(ground, field.mPerPx, o.protectedBuildings) : null;
     this.sim.crowd.nav = this.nav;
     const byUid = new Map([...this.armies.PLAYER, ...this.armies.ENEMY].map(s => [s.uid, s] as const));
     this.stackOf = this.sim.formations.map(f => byUid.get(f.uid)!);
@@ -238,6 +248,11 @@ export class LiveBattle {
         if (this.gapM(rects[i], rects[j]) > meleeReachM) continue;
         touching.push({ j, share: this.contactShare(rects[i], rects[j]) });
       }
+      // Fighting this close shakes the walls round it.
+      if (this.ruins && touching.length > 0 && !f.isFlying) {
+        const men = fightingMen(s.count) / touching.length;
+        for (const c of touching) this.ruins.melee(rects[i], rects[c.j], men, f.defId, dt, RULES.meleePerSecond);
+      }
       // Blows per second and the damage of one blow (one man's damage with all bonuses).
       const blows: { t: number; perSec: number }[] = [];
       const perBlow = st.effectiveDamage / Math.max(1, role === 'MELEE' ? fightingMen(s.count) : s.count);
@@ -254,6 +269,7 @@ export class LiveBattle {
         const g = this.gapM(rects[i], rects[this.target[i]]);
         const reachM = reachOf(f.defId) * REACH_BASE_M;
         if (g <= reachM) {
+          if (this.ruins && isSiege(f.defId)) this.ruins.siege(rects[this.target[i]], s.count, dt);
           const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));
           blows.push({ t: this.target[i], perSec: s.count * (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * accuracy });
         }
@@ -313,6 +329,10 @@ export class LiveBattle {
       s.totalHp = Math.min(cap, s.totalHp + cap * RULES.regenPerTick);
     }
 
+    // Buildings the fighting has shaken past their strength come down (their ground turns to rubble).
+    const collapsed = this.ruins ? this.ruins.settle(this.nav) : [];
+    if (collapsed.length) log.push({ tick: this.tick, type: 'info', message: collapsed.length === 1 ? 'A building collapses under the fighting.' : `${collapsed.length} buildings collapse under the fighting.` });
+
     // 4. Morale and the end.
     (['PLAYER', 'ENEMY'] as Team[]).forEach(side => {
       const leaderAlive = this.armies[side].some(s => s.count > 0 && UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER);
@@ -351,6 +371,7 @@ export class LiveBattle {
       engagements,
       morale: { ...this.morale },
       log,
+      collapsed,
     };
   }
 

@@ -37,6 +37,8 @@ interface BattleState {
     ground: GroundData | null;
     /** Bumped when a fresh suggestion should look round for open ground (lib/battle/groundFromMap.ts scoutField). */
     scoutNonce: number;
+    /** Buildings this battle has brought down so far (map ids, in order); the map brings each one down as it falls. */
+    battleRuins: number[];
 
     battleSeed: number;
     /** Flat-canvas fallback: the whole fight pre-computed by the calculator, then played back. */
@@ -184,6 +186,9 @@ const finishBattle = (set: SetFn, get: GetFn) => {
 
     // Survivors always come home (SURVIVOR stacks, routed remnants, stalemate withdrawals).
     useGameStore.setState({ army: finalPlayer });
+    // Whatever came down stays down, whoever won (FINISH and auto-resolve count too).
+    const fallen = s.live?.ruins?.fallen ?? [];
+    if (fallen.length) useGameStore.setState(gs => ({ ruins: [...new Set([...gs.ruins, ...fallen])] }));
 
     if (outcome === 'VICTORY' && s.territoryId) {
         const res = s.battleType === 'CONQUER'
@@ -226,6 +231,7 @@ const finishBattle = (set: SetFn, get: GetFn) => {
         isFighting: false,
         isPaused: false,
         playbackTimer: null,
+        battleRuins: fallen.length ? [...fallen] : s.battleRuins,
     });
 };
 
@@ -239,13 +245,15 @@ const scheduleNextStep = (set: SetFn, get: GetFn) => {
             // Live: one tick of battle per PLAYBACK_STEP_MS at 1×, several at 2-8×.
             const live = st.live;
             const newLogs: CombatLogEntry[] = [];
+            const fell: number[] = [];
             let frame = null;
             for (let k = 0; k < st.playbackSpeed && !live.ended; k++) {
                 frame = live.step(true);
-                if (frame) newLogs.push(...frame.log);
+                if (frame) { newLogs.push(...frame.log); fell.push(...frame.collapsed); }
             }
             if (frame) {
                 set({
+                    ...(fell.length ? { battleRuins: [...st.battleRuins, ...fell] } : {}),
                     elapsedMs: live.elapsedMs,
                     playerArmy: frame.player,
                     enemyArmy: frame.enemy,
@@ -298,6 +306,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     fieldConfirmed: false,
     ground: null,
     scoutNonce: 0,
+    battleRuins: [],
     battleSeed: 0,
     timeline: null,
     live: null,
@@ -339,6 +348,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             fieldConfirmed: false,
             ground: null,
             scoutNonce: get().scoutNonce + 1,
+            battleRuins: [],
             battleSeed: hashString(`${territoryId}:${Date.now()}`),
             timeline: null,
             live: null,
@@ -410,6 +420,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
                 enemyColor: (territory && FACTION_COLORS[territory.defendingFaction]) || '#808080',
                 field: s.field ? geometryOf(s.field) : undefined,
                 ground: s.ground,
+                // A lair's building never falls.
+                protectedBuildings: useGameStore.getState().buildings.flatMap(b => (b.site ? [b.site.id] : [])),
             });
             set({
                 live,
@@ -491,6 +503,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
                 .filter(st => st.count > 0)
             : s.playerArmy;
         useGameStore.setState({ army: survivors });
+        const fallen = s.live?.ruins?.fallen ?? [];
+        if (fallen.length) useGameStore.setState(gs => ({ ruins: [...new Set([...gs.ruins, ...fallen])] }));
         useGameStore.getState().addLog({ type: 'Response', action: 'Retreat', data: "You fled the battlefield." });
         useGameStore.getState().saveState();
         set({

@@ -5,6 +5,7 @@ import { useTerritoryStore } from '../../store/territoryStore';
 import { UNIT_DEFINITIONS, FACTION_COLORS, FactionId } from '../../types';
 import { BattleCanvas } from '../BattleCanvas';
 import { MapBattleView } from '../battle/MapBattleView';
+import { useGameStore } from '../../store/gameStore';
 import { GiSwordsEmblem, GiSkullCrossedBones, GiCrownedSkull, GiExitDoor } from '../../lib/icons';
 import { BattleControls } from '../battle/BattleControls';
 import { ArmyStrengthPanel } from '../battle/ArmyStrengthPanel';
@@ -18,8 +19,9 @@ export const BattleModal = () => {
         battleOutcome, loot, closeBattle, initialPlayerArmy, initialEnemyArmy,
         territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
         engagements, isPaused, playbackSpeed, endReason, morale, live, setLiveMode,
-        field, fieldConfirmed, setField, setGround, scoutNonce,
+        field, fieldConfirmed, setField, setGround, scoutNonce, ground, battleRuins,
     } = useBattleStore();
+    const ruins = useGameStore(s => s.ruins);
     const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
     // A broken army runs off the field before the results card covers it.
@@ -227,6 +229,9 @@ export const BattleModal = () => {
                         onFieldChange={setField}
                         onGround={setGround}
                         scoutNonce={scoutNonce}
+                        ruins={ruins}
+                        battleRuins={battleRuins}
+                        ground={ground}
                         target={territory ? { lat: territory.lat, lng: territory.lng } : null}
                         liveSim={live?.sim ?? null}
                     />

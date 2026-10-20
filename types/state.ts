@@ -49,6 +49,8 @@ export interface GameState {
   logs: LogEntry[];
   playerLevel: number;
   settings: GameSettings;
+  /** Riga buildings brought down in battle (map feature ids): they stay rubble for good. */
+  ruins: number[];
 }
 
 export const INITIAL_STATE: GameState = {
@@ -76,6 +78,7 @@ export const INITIAL_STATE: GameState = {
   researchedTechs: ['dark_covenant'],
   location: null,
   scoutResults: [],
+  ruins: [],
   lastTick: Date.now(),
   activeQuests: [],
   logs: [],

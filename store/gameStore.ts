@@ -247,6 +247,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           location: state.location,
           scoutResults: state.scoutResults,
           inventory: state.inventory,
+          ruins: state.ruins,
           factions: factionState.factions,
           progression: progState.saveProgression(),
           territories: territoryState.territories,
@@ -930,6 +931,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       buildings: loadedBuildings,
       army: loadedArmy,
       inventory: parsed.inventory || [],
+      ruins: Array.isArray(parsed.ruins) ? parsed.ruins : [],
       recruitmentQueue: parsed.recruitmentQueue || [],
       ratesDetails: Object.values(ResourceType).reduce((acc, r) => ({ 
           ...acc, 

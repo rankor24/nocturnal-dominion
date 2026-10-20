@@ -51,6 +51,14 @@ So today items 1, 2 and 4 can never happen: the fields were chosen to avoid buil
 - Checked in the game: scouting, ground read on confirm (2 buildings, 15% water, 25% road), warriors routing round the houses while the archers held their line behind them and shot over the roofs, victory.
 - Not done: line of sight (arrows fly over buildings), melee through a wall between two blocks touching on either side of it, deploying onto a building is allowed (the soldiers squeeze off it).
 
+## Step C: done (2026-10-20)
+
+- **Rule** (`lib/battle/ruin.ts`): every building on the field has a toughness of 0.04 per m³ (floor area x height, at least 50). Each tick the melee where two regiments meet strains the buildings within 6 m of the contact zone (fighting men x blows, heavier troops more: a 1,000 hp monster counts like eleven men); cannon and arbalest fire strains the ground round their target. Past its toughness a building falls: its cells turn to rubble (passable, slow), routes are redone, the log says so. A building holding one of the player's lairs never falls. Deterministic: auto-resolve and FINISH bring down the same buildings.
+- Measured: a 3,000-man fight against a row of houses brings down 1 house after 10-18 s; 20,000 zombies brawling down a street lined with houses bring down 8; in the game a 20 x 20 m house on the contact line fell after 16 s.
+- **Picture:** plain buildings sink through map feature state `ruin` (0..1, lib/mapStyle.ts) to an eighth of their height (at least 1.5 m) and grey to rubble colour; the detailed centre does the same in its shader (a second per-building texture, ragged top). The fall takes 2.2 s, speeding up. A burst of brick lumps (about 1.6 per m² of footprint) flies out and settles, most of it on a mound over the heap, the rest spilled round it; soft dust clouds rise and spread for ~4.5 s.
+- **For good:** fallen buildings are saved in the campaign (`ruins` in the save), whoever wins, also on FINISH, auto-resolve and retreat. They show as rubble heaps on the campaign map and in later battles (rubble ground), and a lair cannot be placed in one.
+- Not done: soldiers crushed by a falling building, line of sight through ruins, rubble on the campaign map is a plain heap (the brick lumps are battle-only).
+
 ## Decisions for Boris
 
 1. **Field size limits (step A).** Free placement anywhere within ~1 km of the attacked territory (recommended), or only from a list of vetted spots.
