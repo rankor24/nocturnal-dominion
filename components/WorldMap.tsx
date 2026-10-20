@@ -9,6 +9,7 @@ import { useGameStore } from '../store/gameStore';
 import { useFactionStore } from '../store/factionStore';
 import { useBattleStore, generateEnemyGarrison } from '../store/battleStore';
 import { garrisonSeed } from '../lib/battle/rng';
+import { forecastBattle, Forecast } from '../lib/battle/forecast';
 import { calculateArmyPower } from '../lib/armyUtils';
 import { circleRing } from '../lib/geoUtils';
 import { buildMapStyle, DEFAULT_BEARING, DEFAULT_PITCH, DEFAULT_ZOOM, EMPTY_FEATURES, ensurePmtilesProtocol, LOD2_MIN_ZOOM } from '../lib/mapStyle';
@@ -81,6 +82,21 @@ export const WorldMap = ({
       const totalUnits = army.reduce((a,b) => a+b.count, 0);
       return { army, power, totalUnits };
   }, [selectedTerritory]);
+
+  // Scouting report: the fight played out in advance (lib/battle/forecast.ts). Deferred so the panel opens at once, and
+  // redone only when the garrison or the size of the host changes, not on every game tick.
+  const army = useGameStore(s => s.army);
+  const armySignature = army.map(a => `${a.uid}:${a.count}`).join('|');
+  const [forecast, setForecast] = useState<Forecast | 'RUNNING' | null>(null);
+  useEffect(() => {
+      if (!garrisonPreview || army.length === 0) { setForecast(null); return; }
+      setForecast('RUNNING');
+      const timer = setTimeout(() => {
+          try { setForecast(forecastBattle(JSON.parse(JSON.stringify(army)), garrisonPreview.army)); } catch { setForecast(null); }
+      }, 60);
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [garrisonPreview, armySignature]);
 
   useEffect(() => {
     if (selectedTerritory) {
@@ -542,6 +558,25 @@ export const WorldMap = ({
                     </div>
                 </div>
             )}
+
+            {garrisonPreview && forecast && (() => {
+                if (forecast === 'RUNNING') return <div className="mb-4 text-[11px] text-gray-500 italic px-1">Scouts are counting the host…</div>;
+                const lost = Math.round(forecast.playerLost * 100);
+                const theirs = Math.round(forecast.enemyLost * 100);
+                const sure = forecast.wins === forecast.runs;
+                const never = forecast.wins === 0;
+                const tone = never ? 'border-red-800 bg-red-950/30 text-red-300' : !sure || lost >= 35 ? 'border-yellow-800 bg-yellow-950/20 text-yellow-300' : 'border-green-800 bg-green-950/20 text-green-300';
+                const head = never ? (lost >= 95 ? 'Defeat: your host would be destroyed' : 'Defeat expected')
+                    : !sure ? `Toss-up: you won ${forecast.wins} of ${forecast.runs} test fights`
+                    : lost >= 35 ? 'Costly victory' : 'Victory expected';
+                return (
+                    <div className={`mb-4 rounded border px-3 py-2 text-xs ${tone}`} title="The fight played out in advance with the real battle rules; where you stand your regiments and how the dice fall can change it.">
+                        <div className="text-[9px] uppercase tracking-widest opacity-70">Scouts' forecast</div>
+                        <div className="font-bold text-[12px]">{head}</div>
+                        <div className="text-[11px] opacity-90 mt-0.5">Averaged over the test fights you lose about {lost}% of your men and they lose {theirs}%, over roughly {Math.max(1, Math.round(forecast.seconds / 60 * 10) / 10)} min.</div>
+                    </div>
+                );
+            })()}
 
             {selectedTerritory.defendingFaction !== FactionId.PLAYER ? (
                 <div className="grid grid-cols-2 gap-2 mb-4">

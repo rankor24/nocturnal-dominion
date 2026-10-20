@@ -603,7 +603,10 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     chain: 'Magic',
     inputs: { [ResourceType.BLOOD]: 50.0, [ResourceType.SOULS]: 10.0 }, 
     outputs: { [ResourceType.ESSENCE]: 2.0 }, 
-    storage: { [ResourceType.ESSENCE]: 100 },
+    // +500, was +100: Alchemy Wing costs 1,000 Essence, Necromancy Sanctum 1,500, Cursed Library 2,500, and every Altar after the
+    // first costs 1.5x more bone, so with +100 each the Essence store could never reach those prices and the whole
+    // Concentrated Essence chain (Wing, Library, liches, Void) was out of reach. The Spirit Tower (+1,000) needs Concentrated Essence itself.
+    storage: { [ResourceType.ESSENCE]: 500 },
     description: "Sacrifice blood and souls for Essence.",
     flavor: "The gods are dead. We take their power.",
     baseCost: { [ResourceType.BONE]: 5000, [ResourceType.IRON]: 1000 },

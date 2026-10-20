@@ -4,7 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { UNIT_DEFINITIONS, ResourceType, UnitKind, UnitSpecial, ITEM_DEFINITIONS } from '../types';
 import { calculateStackStats, getStackHealthPercentage, calculateArmyPower } from '../lib/armyUtils';
 import { formatResource } from '../lib/resourceUtils';
-import { storageShortfalls, whyNotAffordable } from '../lib/storageHint';
+import { storageBuildingsFor, storageShortfalls, whyNotAffordable } from '../lib/storageHint';
 import { GiBloodySword, GiHealthNormal, GiSpeedometer, GiShield, GiClover, GiSwordsEmblem, GiUpgrade, GiTrashCan, GiAbdominalArmor } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
 
@@ -148,11 +148,25 @@ export const ArmyTab = ({ notify }: ArmyTabProps) => {
                                         const tooBig = storageShortfalls(Object.fromEntries(Object.entries(def.cost).map(([r, a]) => [r, (a as number) * def.summonBatchSize])), caps);
                                         return tooBig.length > 0 ? (
                                             <div className="text-[9px] text-red-400 text-center mb-1 leading-tight">
-                                                Storage too small: {formatResource(tooBig[0].need)} {tooBig[0].res.toLowerCase().replace(/_/g, ' ')} per ritual, you hold at most {formatResource(tooBig[0].cap)}
+                                                Storage too small: {formatResource(tooBig[0].need)} {tooBig[0].res.toLowerCase().replace(/_/g, ' ')} per ritual, you hold at most {formatResource(tooBig[0].cap)}. More room: {storageBuildingsFor(tooBig[0].res).slice(0, 2).join(', ')}
                                             </div>
                                         ) : null;
                                     })()}
                                     <div className="flex flex-wrap gap-1">
+                                        {(() => {
+                                            // MAX: as many rituals as the stores hold, so nothing is left idle between the fixed sizes (x1 ... x1000).
+                                            const maxMult = Math.floor(Math.min(...Object.entries(def.cost).map(([r, a]) => (gameState.resources[r as ResourceType] || 0) / ((a as number) * def.summonBatchSize))));
+                                            const ok = Number.isFinite(maxMult) && maxMult >= 2 && ![1, 5, 50, 100, 1000].includes(maxMult);
+                                            if (!ok) return null;
+                                            const count = def.summonBatchSize * maxMult;
+                                            return (
+                                                <button key="max" onClick={() => handleRecruit(def.id, maxMult)} title={`Raise as many as your stores allow: ${count.toLocaleString()}`}
+                                                    className="w-full py-1.5 rounded border text-[10px] flex items-center justify-center gap-2 leading-tight bg-red-950/40 border-red-800 text-red-300 hover:bg-red-900 order-last">
+                                                    <span className="font-bold">MAX</span><span>x{count >= 1000 ? (count / 1000).toFixed(1).replace('.0', '') + 'k' : count}</span>
+                                                    <span className="text-[8px] opacity-70">{formatTime(def.recruitTime * maxMult * 1000)}</span>
+                                                </button>
+                                            );
+                                        })()}
                                         {[1, 5, 50, 100, 1000].map(mult => {
                                             const count = def.summonBatchSize * mult;
                                             const affordable = canAfford(mult);
