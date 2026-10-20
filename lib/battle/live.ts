@@ -5,6 +5,8 @@ import { BattleSim } from './battleSim';
 import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
+import { GroundData, hasObstacles } from './ground';
+import { Nav } from './nav';
 import { createRng, Rng } from './rng';
 import { getUnitRole } from './roles';
 import { damageMultiplierAgainst, effectiveDefense, finalizeArmy, moraleLoss, shouldRout, unitHp } from './resolve';
@@ -49,6 +51,8 @@ export interface LiveOptions {
   enemyColor: string;
   /** The ground it is fought on (size picked before the battle). Default: the old 240 x 150 m field. */
   field?: FieldGeometry;
+  /** What stands on that ground (buildings, water, roads; lib/battle/ground.ts). None: an open field. */
+  ground?: GroundData | null;
 }
 
 export interface LiveFrame {
@@ -93,6 +97,8 @@ export class LiveBattle {
   private readonly mx: number;
   private readonly my: number;
   private result: LiveResult | null = null;
+  /** Routes round buildings and water; null on an open field. */
+  readonly nav: Nav | null;
 
   constructor(o: LiveOptions) {
     this.rng = createRng(o.seed);
@@ -110,6 +116,8 @@ export class LiveBattle {
       playerColor: o.playerColor, enemyColor: o.enemyColor,
     }, q.maxEffects);
     this.sim.driveFormations = false;
+    this.nav = hasObstacles(o.ground) ? new Nav(o.ground) : null;
+    this.sim.crowd.nav = this.nav;
     const byUid = new Map([...this.armies.PLAYER, ...this.armies.ENEMY].map(s => [s.uid, s] as const));
     this.stackOf = this.sim.formations.map(f => byUid.get(f.uid)!);
     this.target = new Int32Array(this.sim.formations.length).fill(-1);
@@ -207,7 +215,8 @@ export class LiveBattle {
     }
 
     // 2. March, in fixed sub-steps.
-    for (let k = 0; k < SUBSTEPS; k++) stepFormations(forms, this.target, null, RULES.tickMs / SUBSTEPS);
+    if (this.nav) this.nav.tick = this.tick;
+    for (let k = 0; k < SUBSTEPS; k++) stepFormations(forms, this.target, null, RULES.tickMs / SUBSTEPS, this.nav);
     rects = forms.map(f => this.rect(f));
 
     // 3. Blows and arrows, all worked out from the same moment, then applied together.

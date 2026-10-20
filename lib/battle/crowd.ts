@@ -1,4 +1,5 @@
 import { Formation, slotPosition } from './formations';
+import type { Nav } from './nav';
 import type { BattleParticle } from './types';
 
 /**
@@ -15,6 +16,7 @@ import type { BattleParticle } from './types';
  */
 
 const slot = { x: 0, y: 0 };
+const open = { x: 0, y: 0 };
 const REBUILD_MS = 60;
 const FRONT_SHARE = 0.25; // share of a block's ranks (at least 2) that engage individually
 
@@ -28,6 +30,8 @@ export class Crowd {
   private sinceRebuild = REBUILD_MS;
   private hot = new Uint8Array(0);
   private frontRanks = new Int32Array(0);
+  /** The battlefield's ground, if any: soldiers on foot are kept out of buildings and water. */
+  nav: Nav | null = null;
 
   /** Size the grid for this field and spacing. */
   configure(width: number, height: number, formations: Formation[], particleCount: number) {
@@ -190,6 +194,11 @@ export class Crowd {
       k = Math.min(1, k * ms);
       p.x += (tx - p.x) * k;
       p.y += (ty - p.y) * k;
+      // Walls and water: a soldier whose place in the block falls inside a building squeezes past it instead.
+      if (this.nav && !p.isFlying && this.nav.pushOut(p.x, p.y, open)) {
+        p.x += (open.x - p.x) * 0.5;
+        p.y += (open.y - p.y) * 0.5;
+      }
     }
     void reach;
   }

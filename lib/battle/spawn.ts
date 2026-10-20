@@ -219,6 +219,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         fx: 0,
         fy: forwardY,
         files: layout.files,
+        baseFiles: layout.files,
         gap: layout.gap,
         // px per battle-ms: real metres per second
         speed: unitMps(stack.defId) / (mPerPx * 1000),

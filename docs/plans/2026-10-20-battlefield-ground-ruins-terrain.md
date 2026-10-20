@@ -40,6 +40,17 @@ So today items 1, 2 and 4 can never happen: the fields were chosen to avoid buil
 - Checked in the game: editor at desktop and phone width (every handle reachable), resize / move / turn, a raid on a 600 x 380 m field (real speeds, peasants broke after ~10 s, Victory).
 - Known: the suggestion does not yet avoid water (Peasant Hold 12's field lies on the Daugava). Step B's ground map fixes that. The flat-canvas fallback keeps the old fixed field.
 
+## Step B: done (2026-10-20)
+
+- **Ground map** (`lib/battle/ground.ts`, built by `lib/battle/groundFromMap.ts` when the field is confirmed): 2 m cells (coarser on a huge field, at most ~40,000 cells): open, road, rubble, building, water. Buildings = Riga LOD1 footprints (with their ids, heights and floor areas, ready for step C); water, rivers, roads and bridges = OpenFreeMap tiles (CARTO ground: buildings only). Stored with the battle (`battleStore.ground`), so auto-resolve fights on the same ground.
+- **Routes** (`lib/battle/nav.ts`): a regiment whose straight way is blocked follows the cheapest route (Dijkstra per target, cached, redone every 2 s or when the target moves): roads 0.6, open 1, rubble 1.8, a little dearer along walls so routes keep to the middle of streets. Pace: roads x1.25, rubble x0.6. Flyers ignore the ground.
+- **Columns:** a moving regiment narrows to fit the gap ahead (at least 3 abreast) and slides to its middle; moving sideways it gets wider and shallower instead; it widens back in the open. A regiment standing still never narrows.
+- **Soldiers** are pushed out of buildings and water by the crowd (picture only).
+- **Scouting:** a fresh suggestion shows the whole area round the target, then takes the place within 1 km (every 60 m, six turns) with the least building and water under it, not too far from the target. Peasant Hold 12's field moved off the Daugava.
+- Measured headless (3,100 vs 3,200): open field 21 s; a wall of houses with an 8 m street across the field 91-103 s, the attackers filing through at 4% of their width and losing 55% instead of 32%; 0.1-0.4 ms a tick on average, up to 20 ms when a route is recomputed. Open-field results are unchanged (no ground = the old engine).
+- Checked in the game: scouting, ground read on confirm (2 buildings, 15% water, 25% road), warriors routing round the houses while the archers held their line behind them and shot over the roofs, victory.
+- Not done: line of sight (arrows fly over buildings), melee through a wall between two blocks touching on either side of it, deploying onto a building is allowed (the soldiers squeeze off it).
+
 ## Decisions for Boris
 
 1. **Field size limits (step A).** Free placement anywhere within ~1 km of the attacked territory (recommended), or only from a list of vetted spots.

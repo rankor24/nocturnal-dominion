@@ -9,6 +9,7 @@ import { RULES } from '../lib/battle/rules';
 import { battleDuration, sampleTimeline } from '../lib/battle/playback';
 import { LiveBattle } from '../lib/battle/live';
 import { Battlefield, chooseBattlefield, clampField, geometryOf } from '../lib/battle/battlefield';
+import type { GroundData } from '../lib/battle/ground';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, Team } from '../lib/battle/types';
 export type { CombatLogEntry } from '../lib/battle/types';
 
@@ -32,6 +33,10 @@ interface BattleState {
     field: Battlefield | null;
     /** On the map the player first settles the field, then deploys. */
     fieldConfirmed: boolean;
+    /** What stands on the confirmed field (buildings, water, roads), read from the map; null = open ground. */
+    ground: GroundData | null;
+    /** Bumped when a fresh suggestion should look round for open ground (lib/battle/groundFromMap.ts scoutField). */
+    scoutNonce: number;
 
     battleSeed: number;
     /** Flat-canvas fallback: the whole fight pre-computed by the calculator, then played back. */
@@ -66,6 +71,7 @@ interface BattleState {
     resetField: () => void;
     confirmField: () => void;
     editField: () => void;
+    setGround: (ground: GroundData | null) => void;
     autoDeployPlayer: () => void;
     startBattle: () => void;
     /** Fight it out at once, without watching: the same rules run to the end. */
@@ -290,6 +296,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     deploymentPositions: {},
     field: null,
     fieldConfirmed: false,
+    ground: null,
+    scoutNonce: 0,
     battleSeed: 0,
     timeline: null,
     live: null,
@@ -329,6 +337,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             deploymentPositions: positions,
             field,
             fieldConfirmed: false,
+            ground: null,
+            scoutNonce: get().scoutNonce + 1,
             battleSeed: hashString(`${territoryId}:${Date.now()}`),
             timeline: null,
             live: null,
@@ -356,7 +366,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (s.battlePhase !== 'DEPLOYMENT' || s.fieldConfirmed || !territory || !s.field) return;
         const next = clampField(field, territory);
         // Every regiment keeps its metres from the centre: a bigger field is more room, not bigger regiments.
-        set({ field: next, deploymentPositions: rescalePositions(s.deploymentPositions, s.field.place, next.place) });
+        set({ field: next, ground: null, deploymentPositions: rescalePositions(s.deploymentPositions, s.field.place, next.place) });
     },
 
     resetField: () => {
@@ -364,7 +374,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
         if (s.battlePhase !== 'DEPLOYMENT' || !territory) return;
         const field = suggestedField(territory, s.playerArmy, s.enemyArmy);
-        set({ field, deploymentPositions: { ...autoDeploy(s.playerArmy, 'PLAYER', field.place), ...autoDeploy(s.enemyArmy, 'ENEMY', field.place) } });
+        set({ field, ground: null, scoutNonce: s.scoutNonce + 1, deploymentPositions: { ...autoDeploy(s.playerArmy, 'PLAYER', field.place), ...autoDeploy(s.enemyArmy, 'ENEMY', field.place) } });
     },
 
     confirmField: () => {
@@ -372,7 +382,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     },
 
     editField: () => {
-        if (get().battlePhase === 'DEPLOYMENT') set({ fieldConfirmed: false });
+        if (get().battlePhase === 'DEPLOYMENT') set({ fieldConfirmed: false, ground: null });
+    },
+
+    setGround: (ground) => {
+        if (get().battlePhase === 'DEPLOYMENT') set({ ground });
     },
 
     autoDeployPlayer: () => {
@@ -395,6 +409,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
                 playerColor: FACTION_COLORS[FactionId.PLAYER],
                 enemyColor: (territory && FACTION_COLORS[territory.defendingFaction]) || '#808080',
                 field: s.field ? geometryOf(s.field) : undefined,
+                ground: s.ground,
             });
             set({
                 live,

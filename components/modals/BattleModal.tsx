@@ -18,7 +18,7 @@ export const BattleModal = () => {
         battleOutcome, loot, closeBattle, initialPlayerArmy, initialEnemyArmy,
         territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
         engagements, isPaused, playbackSpeed, endReason, morale, live, setLiveMode,
-        field, fieldConfirmed, setField,
+        field, fieldConfirmed, setField, setGround, scoutNonce,
     } = useBattleStore();
     const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
@@ -225,6 +225,8 @@ export const BattleModal = () => {
                         field={field}
                         editingField={battlePhase === 'DEPLOYMENT' && !fieldConfirmed}
                         onFieldChange={setField}
+                        onGround={setGround}
+                        scoutNonce={scoutNonce}
                         target={territory ? { lat: territory.lat, lng: territory.lng } : null}
                         liveSim={live?.sim ?? null}
                     />

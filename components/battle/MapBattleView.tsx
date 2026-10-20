@@ -11,7 +11,9 @@ import { createLod2Layer } from '../../lib/lod2Layer';
 import { BattleSim } from '../../lib/battle/battleSim';
 import { depthOf } from '../../lib/battle/formations';
 import { playerZoneMinY } from '../../lib/battle/deploy';
-import { Battlefield, cameraFor, editCameraFor, makeField, reachRing } from '../../lib/battle/battlefield';
+import { Battlefield, cameraFor, editCameraFor, FIELD_LIMITS, makeField, reachRing } from '../../lib/battle/battlefield';
+import type { GroundData } from '../../lib/battle/ground';
+import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
 import type { BattleParticle, Engagement, Team } from '../../lib/battle/types';
@@ -42,6 +44,10 @@ interface Props {
   onFieldChange?: (field: Battlefield) => void;
   /** The attacked territory: the field must stay near it. */
   target?: { lat: number; lng: number } | null;
+  /** Confirmed field: what stands on it, read from the map (buildings, water, roads). */
+  onGround?: (ground: GroundData) => void;
+  /** A new value = a fresh suggestion: look round the target for open ground first. */
+  scoutNonce?: number;
   /** The live battle's soldiers (lib/battle/live.ts): it moves them and feeds their losses; this view only draws. */
   liveSim?: BattleSim | null;
 }
@@ -69,7 +75,7 @@ const handleEl = (kind: 'corner' | 'move' | 'turn') => {
 export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
-  editingField = false, onFieldChange, target = null,
+  editingField = false, onFieldChange, target = null, onGround, scoutNonce = 0,
 }: Props) => {
   // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
   const W = field.place.fieldWidth;
@@ -82,13 +88,14 @@ export const MapBattleView = ({
   const mappingRef = useRef(new FieldMapping(field.place));
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
   const [ready, setReady] = useState(false);
+  const [scouting, setScouting] = useState(false);
 
   const quality = useGameStore(s => s.settings.graphics);
   const qc = BATTLE_QUALITY[quality];
 
   // Live values for the frame loop and the pointer handlers, so they never restart on a playback step.
-  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange });
-  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange };
+  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround });
+  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround };
 
   const layouts = useMemo(() => {
     const ctx = makeLayoutContext(playerArmy, enemyArmy, { width: W, height: H, dpr: 1, maxPerSide: qc.maxVisiblePerSide, quality, mPerPx });
@@ -230,16 +237,47 @@ export const MapBattleView = ({
   };
   useEffect(placeHandles, [field]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Choosing the field: a view from higher up; settled: frame the field from behind the lines for deployment.
+  // Choosing the field: a view from higher up; settled: read the ground under it, then frame it from behind the lines.
   const wasEditing = useRef(editingField);
   useEffect(() => {
     const map = mapRef.current;
     if (map && ready && wasEditing.current !== editingField) {
       const w = containerRef.current?.clientWidth || 800;
+      if (!editingField) {
+        // The whole field is in view while it is chosen, so the tiles under it are loaded.
+        const mapping = new FieldMapping(live.current.field.place);
+        const read = () => live.current.onGround?.(buildGround(map, mapping));
+        if (map.areTilesLoaded()) read(); else map.once('idle', read);
+      }
       map.easeTo({ ...(editingField ? editCameraFor(mappingRef.current, w) : cameraFor(mappingRef.current, w, 35)), duration: 800 });
     }
     wasEditing.current = editingField;
   }, [editingField, ready]);
+
+  // A fresh suggestion: show the whole area round the target, find open ground in it, then come back to the field.
+  const scoutedRef = useRef(0);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !editingField || !target || !scoutNonce || scoutedRef.current === scoutNonce) return;
+    scoutedRef.current = scoutNonce;
+    let cancelled = false;
+    setScouting(true);
+    map.setMinZoom(12);
+    map.jumpTo({ center: [target.lng, target.lat], zoom: scoutZoom(map, target.lat), pitch: 0, bearing: 0 });
+    const done = () => {
+      if (cancelled) return;
+      clearTimeout(timer);
+      const next = scoutField(map, target, live.current.field, FIELD_LIMITS.maxDistanceM);
+      live.current.onFieldChange?.(next);
+      map.setMinZoom(14);
+      map.easeTo({ ...editCameraFor(new FieldMapping(next.place), containerRef.current?.clientWidth || 800), duration: 900 });
+      setScouting(false);
+    };
+    const timer = setTimeout(done, 10000);
+    map.once('idle', done);
+    return () => { cancelled = true; clearTimeout(timer); map.off('idle', done); setScouting(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, editingField, scoutNonce, target?.lat, target?.lng]);
 
   /** Name and head-count above each regiment. */
   const setBanners = (items: { uid: string; text: string; color: string; x: number; y: number }[]) => {
@@ -462,6 +500,11 @@ export const MapBattleView = ({
     <div className="absolute inset-0 bg-black">
       {/* MapLibre makes its container position: relative, so the full-size box is a wrapper around it */}
       <div className="absolute inset-0"><div ref={containerRef} className="w-full h-full" /></div>
+      {scouting && (
+        <div className="absolute left-1/2 top-1/3 -translate-x-1/2 z-10 px-4 py-2 rounded bg-black/80 border border-yellow-700 text-yellow-400 font-mono text-xs pointer-events-none">
+          Scouting the ground…
+        </div>
+      )}
       <button
         onClick={recenter}
         title="Reset the camera"

@@ -1,3 +1,4 @@
+import type { Nav } from './nav';
 import { RULES } from './rules';
 import type { CombatRole, Team } from './types';
 
@@ -16,8 +17,11 @@ export interface Formation {
   /** Unit vector the block faces. */
   fx: number;
   fy: number;
-  /** Dots per rank (frontage). Fixed: losses thin the block from the back, the front keeps its width. */
+  /** Dots per rank (frontage). Losses thin the block from the back, the front keeps its width; on real ground a
+   *  regiment squeezes into a narrower column to pass a street and widens again in the open (`baseFiles`). */
   files: number;
+  /** The frontage it deployed with. */
+  baseFiles: number;
   /** px between neighbouring dots. */
   gap: number;
   /** px per battle-ms, same closing speed the resolver uses. */
@@ -97,7 +101,51 @@ const separateFriendly = (formations: Formation[]) => {
   }
 };
 
-export const stepFormations = (formations: Formation[], engaged: Int32Array, routingTeam: Team | null, ms: number) => {
+const way = { x: 0, y: 0 };
+
+/** The ground a block stands on, px (blocks never turn: the front edge is at f.y, the ranks behind it). */
+export const groundOf = (f: Formation) => {
+  const w = widthOf(f) / 2;
+  const back = f.y - f.fy * depthOf(f);
+  return { l: f.x - w, r: f.x + w, t: Math.min(f.y, back), b: Math.max(f.y, back) };
+};
+
+/**
+ * On real ground: narrow the block to pass a gap ahead (and slide it toward the middle of the gap), widen it again
+ * where there is room. Moving along its facing the frontage must fit the gap; moving sideways (blocks never turn) its
+ * depth must, so it gets wider and shallower instead. A block standing still never narrows (a house in front of a
+ * line of archers is no street to file into); it only widens back where its own ground allows.
+ */
+const fitToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boolean) => {
+  const px = -uy, py = ux; // across the way it moves
+  const ahead = moving ? nav.g.cell * 2 : 0;
+  const cx = f.x + ux * ahead, cy = f.y + uy * ahead;
+  const along = Math.abs(ux * f.fx + uy * f.fy) >= Math.abs(-ux * f.fy + uy * f.fx);
+  const baseRanks = Math.max(1, Math.ceil(f.live / f.baseFiles));
+  const reach = (along ? f.baseFiles * f.gap : baseRanks * f.gap) / 2 + nav.g.cell;
+  const { neg, pos } = nav.span(cx, cy, px, py, reach);
+  const free = neg + pos;
+  let want = f.baseFiles;
+  if (!moving) {
+    if (f.files === f.baseFiles) return;
+    // Standing: a column widens only as far as the ground here allows; a block spread wide settles back to its shape.
+    if (f.files < f.baseFiles) want = Math.max(f.files, Math.min(f.baseFiles, Math.floor(free / f.gap)));
+  } else if (free < reach * 2 - nav.g.cell) {
+    // A gap: centre on it and take the shape that fits.
+    const off = (pos - neg) / 2;
+    f.x += px * off * 0.15;
+    f.y += py * off * 0.15;
+    const fit = Math.max(1, Math.floor(free / f.gap));
+    want = along ? Math.min(f.baseFiles, Math.max(3, fit)) : Math.min(f.live, Math.max(f.baseFiles, Math.ceil(f.live / fit)));
+  }
+  if (want !== f.files) {
+    const delta = want - f.files;
+    f.files += Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) * 0.2));
+  }
+};
+
+/** `nav`: the battlefield's ground (lib/battle/nav.ts); without it the field is open and blocks march straight. */
+export const stepFormations = (formations: Formation[], engaged: Int32Array, routingTeam: Team | null, ms: number, nav: Nav | null = null) => {
   if (ms <= 0) return;
   for (const f of formations) {
     if (f.live <= 0) continue;
@@ -114,6 +162,7 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     if (!target || target.live <= 0) {
       f.state = 'HOLDING';
       f.contact = Infinity;
+      if (nav && !f.isFlying) fitToGround(f, nav, f.fx, f.fy, false);
       continue;
     }
 
@@ -126,14 +175,30 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     f.contact = Math.max(0, dist - stopAt);
     if (dist <= stopAt) {
       f.state = isShooter ? 'HOLDING' : 'ENGAGED';
+      if (nav && !f.isFlying) fitToGround(f, nav, f.fx, f.fy, false);
       continue;
+    }
+
+    // Straight at the foe, unless buildings or water stand in the way: then down the cheapest route (roads first).
+    let ux = dx / dist;
+    let uy = dy / dist;
+    let pace = 1;
+    if (nav && !f.isFlying) {
+      if (!nav.clear(f.x, f.y, target.x, target.y, nav.g.cell * 1.5) && nav.waypoint(target.index, f.x, f.y, groundOf(target), way)) {
+        const wx = way.x - f.x;
+        const wy = way.y - f.y;
+        const wl = Math.hypot(wx, wy);
+        if (wl > 1e-3) { ux = wx / wl; uy = wy / wl; }
+      }
+      pace = nav.pace(f.x, f.y);
+      fitToGround(f, nav, ux, uy, true);
     }
 
     // The charge: ground melee breaks into a run for the last stretch, so it spends less time under the arrows.
     const charging = !isShooter && !f.isFlying && dist - stopAt <= f.chargePx;
-    const step = Math.min(dist - stopAt, f.speed * (charging ? RULES.chargeSpeedMult : 1) * ms);
-    const nx = f.x + (dx / dist) * step;
-    const ny = f.y + (dy / dist) * step;
+    const step = Math.min(dist - stopAt, f.speed * pace * (charging ? RULES.chargeSpeedMult : 1) * ms);
+    const nx = f.x + ux * step;
+    const ny = f.y + uy * step;
     if (blockedAt(f, nx, ny, formations, ti)) {
       f.state = 'ENGAGED';
       continue;
