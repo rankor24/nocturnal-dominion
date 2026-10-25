@@ -18,6 +18,7 @@ import { createLod2Layer, Lod2Layer } from '../lib/lod2Layer';
 import { BUILDING_SOURCE, BUILDING_SOURCE_LAYER, CHAIN_COLORS, PICK_LAYERS, chainColor, inRigaData, pickBuilding, snapToBuilding } from '../lib/realBuildings';
 import { createRoofAnchorLayer, RoofAnchor } from '../lib/roofAnchors';
 import { formatResource } from '../lib/resourceUtils';
+import { useUiStore } from '../store/uiStore';
 import { GiCastle, GiUpgrade, GiSkullCrossedBones, GiRadarSweep, GiSwordsEmblem, GiManacles, GiSpy, GiPresent, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass } from '../lib/icons';
 import { RES_ICONS, RES_COLORS } from '../lib/icons';
 
@@ -117,7 +118,7 @@ export const WorldMap = ({
       style: buildMapStyle(undefined, { terrain: useGameStore.getState().settings.graphics !== 'LOW' }),
       center: [centerLng, centerLat],
       zoom: DEFAULT_ZOOM,
-      pitch: DEFAULT_PITCH,
+      pitch: useUiStore.getState().settings.tilt ?? DEFAULT_PITCH,
       bearing: DEFAULT_BEARING,
       minZoom: 7, // Restricts zoom out to Country/Region level (Latvia view)
       maxZoom: 18, // Strategy view: buildings stay readable, no street-level camera
@@ -270,6 +271,24 @@ export const WorldMap = ({
     return () => { map.off('idle', trySnap); };
   }, [buildings, mapReady]);
 
+  // Settings -> Map: camera tilt and 3D buildings (always on while a site is being chosen, since sites are buildings).
+  const tilt = useUiStore(st => st.settings.tilt);
+  const b3d = useUiStore(st => st.settings.b3d);
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    map.easeTo({ pitch: tilt, duration: 400 });
+  }, [tilt, mapReady]);
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    const show = b3d || isPlacementMode;
+    for (const id of ['buildings-3d', 'buildings-3d-detail']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none');
+    }
+    lod2Ref.current?.setVisible(show);
+  }, [b3d, isPlacementMode, mapReady]);
+
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapReady || hasInitializedView) return;
@@ -346,7 +365,7 @@ export const WorldMap = ({
           : `<div class="w-full h-full flex items-center justify-center text-sm">🏰</div>`;
         addMarker([b.site.lng, b.site.lat], `
                 <div class="relative flex flex-col items-center" style="width: 30px;">
-                    <div class="absolute bottom-[42px] left-1/2 -translate-x-1/2 px-1.5 py-px bg-black/85 border border-void-700 rounded text-[11px] font-bold text-gray-200 whitespace-nowrap">${escapeHtml(displayName)}</div>
+                    <div class="nd-map-label absolute bottom-[42px] left-1/2 -translate-x-1/2 px-1.5 py-px bg-black/85 border border-void-700 rounded text-[11px] font-bold text-gray-200 whitespace-nowrap">${escapeHtml(displayName)}</div>
                     <div class="w-[30px] h-[30px] rounded-full overflow-hidden bg-black/90 hover:brightness-125 transition-all" style="border: 2px solid ${color}; box-shadow: 0 0 10px ${color}99;">${art}</div>
                     <div style="width: 2px; height: 8px; background: ${color};"></div>
                 </div>`, [30, 40], [15, 40], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -358,7 +377,7 @@ export const WorldMap = ({
         addMarker([b.lng, b.lat], `
                 <div class="flex flex-col items-center relative group" style="width: 64px;">
                     <img src="${def.image}" class="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] filter hover:brightness-110 transition-all z-10" alt="${def.name}" />
-                    <div class="absolute top-[58px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-200 shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                    <div class="nd-map-label absolute top-[58px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-200 shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
                         ${escapeHtml(displayName)}
                     </div>
                 </div>`, [64, 64], [32, 59], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -366,7 +385,7 @@ export const WorldMap = ({
         addMarker([b.lng, b.lat], `
             <div class="flex flex-col items-center relative" style="width: 36px;">
                 <div class="text-3xl drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] filter">🏰</div>
-                <div class="absolute top-[32px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-300 shadow-md whitespace-nowrap">
+                <div class="nd-map-label absolute top-[32px] left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 bg-black/90 border border-void-700 rounded text-[11px] font-bold text-gray-300 shadow-md whitespace-nowrap">
                     ${escapeHtml(displayName)}
                 </div>
             </div>`, [36, 36], [18, 18], 2000, () => onSelectBuilding(b), 'bg-transparent overflow-visible');
@@ -485,10 +504,10 @@ export const WorldMap = ({
       <div ref={mapContainerRef} className="w-full h-full z-[1] bg-black" />
       
       {selectedTerritory && btnState && (
-         <div className="absolute bottom-0 left-0 right-0 z-[500] bg-void-900/95 border-t border-void-700 p-4 rounded-t-2xl shadow-2xl backdrop-blur-md animate-[slideUp_0.3s_ease-out] max-h-[60vh] overflow-y-auto">
+         <div className="absolute bottom-0 left-0 right-0 z-[500] bg-void-900/95 border-t border-[#2e2e33] p-4 rounded-t-2xl shadow-2xl backdrop-blur-md animate-[slideUp_0.3s_ease-out] max-h-[60%] overflow-y-auto custom-scrollbar lg:bottom-auto lg:right-auto lg:top-3 lg:left-3 lg:w-[400px] lg:max-h-[calc(100%-24px)] lg:rounded-xl lg:border">
             <div className="flex justify-between items-start mb-2">
                 <div>
-                   <h2 className="text-xl font-gothic text-gray-200">{selectedTerritory.name}</h2>
+                   <h2 className="m-0 text-xl font-gothic font-normal text-gray-200">{selectedTerritory.name}</h2>
                    <div className="flex flex-wrap gap-2 items-center mt-1">
                        <div className="text-xs text-gray-500 uppercase flex gap-1 items-center bg-black px-2 py-0.5 rounded border border-void-800">
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: FACTION_COLORS[selectedTerritory.defendingFaction] }}></span>
@@ -720,17 +739,15 @@ export const WorldMap = ({
          </div>
       )}
 
-      <div className="absolute top-4 left-4 z-[401] pointer-events-none">
-        <h2 className="text-2xl font-gothic text-red-600 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-widest uppercase">
-          {isPlacementMode ? "Select Lair Site" : "Dominion Map"}
-        </h2>
-        <div className="text-[10px] text-gray-400 font-mono mt-1">
-           {isPlacementMode ? "TAP TO CLAIM RIGA" : "Latvia Region"}
+      {isPlacementMode && (
+        <div className="absolute top-4 left-4 z-[401] pointer-events-none">
+          <h2 className="m-0 text-2xl font-gothic font-normal text-red-600 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-widest uppercase">Select Lair Site</h2>
+          <div className="text-[11px] text-gray-300 font-mono mt-1">TAP TO CLAIM RIGA</div>
         </div>
-      </div>
+      )}
 
       {!isPlacementMode && (
-          <div className="absolute top-20 left-4 z-[400] bg-black/60 p-2 rounded border border-void-800 backdrop-blur-sm pointer-events-auto">
+          <div className="absolute top-4 right-4 z-[400] bg-black/60 p-2 rounded border border-void-800 backdrop-blur-sm pointer-events-auto">
               <div className="text-[10px] text-gray-400 uppercase mb-1 border-b border-void-700">Factions</div>
               {Object.entries(FACTION_COLORS).map(([id, color]) => {
                   if (id === FactionId.PLAYER && territories.every(t => t.defendingFaction !== FactionId.PLAYER)) return null;
@@ -761,7 +778,7 @@ export const WorldMap = ({
             disabled={isScouting} 
             className={`
             absolute bottom-8 right-6 z-[401] 
-            w-16 h-16 rounded-full flex items-center justify-center 
+            w-14 h-14 rounded-full flex items-center justify-center 
             shadow-[0_0_25px_rgba(220,38,38,0.4)] 
             border-2 border-red-600/50 backdrop-blur-sm
             transition-all duration-300 active:scale-95 hover:border-red-500 hover:shadow-[0_0_35px_rgba(220,38,38,0.6)]

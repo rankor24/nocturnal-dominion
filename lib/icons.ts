@@ -6,7 +6,7 @@ import {
   GiCrownCoin, GiSwordsEmblem, GiLips, GiSkullStaff, GiPitchfork, GiCrossShield, GiCoins, GiCrossbow,
   GiManacles, GiSpy, GiPresent, GiScrollQuill, GiWalk, GiScrollUnfurled, GiDragonHead, GiPadlock,
   GiPauseButton, GiPlayButton, GiTrashCan, GiRapidshareArrow, GiHood, GiCrownedSkull, GiKing, GiCheckMark,
-  GiRunningNinja, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass, GiGears, GiDatabase
+  GiRunningNinja, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass, GiGears, GiDatabase, GiMoon, GiSun, GiSave, GiBleedingEye, GiHamburgerMenu
 } from 'react-icons/gi';
 import { ResourceType } from '../types';
 
@@ -61,5 +61,5 @@ export {
   GiCrownCoin, GiSwordsEmblem, GiLips, GiSkullStaff, GiPitchfork, GiCrossShield, GiCoins, GiCrossbow,
   GiManacles, GiSpy, GiPresent, GiScrollQuill, GiWalk, GiScrollUnfurled, GiDragonHead, GiPadlock,
   GiPauseButton, GiPlayButton, GiTrashCan, GiRapidshareArrow, GiHood, GiCrownedSkull, GiKing, GiCheckMark,
-  GiRunningNinja, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass, GiGears, GiDatabase
+  GiRunningNinja, GiPartyPopper, GiStoneWall, GiForest, GiVillage, GiSpikedWall, GiMagnifyingGlass, GiGears, GiDatabase, GiMoon, GiSun, GiSave, GiBleedingEye, GiHamburgerMenu
 };

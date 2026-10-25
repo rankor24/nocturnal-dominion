@@ -1,34 +1,29 @@
-
 import React, { useState, useEffect } from 'react';
 import { CloseButton } from './ui/CloseButton';
-import { useGameStore, getConstructionCost } from '../store/gameStore';
+import { useGameStore } from '../store/gameStore';
 import { useTerritoryStore } from '../store/territoryStore';
-import { ScoutResult, ActiveBuilding, BUILDING_DEFINITIONS, UNIT_DEFINITIONS, FactionId, ResourceType, BuildingPlacement, RealSite } from '../types';
+import { ScoutResult, ActiveBuilding, BUILDING_DEFINITIONS, FactionId, ResourceType, BuildingPlacement, RealSite } from '../types';
 import { scoutArea, corruptLocationNarrative } from '../services/geminiService';
 import { WorldMap } from './WorldMap';
 import { getDistMeters } from '../lib/geoUtils';
-import { GiRadarSweep, GiThorHammer, GiSkullCrossedBones, GiPauseButton, GiPlayButton, GiTrashCan, GiRapidshareArrow, GiPadlock, GiCheckMark, GiCastle } from '../lib/icons';
-import { RES_ICONS, RES_COLORS } from '../lib/icons';
+import { GiRadarSweep, GiThorHammer, GiSkullCrossedBones } from '../lib/icons';
+import { RES_ICONS } from '../lib/icons';
+import { RES_HEX } from './ResourceDisplay';
 import { formatResource, resourceName } from '../lib/resourceUtils';
 import { BuildingInspector } from './BuildingInspector';
+import { BuildMenu } from './BuildMenu';
+import { useIsDesktop } from '../hooks/useIsDesktop';
+import { useEscape } from '../hooks/useEscape';
 
 interface MapTabProps {
     notify: (msg: string) => void;
     setActiveTab: (tab: string) => void;
 }
 
-// Order for categories
-const CATEGORY_ORDER = ['Citadel', 'Survival', 'Construction', 'Metal', 'Military', 'Magic', 'Elite', 'Parasitic', 'Symbiotic'];
-
-const CATEGORIES = Array.from(new Set(Object.values(BUILDING_DEFINITIONS).map(b => b.chain))).sort((a, b) => {
-    const idxA = CATEGORY_ORDER.indexOf(a);
-    const idxB = CATEGORY_ORDER.indexOf(b);
-    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-});
-
 export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     const gameState = useGameStore();
     const territoryStore = useTerritoryStore();
+    const wide = useIsDesktop();
     
     // Local State specific to Map interactions
     const [isScouting, setIsScouting] = useState(false);
@@ -37,10 +32,11 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     const [corruptingId, setCorruptingId] = useState<string | null>(null);
     
     const [isBuildMenuOpen, setIsBuildMenuOpen] = useState(false);
-    const [activeCategory, setActiveCategory] = useState<string>('Citadel');
-    const [expandedDefId, setExpandedDefId] = useState<string | null>(null);
     const [manualBuildDefId, setManualBuildDefId] = useState<string | null>(null);
     const [movingBuilding, setMovingBuilding] = useState<ActiveBuilding | null>(null);
+    useEscape(() => setIsBuildMenuOpen(false), isBuildMenuOpen);
+    useEscape(() => setSelectedScout(null), !!selectedScout);
+    useEscape(() => { setManualBuildDefId(null); setMovingBuilding(null); }, !!manualBuildDefId || !!movingBuilding);
 
     // Consume Pending Build Intent
     const { pendingBuildDefId, setPendingBuild } = useGameStore();
@@ -55,7 +51,8 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
 
     // Auto-enter placement mode if no buildings (and not already triggered by pending build)
     useEffect(() => {
-        if (gameState.buildings.length === 0 && !manualBuildDefId && !pendingBuildDefId) {
+        // Read the store itself: on first mount the saved game is loaded in this same commit, after this render's snapshot was taken.
+        if (useGameStore.getState().buildings.length === 0 && !manualBuildDefId && !pendingBuildDefId) {
             setManualBuildDefId('dark_citadel');
             notify("Select a location to establish your Dark Citadel.");
         }
@@ -115,7 +112,6 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     const handleManualBuildSelect = (defId: string) => {
         setManualBuildDefId(defId);
         setIsBuildMenuOpen(false);
-        setExpandedDefId(null);
         notify(`Select a location to build ${BUILDING_DEFINITIONS[defId].name}`);
     }
 
@@ -212,15 +208,15 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     return (
         <div className="h-full w-full relative">
             {gameState.location && mapCenterLat !== undefined && mapCenterLng !== undefined ? (
-               <WorldMap 
-                 lat={mapCenterLat} 
-                 lng={mapCenterLng} 
-                 scoutResults={gameState.scoutResults} 
-                 buildings={gameState.buildings} 
+               <WorldMap
+                 lat={mapCenterLat}
+                 lng={mapCenterLng}
+                 scoutResults={gameState.scoutResults}
+                 buildings={gameState.buildings}
                  onSelectScout={onSelectScoutCallback}
                  onSelectBuilding={onSelectBuildingCallback}
-                 isScouting={isScouting} 
-                 onScout={handleScout} 
+                 isScouting={isScouting}
+                 onScout={handleScout}
                  isPlacementMode={!!manualBuildDefId || !!movingBuilding}
                  onMapClick={handleMapClick}
                  notify={notify}
@@ -229,339 +225,110 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                <div className="flex flex-col items-center justify-center h-full text-center px-4">
                  <GiRadarSweep className="text-6xl text-void-700 mb-4 animate-pulse" />
                  <p className="text-gray-500 mb-6 font-gothic text-xl">The world is shrouded in mist.</p>
-                 <button onClick={handleScout} className="bg-red-900 text-white px-8 py-3 rounded-lg font-gothic tracking-widest hover:bg-red-800 transition-all shadow-[0_0_15px_rgba(220,38,38,0.4)] border border-red-700">
+                 <button onClick={handleScout} className="nd-btn-primary px-8 py-3 font-gothic tracking-widest text-base">
                    INITIALIZE DARKNESS
                  </button>
                </div>
             )}
 
-            {/* Manual Build Button (Only show if not already placing) */}
+            {/* Build button (hidden while a site is being chosen) */}
             {gameState.location && !manualBuildDefId && !movingBuilding && (
-                <button 
+                <button
                   onClick={() => setIsBuildMenuOpen(true)}
-                  className="absolute bottom-8 right-24 z-[401] w-14 h-14 rounded-full bg-void-800 border-2 border-void-600 flex items-center justify-center shadow-lg active:scale-95 hover:bg-void-700 transition-colors"
+                  aria-label="Construct a lair"
+                  title="Construct a lair"
+                  className="absolute bottom-8 right-24 z-[401] w-14 h-14 rounded-full bg-[rgba(10,3,3,.9)] border border-[rgba(160,40,40,.4)] flex items-center justify-center shadow-[0_10px_15px_rgba(0,0,0,.5)] text-gray-300 cursor-pointer active:scale-95 hover:text-white hover:border-red-700 transition-all"
                 >
-                    <GiThorHammer className="text-2xl text-gray-300" />
+                    <GiThorHammer className="text-2xl" />
                 </button>
             )}
 
-             {/* Cancel Placement/Move Button */}
-             {(manualBuildDefId || movingBuilding) && (
-                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-[401] w-full max-w-sm px-4">
-                    <div className="bg-black/80 backdrop-blur-md p-3 rounded-lg border border-red-900 text-center mb-4 shadow-xl">
+            {/* Choosing a site: what to do and how to back out */}
+            {(manualBuildDefId || movingBuilding) && (
+                <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[401] w-full max-w-sm px-4">
+                    <div className="bg-black/80 backdrop-blur-md p-3 rounded-lg border border-red-900 text-center mb-3 shadow-xl">
                         <div className="text-red-500 font-gothic text-lg mb-1 animate-pulse">
                             {movingBuilding ? "RELOCATING LAIR" : "SELECT CONSTRUCTION SITE"}
                         </div>
-                        <div className="text-gray-400 text-xs">
-                            {movingBuilding 
-                                ? "Tap a building (or, outside Riga, any spot) to move there. Cost: 100 Blood." 
+                        <div className="text-gray-300 text-xs leading-snug">
+                            {movingBuilding
+                                ? "Tap a building (or, outside Riga, any spot) to move there. Cost: 100 Blood."
                                 : BUILDING_DEFINITIONS[manualBuildDefId!]?.placement === BuildingPlacement.ENEMY
                                     ? "Tap a building on FOREIGN LAND to corrupt it."
                                     : "Tap a building within your DOMINION to take it over."
                             }
                         </div>
                     </div>
-                    <button 
+                    <button
                       onClick={() => { setManualBuildDefId(null); setMovingBuilding(null); }}
-                      className="w-full bg-void-900/90 text-white px-6 py-2 rounded-full shadow-lg border border-red-500 font-bold"
+                      className="nd-btn w-full px-6 py-2.5 rounded-full font-bold text-sm"
                     >
                         CANCEL
                     </button>
                 </div>
             )}
 
-            {/* Build Menu Drawer */}
+            {/* Build menu: a drawer from the right on a wide screen, a sheet from the bottom on a phone */}
             {isBuildMenuOpen && (
-                 <div className="absolute inset-0 bg-black/80 z-[500] backdrop-blur-sm flex items-end">
-                    <div className="bg-void-900 w-full h-[90%] rounded-t-2xl border-t border-void-700 flex flex-col animate-[slideUp_0.3s_ease-out] shadow-2xl">
-                         {/* Drawer Header */}
+                 <div className={`absolute inset-0 z-[500] flex ${wide ? 'bg-black/55 justify-end' : 'bg-black/80 backdrop-blur-sm items-end'}`} onClick={() => setIsBuildMenuOpen(false)}>
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Construct Lair"
+                        onClick={e => e.stopPropagation()}
+                        className={`bg-void-900 flex flex-col shadow-2xl ${wide ? 'w-[460px] max-w-full h-full border-l border-[#2e2e33]' : 'w-full max-h-[90%] rounded-t-2xl border-t border-[#2e2e33]'}`}
+                        style={{ animation: `${wide ? 'slideLeft' : 'slideUp'} .3s ease-out` }}
+                    >
                          <div className="p-4 border-b border-void-800 flex justify-between items-center bg-black/40 flex-none">
                             <div>
-                                <h2 className="font-gothic text-2xl text-red-500 tracking-wider">Construct Lair</h2>
-                                <p className="text-xs text-gray-400">Expand your dominion</p>
+                                <h2 className="m-0 font-gothic font-normal text-2xl leading-8 text-red-500 tracking-[.05em]">Construct Lair</h2>
+                                <p className="m-0 text-xs text-gray-400">Expand your dominion</p>
                             </div>
                             <CloseButton onClick={() => setIsBuildMenuOpen(false)} />
                          </div>
-                         
-                         {/* CATEGORY TABS - Horizontal Scroll */}
-                         <div className="flex-none pt-3 px-3 border-b border-void-800 bg-black/20">
-                             <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar">
-                                 {CATEGORIES.map(cat => (
-                                     <button
-                                        key={cat}
-                                        onClick={() => { setActiveCategory(cat); setExpandedDefId(null); }}
-                                        className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
-                                            activeCategory === cat
-                                            ? 'bg-red-900 text-white border-red-600 shadow-lg scale-105'
-                                            : 'bg-void-950 text-gray-500 border-void-800 hover:border-gray-600 hover:text-gray-300'
-                                        }`}
-                                     >
-                                         {cat}
-                                     </button>
-                                 ))}
-                             </div>
-                         </div>
-
-                         {/* CONTENT AREA - Scrollable List */}
-                         <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-black/20 custom-scrollbar">
-                            {Object.values(BUILDING_DEFINITIONS)
-                                .filter(b => b.chain === activeCategory)
-                                .map(def => {
-                                    const reqsMet = !def.requires || def.requires.every(reqId => gameState.buildings.some(b => b.defId === reqId));
-                                    const techMet = !def.requiredTech || gameState.researchedTechs.includes(def.requiredTech);
-                                    
-                                    // Cost calculation based on count
-                                    const currentCount = gameState.buildings.filter(b => b.defId === def.id).length;
-                                    const cost = getConstructionCost(def.id, currentCount);
-                                    const canAfford = Object.entries(cost).every(([res, amt]) => (gameState.resources[res as ResourceType] || 0) >= amt);
-                                    
-                                    const isUniqueAndBuilt = def.unique && currentCount > 0;
-                                    const locked = !reqsMet || !techMet;
-                                    const isParasitic = def.placement === BuildingPlacement.ENEMY;
-                                    const isExpanded = expandedDefId === def.id;
-
-                                    return (
-                                        <div 
-                                            key={def.id} 
-                                            className={`border rounded-lg transition-all duration-300 overflow-hidden ${
-                                                isExpanded 
-                                                ? 'bg-void-900 border-red-900 shadow-lg ring-1 ring-red-900/30' 
-                                                : (locked || isUniqueAndBuilt) ? 'bg-black/40 border-void-900 opacity-70' : 'bg-void-950 border-void-800 hover:border-void-600'
-                                            }`}
-                                        >
-                                            {/* Row Header - Click to Expand */}
-                                            <div 
-                                                onClick={() => setExpandedDefId(isExpanded ? null : def.id)}
-                                                className="p-3 flex justify-between items-center cursor-pointer active:bg-void-800"
-                                            >
-                                                <div className="flex items-center gap-3 overflow-hidden">
-                                                    {/* Icon Box */}
-                                                    <div className={`w-12 h-12 flex-none rounded-lg flex items-center justify-center border text-xl ${
-                                                        locked 
-                                                        ? 'bg-black border-void-800 text-gray-700' 
-                                                        : isExpanded 
-                                                            ? 'bg-red-950 border-red-800 text-red-500'
-                                                            : 'bg-void-800 border-void-600 text-gray-300'
-                                                    }`}>
-                                                         {locked ? <GiPadlock /> : <GiCastle />} 
-                                                    </div>
-
-                                                    {/* Name & Cost Preview */}
-                                                    <div className="min-w-0">
-                                                        <div className={`font-bold text-sm truncate ${locked ? 'text-gray-500' : 'text-gray-100'}`}>
-                                                            {def.name}
-                                                            {isParasitic && <span className="ml-2 text-[11px] bg-purple-900 text-purple-200 px-1.5 rounded uppercase align-middle">Parasitic</span>}
-                                                            {def.unique && <span className="ml-2 text-[11px] bg-red-950 text-red-400 px-1.5 rounded uppercase align-middle">Unique</span>}
-                                                            {currentCount > 0 && !def.unique && <span className="ml-2 text-[11px] bg-void-800 text-gray-400 px-1.5 rounded font-mono align-middle">x{currentCount}</span>}
-                                                        </div>
-                                                        
-                                                        {/* Preview Cost Line */}
-                                                        {!locked && !isUniqueAndBuilt && (
-                                                            <div className="flex items-center gap-2 mt-1 text-xs">
-                                                                {Object.entries(cost).slice(0, 2).map(([k,v]) => {
-                                                                    const affordable = (gameState.resources[k as ResourceType] || 0) >= v;
-                                                                    const Icon = RES_ICONS[k as ResourceType];
-                                                                    const color = RES_COLORS[k as ResourceType];
-                                                                    return (
-                                                                        <span key={k} className={`${affordable ? 'text-gray-500' : 'text-red-500'} bg-black/30 px-1.5 rounded flex items-center gap-0.5`}>
-                                                                            {formatResource(v)} {Icon && <Icon className={color} />}
-                                                                        </span>
-                                                                    );
-                                                                })}
-                                                                {Object.keys(cost).length > 2 && <span className="text-gray-600 text-[10px]">+more</span>}
-                                                            </div>
-                                                        )}
-                                                        {isUniqueAndBuilt && <div className="text-[10px] text-green-500 italic">Already Constructed</div>}
-                                                        {locked && <div className="text-[10px] text-gray-600 italic">Requirements not met</div>}
-                                                    </div>
-                                                </div>
-
-                                                {/* Right Status */}
-                                                <div className="pl-2 text-right flex-none">
-                                                    {locked ? (
-                                                        <GiPadlock className="text-gray-600 text-lg" />
-                                                    ) : isUniqueAndBuilt ? (
-                                                        <GiCheckMark className="text-green-600 text-lg" />
-                                                    ) : (
-                                                        <div className={`text-xs font-bold uppercase px-2 py-1 rounded border ${
-                                                            canAfford 
-                                                                ? 'bg-green-950/30 border-green-900 text-green-500' 
-                                                                : 'bg-red-950/30 border-red-900 text-red-500'
-                                                        }`}>
-                                                            {canAfford ? 'Build' : 'Cost'}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Expanded Detail Panel */}
-                                            {isExpanded && (
-                                                <div className="p-4 border-t border-void-800 bg-black/20 animate-in slide-in-from-top-2 fade-in">
-                                                    
-                                                    {/* Description */}
-                                                    <p className="text-sm text-gray-300 mb-4 leading-relaxed font-sans">{def.description}</p>
-                                                    
-                                                    {/* Stats & Costs Grid */}
-                                                    <div className="grid grid-cols-2 gap-4 mb-4">
-                                                        {/* Left: Input/Output */}
-                                                        <div className="space-y-3">
-                                                            {/* Inputs */}
-                                                            <div className="bg-void-950 p-2 rounded border border-void-800">
-                                                                <div className="text-[10px] text-gray-500 uppercase font-bold mb-1">Consumes</div>
-                                                                {Object.keys(def.inputs).length === 0 ? <span className="text-xs text-gray-600 italic">None</span> : 
-                                                                    Object.entries(def.inputs).map(([r,v]) => {
-                                                                        const Icon = RES_ICONS[r as ResourceType];
-                                                                        const color = RES_COLORS[r as ResourceType];
-                                                                        return (
-                                                                            <div key={r} className="text-xs text-red-400 font-mono flex justify-between items-center">
-                                                                                <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(r)}</span></div>
-                                                                                <span>-{v}/s</span>
-                                                                            </div>
-                                                                        )
-                                                                    })
-                                                                }
-                                                            </div>
-                                                            {/* Outputs */}
-                                                            <div className="bg-void-950 p-2 rounded border border-void-800">
-                                                                <div className="text-[10px] text-gray-500 uppercase font-bold mb-1">Produces</div>
-                                                                {(Object.keys(def.outputs).length === 0 && !def.outputsUnits) ? <span className="text-xs text-gray-600 italic">None</span> : (
-                                                                    <>
-                                                                        {Object.entries(def.outputs).map(([r,v]) => {
-                                                                            const Icon = RES_ICONS[r as ResourceType];
-                                                                            const color = RES_COLORS[r as ResourceType];
-                                                                            return (
-                                                                                <div key={r} className="text-xs text-green-400 font-mono flex justify-between items-center">
-                                                                                     <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(r)}</span></div>
-                                                                                     <span>+{v}/s</span>
-                                                                                </div>
-                                                                            )
-                                                                        })}
-                                                                        {def.outputsUnits && Object.entries(def.outputsUnits).map(([u,v]) => (
-                                                                            <div key={u} className="text-xs text-blue-400 font-mono flex justify-between">
-                                                                                 <span>{UNIT_DEFINITIONS[u]?.name || u}</span> <span>+{v}/s</span>
-                                                                            </div>
-                                                                        ))}
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Right: Requirements & Cost Detail */}
-                                                        <div className="bg-void-950 p-2 rounded border border-void-800 flex flex-col justify-between">
-                                                            <div>
-                                                                <div className="text-[10px] text-gray-500 uppercase font-bold mb-1">Requirements</div>
-                                                                <div className="space-y-1">
-                                                                    {(def.requires || []).map(reqId => {
-                                                                        const met = gameState.buildings.some(b => b.defId === reqId);
-                                                                        return (
-                                                                            <div key={reqId} className={`text-[10px] flex items-center gap-1 ${met ? 'text-green-600' : 'text-red-500'}`}>
-                                                                                {met ? '✓' : '✖'} {BUILDING_DEFINITIONS[reqId]?.name}
-                                                                            </div>
-                                                                        )
-                                                                    })}
-                                                                    {def.requiredTech && (
-                                                                        <div className={`text-[10px] flex items-center gap-1 ${techMet ? 'text-green-600' : 'text-red-500'}`}>
-                                                                             {techMet ? '✓' : '✖'} {def.requiredTech.replace(/_/g, ' ')}
-                                                                        </div>
-                                                                    )}
-                                                                    {(!def.requires && !def.requiredTech) && <span className="text-[10px] text-gray-600 italic">None</span>}
-                                                                </div>
-                                                            </div>
-                                                            
-                                                            <div className="mt-3 pt-3 border-t border-void-800">
-                                                                <div className="text-[10px] text-gray-500 uppercase font-bold mb-1">Total Cost</div>
-                                                                <div className="space-y-1">
-                                                                     {Object.entries(cost).map(([k,v]) => {
-                                                                         const affordable = (gameState.resources[k as ResourceType] || 0) >= v;
-                                                                         const Icon = RES_ICONS[k as ResourceType];
-                                                                         const color = RES_COLORS[k as ResourceType];
-                                                                         return (
-                                                                             <div key={k} className={`text-xs flex justify-between font-mono items-center ${affordable ? 'text-gray-300' : 'text-red-500'}`}>
-                                                                                 <div className="flex items-center gap-1 min-w-0">{Icon && <Icon className={`${color} flex-none`}/>}<span className="truncate">{resourceName(k)}</span></div>
-                                                                                 <span>{formatResource(v)}</span>
-                                                                             </div>
-                                                                         )
-                                                                     })}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Construct Button */}
-                                                    <button 
-                                                        disabled={locked || !canAfford || isUniqueAndBuilt}
-                                                        onClick={(e) => { e.stopPropagation(); handleManualBuildSelect(def.id); }}
-                                                        className={`w-full py-3 rounded-lg font-bold text-sm tracking-widest uppercase shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${
-                                                            (locked || isUniqueAndBuilt) ? 'bg-void-800 text-gray-600 cursor-not-allowed border border-void-700' :
-                                                            canAfford ? 'bg-red-900 hover:bg-red-800 text-white border border-red-600 shadow-red-900/20' :
-                                                            'bg-void-900 text-red-500 border border-red-900/40 cursor-not-allowed'
-                                                        }`}
-                                                    >
-                                                        {isUniqueAndBuilt ? <><GiCheckMark /> Unique Structure Built</> :
-                                                         locked ? <><GiPadlock /> Locked</> : 
-                                                         canAfford ? <><GiThorHammer /> Construct</> : 
-                                                         'Insufficient Resources'}
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            
-                            {/* Empty State for category */}
-                            {Object.values(BUILDING_DEFINITIONS).filter(b => b.chain === activeCategory).length === 0 && (
-                                <div className="text-center text-gray-500 py-12 italic border border-dashed border-void-800 rounded-lg">
-                                    No schematics available in this category.
-                                </div>
-                            )}
-                         </div>
+                         <BuildMenu variant="drawer" onConstruct={handleManualBuildSelect} />
                     </div>
                  </div>
             )}
-            
-            {/* SCOUT DETAIL DRAWER */}
+
+            {/* Scouted site */}
             {selectedScout && (
-                <div className="absolute bottom-0 left-0 right-0 bg-void-900 border-t-2 border-red-800 p-5 rounded-t-2xl shadow-[0_-5px_50px_rgba(0,0,0,1)] z-[500] animate-[slideUp_0.3s_ease-out]">
+                <div className="absolute bottom-0 left-0 right-0 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl bg-void-900 border-t-2 border-red-800 p-5 rounded-t-2xl shadow-[0_-5px_50px_rgba(0,0,0,1)] z-[500] animate-[slideUp_0.3s_ease-out]">
                     <div className="flex justify-between items-start mb-4">
                         <div>
-                            <div className="text-xs text-red-400 tracking-widest mb-1 uppercase">{selectedScout.type.replace('_', ' ')}</div>
-                            <h2 className="text-2xl font-gothic text-white leading-none">{selectedScout.name}</h2>
-                            <div className="text-gray-500 text-sm mt-1">Suggested Lair: {BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].name}</div>
+                            <div className="text-xs text-red-400 tracking-[.1em] mb-1 uppercase">{selectedScout.type.replace('_', ' ')}</div>
+                            <h2 className="m-0 text-2xl font-gothic font-normal text-white leading-none">{selectedScout.name}</h2>
+                            <div className="text-gray-400 text-sm mt-1">Suggested Lair: {BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].name}</div>
                         </div>
                         <CloseButton onClick={() => setSelectedScout(null)} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-6">
                         <div className="bg-black/40 p-2 rounded border border-void-700">
-                             <span className="block text-[10px] text-gray-500 uppercase">Cost</span>
+                             <span className="block text-xs text-gray-400 uppercase">Cost</span>
                              <div className="text-red-400 text-sm font-bold flex flex-wrap gap-2 mt-1">
                                 {Object.entries(BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].baseCost).map(([k,v]) => {
                                     const Icon = RES_ICONS[k as ResourceType];
-                                    const color = RES_COLORS[k as ResourceType];
                                     return (
                                         <span key={k} className="flex items-center gap-1 bg-void-950 px-1.5 py-0.5 rounded border border-void-800">
-                                            {formatResource(v)} {Icon && <Icon className={color} />}
+                                            {formatResource(v as number)} {Icon && <Icon style={{ color: RES_HEX[k as ResourceType] }} />}
                                         </span>
                                     )
                                 })}
                              </div>
                         </div>
                         <div className="bg-black/40 p-2 rounded border border-void-700">
-                             <span className="block text-[10px] text-gray-500 uppercase">Production</span>
+                             <span className="block text-xs text-gray-400 uppercase">Production</span>
                              <div className="text-green-400 text-sm font-bold mt-1">
-                                {Object.keys(BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].outputs)[0]?.replace('_',' ') || "Various"}
+                                {resourceName(Object.keys(BUILDING_DEFINITIONS[selectedScout.suggestedBuildingId].outputs)[0] || '') || "Various"}
                              </div>
                         </div>
                     </div>
 
-                    <button 
+                    <button
                         onClick={handleCorrupt}
                         disabled={corruptingId === selectedScout.id}
-                        className={`w-full py-3 font-gothic text-lg rounded border transition-all relative overflow-hidden ${
-                            corruptingId === selectedScout.id 
-                            ? 'bg-red-900/50 text-gray-400 border-red-900' 
-                            : 'bg-red-700 hover:bg-red-600 text-white border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)]'
-                        }`}
+                        className="nd-btn-primary w-full py-3 font-gothic text-lg"
                     >
                         {corruptingId === selectedScout.id ? (
                             <span className="flex items-center justify-center gap-2">
@@ -572,9 +339,9 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                 </div>
             )}
 
-            {/* BUILDING INSPECTOR (Replaces old Drawer) */}
+            {/* BUILDING INSPECTOR */}
             {selectedBuilding && (
-                <BuildingInspector 
+                <BuildingInspector
                     def={BUILDING_DEFINITIONS[selectedBuilding.defId]}
                     activeInstance={selectedBuilding}
                     onClose={() => setSelectedBuilding(null)}

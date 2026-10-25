@@ -20,6 +20,8 @@ interface Lod2Mesh { header: Lod2Header; positions: Int16Array; heights: Uint8Ar
 export type Lod2Layer = maplibregl.CustomLayerInterface & {
   setTints: (tints: Map<number, string>) => void;
   setRuins: (ruins: Map<number, number>) => void;
+  /** Settings -> Map -> 3D buildings: hides the detailed centre mesh without unloading it. */
+  setVisible: (visible: boolean) => void;
 };
 
 const TINT_WIDTH = 256; // building colours live in a small texture, one texel per building, 256 per row
@@ -250,10 +252,17 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
     tintsDirty = true;
   };
 
+  let shown = true;
+
   return {
     id,
     type: 'custom',
     renderingMode: '3d',
+
+    setVisible(visible) {
+      shown = visible;
+      map?.triggerRepaint();
+    },
 
     setTints(tints) {
       wanted = new Map(tints);
@@ -371,7 +380,7 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
     },
 
     render(gl, args) {
-      if (!program || !vao || !model || !map || map.getZoom() < minZoom) return;
+      if (!shown || !program || !vao || !model || !map || map.getZoom() < minZoom) return;
       gl.useProgram(program);
       const matrix = mul(args.defaultProjectionData.mainMatrix, model);
       gl.uniformMatrix4fv(uMatrix, false, Float32Array.from(matrix));

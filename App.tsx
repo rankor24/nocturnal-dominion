@@ -2,183 +2,208 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useGameStore } from './store/gameStore';
-import { GiCastle, GiBatWing, GiCrownCoin, GiRadarSweep, GiSecretBook, GiScrollUnfurled, GiSkullCrossedBones, GiSwordsEmblem, GiGears } from './lib/icons';
+import { useBattleStore } from './store/battleStore';
+import { useUiStore, applyUiSettings, LordId } from './store/uiStore';
+import { GameDifficulty } from './types';
+import { consumeBootFlag, consumeNewGame, bootIntoGame, queueNewGame, quicksave, loadSlot, hasAutosave } from './lib/saves';
+import { useEscape } from './hooks/useEscape';
+import { useIsDesktop } from './hooks/useIsDesktop';
 
-// Components
-import { ResourceDisplay } from './components/ResourceDisplay';
+// Shell
+import { Header } from './components/shell/Header';
+import { Dock, BottomNav, TabId, tabsFor } from './components/shell/Dock';
+import { PanelFrame } from './components/shell/PanelFrame';
+import { ConfirmDialog } from './components/ui/kit';
+// Screens
+import { TitleScreen } from './components/screens/TitleScreen';
+import { NewDominionPage } from './components/screens/NewDominionPage';
+import { SavesPage } from './components/screens/SavesPage';
+import { SettingsPage, SettingsTab } from './components/screens/SettingsPage';
+import { PauseMenu } from './components/screens/PauseMenu';
+// Game
 import { GameInitializer } from './components/GameInitializer';
 import { LogModal } from './components/modals/LogModal';
 import { OfflineModal } from './components/modals/OfflineModal';
+import { ResetDialog } from './components/modals/ResetDialog';
 import { BattleModal } from './components/modals/BattleModal';
-import { SettingsModal } from './components/modals/SettingsModal';
 import { LairTab } from './components/LairTab';
 import { ArmyTab } from './components/ArmyTab';
 import { CourtTab } from './components/CourtTab';
 import { MapTab } from './components/MapTab';
 import { ResearchTab } from './components/ResearchTab';
 import { MercenaryTab } from './components/MercenaryTab';
-import { useEscape } from './hooks/useEscape';
 
 type Toast = { id: number; msg: string };
+type Page = { k: 'new' } | { k: 'saves'; mode: 'load' | 'save' } | { k: 'settings'; tab: SettingsTab };
+type Overlay = 'pause' | 'logs' | 'reset' | null;
+type Confirm = { title: string; text: string; ok: string; run: () => void };
 let toastSeq = 0;
 
-const headerBtn = 'w-10 h-10 flex items-center justify-center rounded-full bg-black/80 border transition-colors';
-
 const App = () => {
+  const wide = useIsDesktop();
   const gameState = useGameStore();
-  const [activeTab, setActiveTab] = useState('LAIR');
+  const battleActive = useBattleStore(s => s.isActive);
+  const uiSettings = useUiStore(s => s.settings);
+
+  // The game opens on the title screen; "Rise", "Load" and "Import" restart the page straight into the game.
+  const [mode, setMode] = useState<'title' | 'game'>(() => consumeBootFlag() ? 'game' : 'title');
+  const [page, setPage] = useState<Page | null>(null);
+  const [ov, setOv] = useState<Overlay>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>('MAP');
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [showLogs, setShowLogs] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [offlineReport, setOfflineReport] = useState<string | null>(null);
+  const inGame = mode === 'game';
+
+  useEffect(() => { applyUiSettings(uiSettings); }, [uiSettings]);
+
+  // What the New Dominion page asked for, applied once the fresh game exists.
+  useEffect(() => {
+    if (!inGame) return;
+    const ng = consumeNewGame();
+    if (ng) gameState.setDifficulty(ng.difficulty as GameDifficulty);
+  }, [inGame]);
 
   // Auto-init location if missing (fallback)
   useEffect(() => {
-    if (!gameState.location) {
-        const defLat = 56.946;
-        const defLng = 24.105;
-        gameState.setLocation(defLat, defLng);
-    }
-  }, []);
+    if (inGame && !gameState.location) gameState.setLocation(56.946, 24.105);
+  }, [inGame]);
 
   // Up to two messages stay readable at once; each leaves after 3 s.
   const notify = useCallback((msg: string) => {
-      const id = ++toastSeq;
-      setToasts(list => [...list.filter(t => t.msg !== msg), { id, msg }].slice(-2));
-      setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), 3000);
+    const id = ++toastSeq;
+    setToasts(list => [...list.filter(t => t.msg !== msg), { id, msg }].slice(-2));
+    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), 3000);
   }, []);
 
-  const handleReset = () => {
-      gameState.resetGame();
+  const askConfirm = useCallback((c: Confirm) => setConfirm(c), []);
+
+  // Esc closes the topmost thing: a question, then a page, then a menu, then the open panel; with nothing open it opens the menu.
+  useEscape(() => {
+    if (confirm) setConfirm(null);
+    else if (page) setPage(null);
+    else if (ov) setOv(null);
+    else if (inGame && !battleActive) { if (activeTab !== 'MAP') setActiveTab('MAP'); else setOv('pause'); }
+  });
+
+  // F5 quicksaves, F9 quickloads.
+  useEffect(() => {
+    if (!inGame) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F5') { e.preventDefault(); notify(quicksave() ? 'Quicksaved' : 'Could not quicksave.'); }
+      else if (e.key === 'F9') {
+        e.preventDefault();
+        askConfirm({ title: 'Load Quicksave?', text: 'Progress since your last save will be lost.', ok: 'Load', run: () => { if (!loadSlot('q')) notify('There is no quicksave yet.'); } });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inGame, notify, askConfirm]);
+
+  const beginNewDominion = ({ lordId, name, difficulty }: { lordId: LordId; name: string; difficulty: GameDifficulty }) => {
+    const ui = useUiStore.getState();
+    ui.setLord(lordId);
+    ui.setLordName(name);
+    queueNewGame({ difficulty });
+    bootIntoGame();
+    useGameStore.getState().resetGame(); // wipes the world and restarts the page into the game
   };
 
-  const closeReset = useCallback(() => setShowResetConfirm(false), []);
-  useEscape(closeReset, showResetConfirm);
+  const quitToTitle = () => {
+    useGameStore.getState().saveState();
+    setOv(null); setPage(null); setConfirm(null); setActiveTab('MAP'); setToasts([]);
+    setMode('title');
+  };
 
   const hasMercenaryTech = gameState.researchedTechs.includes('mercenary_contracts');
+  const tabs = tabsFor(wide, hasMercenaryTech);
 
-  const tabs: { id: string; label: string; Icon: any; active: string }[] = [
-    { id: 'LAIR', label: 'Dominion', Icon: GiCastle, active: 'text-red-500' },
-    { id: 'TECH', label: 'Library', Icon: GiScrollUnfurled, active: 'text-red-500' },
-    { id: 'ARMY', label: 'Army', Icon: GiBatWing, active: 'text-red-500' },
-    ...(hasMercenaryTech ? [{ id: 'MERC', label: 'Mercs', Icon: GiSwordsEmblem, active: 'text-yellow-500' }] : []),
-    { id: 'COURT', label: 'Court', Icon: GiCrownCoin, active: 'text-red-500' },
-    { id: 'MAP', label: 'Map', Icon: GiRadarSweep, active: 'text-red-500' },
-  ];
+  const pageEl = page && (
+    page.k === 'new' ? <NewDominionPage onBack={() => setPage(null)} onBegin={beginNewDominion} />
+    : page.k === 'saves' ? <SavesPage key={page.mode} mode={page.mode} inGame={inGame} onBack={() => setPage(null)} notify={notify} askConfirm={askConfirm} />
+    : <SettingsPage initialTab={page.tab} onBack={() => setPage(null)} notify={notify} onReset={() => { setPage(null); setOv('reset'); }} />
+  );
+
+  const toastEl = toasts.length > 0 && (
+    <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[2700] flex flex-col items-center gap-1.5 w-[min(92vw,380px)] pointer-events-none" style={{ marginTop: inGame ? (wide ? 124 : 116) : 0 }} aria-live="polite">
+      {toasts.map(t => (
+        <div key={t.id} className="w-full bg-[rgba(26,7,7,.94)] border border-red-600 px-4 py-2 rounded shadow-[0_10px_30px_rgba(0,0,0,.6)] text-center text-[13px] text-parch-50 backdrop-blur-sm" style={{ animation: 'nd-toast-in 0.2s ease-out both' }}>
+          {t.msg}
+        </div>
+      ))}
+    </div>
+  );
+
+  const confirmEl = confirm && (
+    <ConfirmDialog title={confirm.title} text={confirm.text} ok={confirm.ok} onNo={() => setConfirm(null)} onYes={() => { const run = confirm.run; setConfirm(null); run(); }} />
+  );
+
+  if (!inGame) {
+    return (
+      <div className="h-[100dvh] bg-black text-gray-200 font-sans selection:bg-red-900 overflow-hidden">
+        <TitleScreen
+          onContinue={() => { if (hasAutosave()) setMode('game'); }}
+          onNew={() => setPage({ k: 'new' })}
+          onLoad={() => setPage({ k: 'saves', mode: 'load' })}
+          onSettings={() => setPage({ k: 'settings', tab: 'Game' })}
+          onCredits={() => setPage({ k: 'settings', tab: 'About' })}
+        />
+        {pageEl}
+        {ov === 'reset' && <ResetDialog onCancel={() => setOv(null)} onReset={() => gameState.resetGame()} />}
+        {confirmEl}
+        {toastEl}
+      </div>
+    );
+  }
+
+  const goTab = (t: string) => setActiveTab(t as TabId);
+  const panel = (() => {
+    switch (activeTab) {
+      case 'LAIR': return <LairTab notify={notify} setActiveTab={goTab} wide={wide} />;
+      case 'TECH': return <ResearchTab notify={notify} wide={wide} />;
+      case 'ARMY': return <ArmyTab notify={notify} wide={wide} />;
+      case 'COURT': return <CourtTab notify={notify} wide={wide} />;
+      case 'MERC': return <MercenaryTab notify={notify} />;
+      default: return null;
+    }
+  })();
 
   return (
     <div className="h-[100dvh] bg-black text-gray-200 font-sans selection:bg-red-900 overflow-hidden flex flex-col">
       <GameInitializer onReport={setOfflineReport} />
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-50 flex-none">
-        <div className="bg-black/95 px-2 py-1.5 flex justify-between items-center gap-2 border-b border-red-900">
-          <h1 className="font-gothic text-xl text-red-600 tracking-widest drop-shadow-red">NOCTURNAL</h1>
-          <div className="flex items-center gap-1.5">
-              <div className="flex flex-col items-end mr-1 leading-tight">
-                  <div className="text-xs font-bold text-gray-400">Vampire Lord</div>
-                  <div className="text-[10px] text-gray-500">Lv.{gameState.playerLevel}</div>
-              </div>
-              <button
-                onClick={() => setShowSettings(true)}
-                className={`${headerBtn} text-gray-400 border-void-700 hover:text-white hover:border-gray-500`}
-                title="Settings"
-                aria-label="Settings"
-              >
-                <GiGears className="text-xl" />
-              </button>
-              <button
-                onClick={() => setShowLogs(true)}
-                className={`${headerBtn} text-gray-400 border-void-700 hover:text-white hover:border-red-500`}
-                title="Grimoire (System Logs)"
-                aria-label="Grimoire (System Logs)"
-              >
-                <GiSecretBook className="text-xl" />
-              </button>
-              <button
-                onClick={() => setShowResetConfirm(true)}
-                className={`${headerBtn} text-red-500 border-red-900/50 hover:bg-red-950 hover:text-red-400 hover:border-red-500`}
-                title="Reincarnate (Reset Game)"
-                aria-label="Reincarnate (Reset Game)"
-              >
-                <GiSkullCrossedBones className="text-xl" />
-              </button>
-          </div>
-        </div>
-        <ResourceDisplay />
-      </header>
+      <Header wide={wide} onMenu={() => setOv('pause')} onHero={() => setActiveTab('ARMY')} />
 
-      {/* MODALS */}
-      {offlineReport && <OfflineModal report={offlineReport} onClose={() => setOfflineReport(null)} />}
-      {showLogs && <LogModal onClose={() => setShowLogs(false)} />}
-      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-      <BattleModal />
-
-      {/* RESET CONFIRMATION */}
-      {showResetConfirm && (
-        <div className="fixed inset-0 z-[2000] bg-black/90 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-300" onClick={closeReset}>
-            <div className="bg-void-900 border border-red-900 p-6 rounded-lg max-w-sm w-full text-center shadow-[0_0_30px_rgba(220,38,38,0.3)]" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-                <h2 className="font-gothic text-2xl text-red-500 mb-4">End This Dominion?</h2>
-                <p className="text-gray-400 text-sm mb-6">
-                    Are you sure you wish to abandon this timeline? All progress, territories, and armies will be lost forever.
-                </p>
-                <div className="flex gap-4">
-                    <button
-                        onClick={closeReset}
-                        className="flex-1 bg-void-800 hover:bg-void-700 text-gray-300 py-2.5 rounded border border-void-600 transition-colors"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={handleReset}
-                        className="flex-1 bg-red-900 hover:bg-red-800 text-white py-2.5 rounded font-bold border border-red-700 shadow-[0_0_15px_rgba(220,38,38,0.4)] transition-colors"
-                    >
-                        RESET
-                    </button>
-                </div>
-            </div>
-        </div>
-      )}
-
-      {/* MAIN CONTENT */}
-      <main className="flex-1 relative bg-[#050505] min-h-0">
-        {activeTab === 'LAIR' && <LairTab notify={notify} setActiveTab={setActiveTab} />}
-        {activeTab === 'ARMY' && <ArmyTab notify={notify} />}
-        {activeTab === 'COURT' && <CourtTab notify={notify} />}
-        {activeTab === 'MAP' && <MapTab notify={notify} setActiveTab={setActiveTab} />}
-        {activeTab === 'TECH' && <ResearchTab notify={notify} />}
-        {activeTab === 'MERC' && <MercenaryTab notify={notify} />}
-
-        {/* TOASTS: top of the play area, never over the resource numbers */}
-        {toasts.length > 0 && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[1500] flex flex-col items-center gap-1.5 w-[min(92vw,360px)] pointer-events-none" aria-live="polite">
-            {toasts.map(t => (
-              <div key={t.id} className="w-full bg-void-900/95 border border-red-900 border-l-2 border-l-red-500 px-4 py-2 rounded shadow-[0_8px_24px_rgba(0,0,0,0.6)] text-center text-sm text-gray-200 backdrop-blur-sm" style={{ animation: 'nd-toast-in 0.2s ease-out both' }}>
-                {t.msg}
-              </div>
-            ))}
-          </div>
+      {/* The map is always there; sections open over it. */}
+      <main className="flex-1 relative bg-[#050505] min-h-0 overflow-hidden">
+        <MapTab notify={notify} setActiveTab={goTab} />
+        {activeTab !== 'MAP' && (
+          <PanelFrame key={activeTab} tab={activeTab} wide={wide} onClose={() => setActiveTab('MAP')}>{panel}</PanelFrame>
         )}
+        {wide && <Dock tabs={tabs} active={activeTab} onPick={setActiveTab} />}
       </main>
 
-      {/* NAVIGATION */}
-      <nav className="flex-none bg-black border-t border-void-800 flex justify-between px-2 pt-2 pb-safe z-50 min-h-[4rem] overflow-x-auto no-scrollbar">
-        {tabs.map(({ id, label, Icon, active }) => {
-          const isActive = activeTab === id;
-          return (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center min-w-[50px] px-1 transition-colors ${isActive ? active : 'text-gray-600 hover:text-gray-400'}`}
-            >
-              <Icon className="text-2xl mb-1" />
-              <span className="text-[10px]">{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {!wide && <BottomNav tabs={tabs} active={activeTab} onPick={setActiveTab} />}
+
+      {/* OVERLAYS */}
+      {offlineReport && <OfflineModal report={offlineReport} onClose={() => setOfflineReport(null)} />}
+      {ov === 'logs' && <LogModal onClose={() => setOv(null)} />}
+      {ov === 'reset' && <ResetDialog onCancel={() => setOv(null)} onReset={() => gameState.resetGame()} />}
+      <BattleModal />
+      {ov === 'pause' && (
+        <PauseMenu
+          onResume={() => setOv(null)}
+          onQuicksave={() => { setOv(null); notify(quicksave() ? 'Quicksaved' : 'Could not quicksave.'); }}
+          onSave={() => setPage({ k: 'saves', mode: 'save' })}
+          onLoad={() => setPage({ k: 'saves', mode: 'load' })}
+          onSettings={() => setPage({ k: 'settings', tab: 'Game' })}
+          onGrimoire={() => setOv('logs')}
+          onQuit={() => askConfirm({ title: 'Quit to title?', text: 'Your dominion was autosaved just now.', ok: 'Quit', run: quitToTitle })}
+        />
+      )}
+      {pageEl}
+      {confirmEl}
+      {toastEl}
     </div>
   );
 };

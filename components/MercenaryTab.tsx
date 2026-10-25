@@ -32,11 +32,11 @@ export const MercenaryTab = ({ notify }: MercenaryTabProps) => {
     };
 
     return (
-        <div className="h-full overflow-y-auto p-4 bg-void-950 text-gray-300">
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 pb-24 bg-void-950 text-gray-300">
             {/* Header */}
             <div className="flex justify-between items-end border-b border-yellow-900/50 pb-2 mb-6">
                 <div>
-                    <h2 className="font-gothic text-2xl text-yellow-500">Mercenary Contracts</h2>
+                    <h2 className="m-0 font-gothic font-normal text-2xl text-yellow-500">Mercenary Contracts</h2>
                     <div className="text-xs text-gray-500">Gold commands what blood cannot.</div>
                 </div>
                 <div className="flex items-center gap-2 bg-yellow-900/20 px-3 py-1 rounded border border-yellow-900/50">
@@ -65,13 +65,13 @@ export const MercenaryTab = ({ notify }: MercenaryTabProps) => {
                                         <img src={def.image} alt={def.name} className="w-16 h-16 rounded object-cover border border-void-700" />
                                         <div>
                                             <h3 className="font-bold text-gray-200">{def.name}</h3>
-                                            <span className="text-[10px] bg-void-800 px-1.5 py-0.5 rounded text-gray-500 uppercase">{def.tier} Class</span>
+                                            <span className="text-xs bg-void-800 px-1.5 py-0.5 rounded text-gray-500 uppercase">{def.tier} Class</span>
                                             <p className="text-[11px] text-gray-400 mt-1 leading-snug">{def.description}</p>
                                         </div>
                                     </div>
 
                                     {/* Stats */}
-                                    <div className="grid grid-cols-4 gap-1 text-[10px] text-gray-400 bg-void-900/50 p-2 rounded mb-3">
+                                    <div className="grid grid-cols-4 gap-1 text-xs text-gray-400 bg-void-900/50 p-2 rounded mb-3">
                                         <div className="text-center"><GiBloodySword className="inline text-red-500"/> {def.baseStats.damage}</div>
                                         <div className="text-center"><GiHealthNormal className="inline text-green-500"/> {def.baseStats.hp}</div>
                                         <div className="text-center"><GiSpeedometer className="inline text-blue-400"/> {def.baseStats.speed}</div>
@@ -108,7 +108,7 @@ export const MercenaryTab = ({ notify }: MercenaryTabProps) => {
                                                         key={mult}
                                                         disabled={!affordable}
                                                         onClick={() => handleRecruit(def.id, mult)}
-                                                        className={`flex-1 py-2 rounded text-[10px] font-bold border transition-colors flex flex-col items-center justify-center ${
+                                                        className={`flex-1 min-h-[44px] py-2 rounded text-xs font-bold border transition-colors flex flex-col items-center justify-center ${
                                                             affordable 
                                                             ? 'bg-yellow-900/30 border-yellow-800 text-yellow-500 hover:bg-yellow-900/50' 
                                                             : 'bg-void-900 border-void-800 text-gray-600 cursor-not-allowed'

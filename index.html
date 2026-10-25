@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
     <title>Nocturnal Dominion</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Pirata+One&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
         darkMode: 'class',
@@ -13,9 +13,19 @@
           extend: {
             fontFamily: {
               gothic: ['MedievalSharp', 'cursive'],
+              pirata: ['Pirata One', 'cursive'],
               sans: ['Roboto', 'sans-serif'],
             },
             colors: {
+              gilt: '#d6b56a',
+              parch: {
+                50: '#ece2d0',
+                100: '#d9cdb9',
+                200: '#b3a391',
+                300: '#a8977f',
+                400: '#8a7a6a',
+                500: '#5f5147',
+              },
               blood: {
                 500: '#ef4444',
                 700: '#b91c1c',
@@ -36,17 +46,46 @@
       }
     </script>
     <style>
+      :root {
+        /* Button rim materials (garnet is the default of the v2 design) */
+        --metal: linear-gradient(150deg,#f6b9b2,#c3262b 22%,#3d0a0c 48%,#e04446 70%,#6b1416);
+        --metal-dim: linear-gradient(150deg,#9a4646,#4a1214 30%,#1c0b0b 55%,#7a2627 80%,#2c0d0e);
+        --glow: rgba(220,38,38,.3);
+      }
+      html { font-size: 16px; }
+      html[data-text="S"] { font-size: 14px; }
+      html[data-text="L"] { font-size: 18px; }
+      html[data-text="XL"] { font-size: 20px; }
+      html[data-text="S"] [class*="text-[10px]"] { font-size: 8.80px; }
+      html[data-text="S"] [class*="text-[11px]"] { font-size: 9.68px; }
+      html[data-text="S"] [class*="text-[12px]"] { font-size: 10.56px; }
+      html[data-text="S"] [class*="text-[13px]"] { font-size: 11.44px; }
+      html[data-text="S"] [class*="text-[14px]"] { font-size: 12.32px; }
+      html[data-text="L"] [class*="text-[10px]"] { font-size: 11.20px; }
+      html[data-text="L"] [class*="text-[11px]"] { font-size: 12.32px; }
+      html[data-text="L"] [class*="text-[12px]"] { font-size: 13.44px; }
+      html[data-text="L"] [class*="text-[13px]"] { font-size: 14.56px; }
+      html[data-text="L"] [class*="text-[14px]"] { font-size: 15.68px; }
+      html[data-text="XL"] [class*="text-[10px]"] { font-size: 12.50px; }
+      html[data-text="XL"] [class*="text-[11px]"] { font-size: 13.75px; }
+      html[data-text="XL"] [class*="text-[12px]"] { font-size: 15.00px; }
+      html[data-text="XL"] [class*="text-[13px]"] { font-size: 16.25px; }
+      html[data-text="XL"] [class*="text-[14px]"] { font-size: 17.50px; }
       body {
+        margin: 0;
         background-color: #050505;
         color: #e5e5e5;
         overscroll-behavior: none;
       }
+      *, *::before, *::after { box-sizing: border-box; }
+
       /* Scrollbars: thin, dark, blood-tinted thumb. Horizontal strips hide theirs with .no-scrollbar */
+      * { scrollbar-width: thin; scrollbar-color: #5a1414 transparent; }
       ::-webkit-scrollbar { width: 6px; height: 6px; }
       ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: rgba(127, 29, 29, 0.55); border-radius: 3px; }
-      ::-webkit-scrollbar-thumb:hover { background: #991b1b; }
-      * { scrollbar-width: thin; scrollbar-color: rgba(127, 29, 29, 0.55) transparent; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(#7f1d1d, #3b0a0a); border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #b91c1c; }
+      ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
       .no-scrollbar { scrollbar-width: none; }
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
@@ -61,6 +100,10 @@
       .mask-fade-sides {
         -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
         mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+      }
+      .mask-fade-right {
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
       }
 
       /* Enter animations (animate-in + fade-in / slide-in-from-*) */
@@ -79,19 +122,75 @@
       .slide-in-from-top-2 { --nd-enter-y: -0.5rem; }
       .slide-in-from-bottom-5 { --nd-enter-y: 1.25rem; }
       @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      @keyframes slideLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
       @keyframes nd-toast-in { from { opacity: 0; transform: translateY(-8px); } }
+      @keyframes ndPulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+      @keyframes ndSpin { to { transform: rotate(360deg); } }
+      @keyframes ndSpinR { to { transform: rotate(-360deg); } }
+      @keyframes ndBreathe { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+      @keyframes ndEmber { 0% { transform: translate3d(0,0,0); opacity: 0; } 12% { opacity: .95; } 100% { transform: translate3d(30px,-1100px,0); opacity: 0; } }
+      @keyframes ndRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
       /* Interaction states for every button */
-      button:focus-visible, [role="button"]:focus-visible, a:focus-visible {
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
         outline: 2px solid #dc2626;
         outline-offset: 2px;
       }
       button:not(:disabled):active { filter: brightness(1.2); }
       button:disabled { cursor: not-allowed; }
 
+      /* ---- v2 design components ---- */
+      /* Metal-rimmed buttons: a dark face inside a metallic gradient border */
+      .nd-btn {
+        border: 1px solid transparent;
+        background: linear-gradient(180deg,#1f1f22,#131315) padding-box, var(--metal-dim) border-box;
+        color: #d1d5db; border-radius: 6px; cursor: pointer;
+        transition: color .15s, filter .15s;
+      }
+      .nd-btn:hover:not(:disabled) { color: #fff; filter: brightness(1.15); }
+      .nd-btn:disabled { opacity: .45; }
+      .nd-btn-primary {
+        border: 2px solid transparent;
+        background: linear-gradient(180deg,#3b1011,#1a0707) padding-box, var(--metal) border-box;
+        color: #fff; border-radius: 4px; font-weight: 700; cursor: pointer;
+        box-shadow: 0 0 14px var(--glow);
+        transition: filter .15s, box-shadow .15s;
+      }
+      .nd-btn-primary:hover:not(:disabled) { filter: brightness(1.2); box-shadow: 0 0 20px rgba(220,38,38,.5); }
+      .nd-btn-primary:disabled { opacity: .5; box-shadow: none; }
+      .nd-portrait {
+        border: 3px solid transparent; border-radius: 4px;
+        background-clip: padding-box, border-box; background-origin: padding-box, border-box;
+        box-shadow: 0 0 16px var(--glow), 0 6px 16px rgba(0,0,0,.8);
+      }
+      /* Text-only menu entries in the display face (title screen, pause menu, page footers) */
+      .nd-link {
+        cursor: pointer; border: 0; background: none; padding: 0;
+        font-family: 'Pirata One', cursive; letter-spacing: .03em; color: #e5e7eb;
+        text-shadow: 0 2px 6px #000, 0 0 12px rgba(0,0,0,.8);
+        transition: color .15s, text-shadow .15s;
+      }
+      .nd-link:hover:not(:disabled) { color: #fecaca; text-shadow: 0 0 12px rgba(220,38,38,.7), 0 2px 6px #000; }
+      .nd-link:disabled { color: #5f5147; cursor: not-allowed; }
+      .nd-hover-edge { transition: border-color .15s, background-color .15s; }
+      .nd-hover-edge:hover { border-color: rgba(185,28,28,.6); }
+
+      /* ---- Settings -> Access ---- */
+      html.nd-reduce *, html.nd-reduce *::before, html.nd-reduce *::after {
+        animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important; scroll-behavior: auto !important;
+      }
+      html.nd-reduce .animate-pulse, html.nd-reduce .animate-spin { animation: none !important; }
+      html.nd-contrast .text-gray-600, html.nd-contrast .text-gray-500 { color: #b4bac4 !important; }
+      html.nd-contrast .text-gray-400 { color: #d4d8de !important; }
+      html.nd-contrast .text-parch-500, html.nd-contrast .text-parch-400 { color: #cdbfa8 !important; }
+      html.nd-contrast .text-parch-300, html.nd-contrast .text-parch-200 { color: #e6dccb !important; }
+      html.nd-contrast .border-void-700, html.nd-contrast .border-void-800, html.nd-contrast .border-void-600 { border-color: #6b6b74 !important; }
+      html.nd-contrast .border-red-900, html.nd-contrast .border-red-900\/50 { border-color: #b91c1c !important; }
       @media (prefers-reduced-motion: reduce) {
         .animate-in { animation: none; }
       }
+
       /* Map dark overrides */
       .maplibregl-map {
         background: #0f0f10;
@@ -102,6 +201,8 @@
         color: #9ca3af !important;
       }
       .maplibregl-ctrl-attrib a { color: #d1d5db !important; }
+      /* Building labels can be switched off in Settings -> Map */
+      html.nd-nolabels .nd-map-label { display: none !important; }
       /* Battle screen: keep the map credit above the control bar instead of under the buttons */
       .nd-battle .maplibregl-ctrl-bottom-right, .nd-battle .maplibregl-ctrl-bottom-left { margin-bottom: 118px; }
       @media (min-width: 640px) {

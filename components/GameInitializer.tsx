@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { useFactionStore } from '../store/factionStore';
 import { useTerritoryStore } from '../store/territoryStore';
 import { useProgressionStore } from '../store/progressionStore';
+import { useUiStore, AUTOSAVE_MS } from '../store/uiStore';
 
 export const GameInitializer = ({ onReport }: { onReport: (r: string) => void }) => {
     const { tick, saveState, loadState } = useGameStore();
@@ -23,6 +24,8 @@ export const GameInitializer = ({ onReport }: { onReport: (r: string) => void })
            factionTick(DELTA_SECONDS);
            territoryTick(DELTA_SECONDS);
            checkMilestones();
+           // Play time, shown on the save cards (kept in the save through the progression store).
+           useProgressionStore.setState(p => ({ totalPlayTime: p.totalPlayTime + DELTA_SECONDS }));
         }, TICK_RATE_MS);
         return () => clearInterval(interval);
     }, []);
@@ -55,13 +58,15 @@ export const GameInitializer = ({ onReport }: { onReport: (r: string) => void })
        if (offlineReport) onReport(offlineReport);
     }, []);
 
-    // Auto-Save
+    // Auto-Save: how often is a choice in Settings -> Data (the game also saves after most actions).
+    const autoEvery = useUiStore(s => s.settings.auto);
     useEffect(() => {
         const saver = setInterval(() => {
             saveState();
-        }, 5000);
+            useUiStore.getState().markSaved();
+        }, AUTOSAVE_MS[autoEvery]);
         return () => clearInterval(saver);
-    }, []);
+    }, [autoEvery]);
 
     return null;
 }
