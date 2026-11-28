@@ -203,6 +203,10 @@
       .maplibregl-ctrl-attrib a { color: #d1d5db !important; }
       /* Building labels can be switched off in Settings -> Map */
       html.nd-nolabels .nd-map-label { display: none !important; }
+      /* A lair name that would overlap another stays hidden until its marker is hovered (WorldMap declutterLabels) */
+      .nd-label-tucked { visibility: hidden; }
+      .maplibregl-marker:hover { z-index: 3000 !important; }
+      .maplibregl-marker:hover .nd-label-tucked { visibility: visible; }
       /* Battle screen: keep the map credit above the control bar instead of under the buttons */
       .nd-battle .maplibregl-ctrl-bottom-right, .nd-battle .maplibregl-ctrl-bottom-left { margin-bottom: 118px; }
       @media (min-width: 640px) {

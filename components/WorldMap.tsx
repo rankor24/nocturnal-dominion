@@ -43,6 +43,22 @@ interface WorldMapProps {
   notify: (msg: string) => void;
 }
 
+/**
+ * Lair names must not pile up. Walk the labels in the order the lairs were raised (the Citadel first) and tuck away any
+ * name that would overlap one already shown; a tucked name comes back while its marker is hovered (CSS in index.html).
+ */
+const declutterLabels = (container: HTMLElement) => {
+  const kept: DOMRect[] = [];
+  container.querySelectorAll<HTMLElement>('.nd-map-label').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0) return; // labels switched off in Settings
+    const GAP = 6; // px of clear space kept between two names
+    const hit = kept.some(k => r.left < k.right + GAP && k.left < r.right + GAP && r.top < k.bottom + GAP && k.top < r.bottom + GAP);
+    el.classList.toggle('nd-label-tucked', hit);
+    if (!hit) kept.push(r);
+  });
+};
+
 export const WorldMap = ({ 
   lat, 
   lng, 
@@ -126,6 +142,21 @@ export const WorldMap = ({
       attributionControl: false,
     });
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+    // Fold the map credit into its (i) button: opened, its line ran under the dock and the round map buttons.
+    // MapLibre opens it once its text arrives (any time after load); the first time that happens, fold it the way
+    // MapLibre itself does on the first drag (it only drops this class) and stop watching. (i) reopens it.
+    const credit = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+    if (credit) {
+      const tryFold = () => {
+        if (!credit.classList.contains('maplibregl-compact-show')) return;
+        fold.disconnect();
+        credit.classList.remove('maplibregl-compact-show');
+      };
+      const fold = new MutationObserver(tryFold);
+      fold.observe(credit, { attributes: true, attributeFilter: ['class'] });
+      tryFold();
+      map.once('remove', () => fold.disconnect());
+    }
 
     map.on('load', () => {
       if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map; // dev only: poke the camera from DevTools
@@ -408,7 +439,20 @@ export const WorldMap = ({
       addMarker([s.lng, s.lat], `<div class="text-2xl text-red-500 opacity-70 hover:opacity-100 cursor-pointer animate-bounce">📍</div>`, [24, 24], [12, 24], 1000, () => onSelectScout(s));
     });
 
+    requestAnimationFrame(() => declutterLabels(map.getContainer()));
+
   }, [lat, lng, scoutResults, buildings, isPlacementMode, territories, mapReady]);
+
+  // Re-check label overlaps whenever the map redraws (pan, zoom, tilt), at most once per frame.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+    let raf = 0;
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; declutterLabels(map.getContainer()); }); };
+    map.on('render', schedule);
+    schedule();
+    return () => { map.off('render', schedule); cancelAnimationFrame(raf); };
+  }, [mapReady]);
 
   const handleClaim = () => {
       if (!selectedTerritory) return;

@@ -1,13 +1,12 @@
 
 import React, { useState } from 'react';
 import { useGameStore, getConstructionCost } from '../store/gameStore';
-import { BUILDING_DEFINITIONS, BuildingPlacement, ResourceType, BuildingDef } from '../types';
-import { GiPadlock, GiThorHammer } from '../lib/icons';
+import { BUILDING_DEFINITIONS, ResourceType, BuildingDef } from '../types';
+import { GiPadlock } from '../lib/icons';
 import { RES_ICONS } from '../lib/icons';
 import { RES_HEX } from './ResourceDisplay';
 import { formatResource } from '../lib/resourceUtils';
 import { BuildingInspector } from './BuildingInspector';
-import { BuildMenu } from './BuildMenu';
 
 interface LairTabProps {
     notify: (msg: string) => void;
@@ -15,14 +14,16 @@ interface LairTabProps {
     wide?: boolean;
 }
 
-const CATEGORIES = ['Citadel', 'Storage', 'Survival', 'Construction', 'Metal', 'Magic', 'Elite', 'Military'];
+// Every category that has buildings, in this order (any new category goes last), so nothing is ever missing from the bar.
+const CATEGORY_ORDER = ['Citadel', 'Storage', 'Survival', 'Construction', 'Metal', 'Military', 'Magic', 'Elite', 'Parasitic', 'Symbiotic'];
+const rank = (c: string) => { const i = CATEGORY_ORDER.indexOf(c); return i === -1 ? 99 : i; };
+const CATEGORIES = Array.from(new Set(Object.values(BUILDING_DEFINITIONS).map(b => b.chain))).sort((a, b) => rank(a) - rank(b));
 
 export const LairTab = ({ notify, setActiveTab, wide = true }: LairTabProps) => {
     const gameState = useGameStore();
     const { resources, buildings, researchedTechs } = gameState;
 
     const [activeCategory, setActiveCategory] = useState<string>('Citadel');
-    const [constructing, setConstructing] = useState(false);
     const [selectedDef, setSelectedDef] = useState<BuildingDef | null>(null);
 
     const getActiveInstance = (defId: string) => buildings.find(b => b.defId === defId);
@@ -35,41 +36,33 @@ export const LairTab = ({ notify, setActiveTab, wide = true }: LairTabProps) => 
         setSelectedDef(null);
     };
 
-    const tabBtn = 'flex-none px-3 py-2.5 sm:py-1.5 rounded-sm text-xs font-bold uppercase tracking-[.05em] border-0 border-b-2 cursor-pointer transition-colors';
+    // Wide: capitals in a wrapping row. Phone: a 5-across grid of smaller names, so all ten fit in two rows.
+    const tabBtn = `rounded-sm font-bold border-0 border-b-2 cursor-pointer transition-colors ${wide ? 'flex-none px-3 py-1.5 text-xs uppercase tracking-[.05em]' : 'min-w-0 px-0.5 py-2 text-[11px] truncate'}`;
 
     return (
         <div className="flex-1 min-h-0 flex flex-col bg-[#050505] relative">
-            <div className="flex-none flex items-stretch bg-black/60 border-b border-void-800">
-                <div className="flex-1 min-w-0 flex overflow-x-auto no-scrollbar gap-0.5 p-1 mask-fade-right" role="tablist" aria-label="Building categories">
-                    {CATEGORIES.map(cat => {
-                        const on = activeCategory === cat && !constructing;
-                        return (
-                            <button
-                                key={cat}
-                                role="tab"
-                                aria-selected={on}
-                                onClick={() => { setActiveCategory(cat); setConstructing(false); }}
-                                className={`${tabBtn} ${on ? 'bg-void-800 border-red-600 text-red-500' : 'bg-transparent border-transparent text-gray-500 hover:text-gray-300 hover:bg-void-900'}`}
-                            >{cat}</button>
-                        );
-                    })}
-                </div>
-                <button
-                    onClick={() => setConstructing(c => !c)}
-                    aria-pressed={constructing}
-                    className={`${tabBtn} m-1 flex items-center gap-1.5 border-l border-l-void-700 shadow-[-8px_0_8px_rgba(0,0,0,.6)] ${constructing ? 'bg-void-800 border-b-red-600 text-red-500' : 'bg-transparent border-b-transparent text-gray-400 hover:text-gray-200'}`}
-                ><GiThorHammer size={12} /> Construct</button>
+            {/* One bar with every category; it wraps instead of scrolling so none is hidden off the edge. */}
+            <div className={`flex-none gap-0.5 p-1 bg-black/60 border-b border-void-800 ${wide ? 'flex flex-wrap' : 'grid grid-cols-5'}`} role="tablist" aria-label="Building categories">
+                {CATEGORIES.map(cat => {
+                    const on = activeCategory === cat;
+                    return (
+                        <button
+                            key={cat}
+                            role="tab"
+                            aria-selected={on}
+                            onClick={() => setActiveCategory(cat)}
+                            className={`${tabBtn} ${on ? 'bg-void-800 border-red-600 text-red-500' : 'bg-transparent border-transparent text-gray-500 hover:text-gray-300 hover:bg-void-900'}`}
+                        >{cat}</button>
+                    );
+                })}
             </div>
 
-            {constructing ? (
-                <BuildMenu variant="panel" onConstruct={handleConstruct} />
-            ) : (
-                <div
+            <div
                     className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2 grid gap-2 bg-[#080808] content-start"
                     style={{ gridTemplateColumns: wide ? 'repeat(auto-fill,minmax(230px,1fr))' : 'repeat(2,minmax(0,1fr))', gridAutoRows: 80 }}
                 >
                     {Object.values(BUILDING_DEFINITIONS)
-                        .filter(def => def.chain === activeCategory && def.placement !== BuildingPlacement.ENEMY)
+                        .filter(def => def.chain === activeCategory)
                         .map(def => {
                             const count = getBuildingCount(def.id);
                             const reqsMet = !def.requires || def.requires.every(reqId => buildings.some(b => b.defId === reqId));
@@ -116,7 +109,6 @@ export const LairTab = ({ notify, setActiveTab, wide = true }: LairTabProps) => 
                             );
                         })}
                 </div>
-            )}
 
             {selectedDef && (
                 <BuildingInspector

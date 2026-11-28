@@ -292,6 +292,25 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                          </div>
                     </div>
 
+                    {/* What the next one costs: shown for a new building and for "build another" (unique buildings stop at one) */}
+                    {!isFirstLair && (!activeInstance || !def.unique) && (
+                        <div className="mb-4 bg-black/30 p-2 rounded border border-void-800">
+                            <h4 className="text-[10px] uppercase text-gray-500 font-bold mb-1">{activeInstance ? 'Cost of another' : 'Cost'}</h4>
+                            <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+                                {Object.entries(nextBuildCost).map(([r, v]) => {
+                                    const Icon = RES_ICONS[r as ResourceType];
+                                    const color = RES_COLORS[r as ResourceType] || 'text-gray-400';
+                                    const ok = (resources[r as ResourceType] || 0) >= v;
+                                    return (
+                                        <span key={r} className={`flex items-center gap-1 text-[10px] font-mono ${ok ? 'text-gray-300' : 'text-red-400'}`}>
+                                            {Icon && <Icon className={color} />}{r.replace(/_/g, ' ')} {formatResource(v)}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     {/* STORAGE CAPABILITY */}
                     {def.storage && (
                         <div className="mb-4 bg-void-950/50 p-2 rounded border border-void-800">
@@ -429,6 +448,24 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                                         </div>
                                     </div>
                                 </button>
+                            )}
+
+                            {/* More of the same kind: hands it to the map to pick a site, like a new building */}
+                            {!def.unique && (
+                                <>
+                                    {!canAfford && (
+                                        <div className="text-[10px] text-red-400 text-center leading-tight">
+                                            {whyNotAffordable(nextBuildCost, resources, gameState.getResourceCaps())}
+                                        </div>
+                                    )}
+                                    <button
+                                        onClick={onConstruct}
+                                        disabled={!canAfford}
+                                        className={`w-full py-2 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${canAfford ? 'bg-red-900 hover:bg-red-800 text-white border border-red-700' : 'bg-void-900 text-red-800 border border-red-900 cursor-not-allowed'}`}
+                                    >
+                                        <GiThorHammer /> Build another
+                                    </button>
+                                </>
                             )}
 
                             <div className="flex gap-2">

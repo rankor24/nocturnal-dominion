@@ -11,8 +11,6 @@ import { RES_ICONS } from '../lib/icons';
 import { RES_HEX } from './ResourceDisplay';
 import { formatResource, resourceName } from '../lib/resourceUtils';
 import { BuildingInspector } from './BuildingInspector';
-import { BuildMenu } from './BuildMenu';
-import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useEscape } from '../hooks/useEscape';
 
 interface MapTabProps {
@@ -23,7 +21,6 @@ interface MapTabProps {
 export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     const gameState = useGameStore();
     const territoryStore = useTerritoryStore();
-    const wide = useIsDesktop();
     
     // Local State specific to Map interactions
     const [isScouting, setIsScouting] = useState(false);
@@ -31,10 +28,8 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
     const [selectedBuilding, setSelectedBuilding] = useState<ActiveBuilding | null>(null);
     const [corruptingId, setCorruptingId] = useState<string | null>(null);
     
-    const [isBuildMenuOpen, setIsBuildMenuOpen] = useState(false);
     const [manualBuildDefId, setManualBuildDefId] = useState<string | null>(null);
     const [movingBuilding, setMovingBuilding] = useState<ActiveBuilding | null>(null);
-    useEscape(() => setIsBuildMenuOpen(false), isBuildMenuOpen);
     useEscape(() => setSelectedScout(null), !!selectedScout);
     useEscape(() => { setManualBuildDefId(null); setMovingBuilding(null); }, !!manualBuildDefId || !!movingBuilding);
 
@@ -109,11 +104,6 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
         }, 2000);
     };
 
-    const handleManualBuildSelect = (defId: string) => {
-        setManualBuildDefId(defId);
-        setIsBuildMenuOpen(false);
-        notify(`Select a location to build ${BUILDING_DEFINITIONS[defId].name}`);
-    }
 
     // site: the real Riga building that was tapped (absent outside the 3D data, where a bare point is used as before)
     const handleMapClick = (lat: number, lng: number, site?: RealSite) => {
@@ -231,12 +221,12 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                </div>
             )}
 
-            {/* Build button (hidden while a site is being chosen) */}
+            {/* Build button (hidden while a site is being chosen): opens the Dominion panel, the one place buildings are chosen */}
             {gameState.location && !manualBuildDefId && !movingBuilding && (
                 <button
-                  onClick={() => setIsBuildMenuOpen(true)}
+                  onClick={() => setActiveTab('LAIR')}
                   aria-label="Construct a lair"
-                  title="Construct a lair"
+                  title="Construct a lair (opens Dominion)"
                   className="absolute bottom-8 right-24 z-[401] w-14 h-14 rounded-full bg-[rgba(10,3,3,.9)] border border-[rgba(160,40,40,.4)] flex items-center justify-center shadow-[0_10px_15px_rgba(0,0,0,.5)] text-gray-300 cursor-pointer active:scale-95 hover:text-white hover:border-red-700 transition-all"
                 >
                     <GiThorHammer className="text-2xl" />
@@ -266,29 +256,6 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                         CANCEL
                     </button>
                 </div>
-            )}
-
-            {/* Build menu: a drawer from the right on a wide screen, a sheet from the bottom on a phone */}
-            {isBuildMenuOpen && (
-                 <div className={`absolute inset-0 z-[500] flex ${wide ? 'bg-black/55 justify-end' : 'bg-black/80 backdrop-blur-sm items-end'}`} onClick={() => setIsBuildMenuOpen(false)}>
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Construct Lair"
-                        onClick={e => e.stopPropagation()}
-                        className={`bg-void-900 flex flex-col shadow-2xl ${wide ? 'w-[460px] max-w-full h-full border-l border-[#2e2e33]' : 'w-full max-h-[90%] rounded-t-2xl border-t border-[#2e2e33]'}`}
-                        style={{ animation: `${wide ? 'slideLeft' : 'slideUp'} .3s ease-out` }}
-                    >
-                         <div className="p-4 border-b border-void-800 flex justify-between items-center bg-black/40 flex-none">
-                            <div>
-                                <h2 className="m-0 font-gothic font-normal text-2xl leading-8 text-red-500 tracking-[.05em]">Construct Lair</h2>
-                                <p className="m-0 text-xs text-gray-400">Expand your dominion</p>
-                            </div>
-                            <CloseButton onClick={() => setIsBuildMenuOpen(false)} />
-                         </div>
-                         <BuildMenu variant="drawer" onConstruct={handleManualBuildSelect} />
-                    </div>
-                 </div>
             )}
 
             {/* Scouted site */}
@@ -345,7 +312,13 @@ export const MapTab = ({ notify, setActiveTab }: MapTabProps) => {
                     def={BUILDING_DEFINITIONS[selectedBuilding.defId]}
                     activeInstance={selectedBuilding}
                     onClose={() => setSelectedBuilding(null)}
-                    onConstruct={() => {}} // No-op for existing building
+                    onConstruct={() => {
+                        // "Build another": pick the new one's site on the map, same as from the Dominion panel
+                        const defId = selectedBuilding.defId;
+                        setSelectedBuilding(null);
+                        setManualBuildDefId(defId);
+                        notify(`Select a location to build ${BUILDING_DEFINITIONS[defId].name}`);
+                    }}
                     onMove={() => {
                         if ((gameState.resources[ResourceType.BLOOD] || 0) < 100) {
                             notify("Need 100 Blood to relocate.");
