@@ -163,6 +163,25 @@ const fitToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boo
   }
 };
 
+/** Turn `f` toward the middle of `target` by at most what its flanks can walk in `ms` (its middle stays put). */
+const turnToward = (f: Formation, target: Formation, ms: number) => {
+  const back = depthOf(target) / 2;
+  const wx = target.x - target.fx * back - f.x;
+  const wy = target.y - target.fy * back - f.y;
+  const wl = Math.hypot(wx, wy);
+  if (wl < 1e-6) return;
+  const ang = Math.atan2(f.fx * wy - f.fy * wx, f.fx * wx + f.fy * wy);
+  if (Math.abs(ang) < 0.035) return; // within 2 degrees: square enough
+  const most = (f.turnRate * ms) / Math.max(1, widthOf(f) / 2);
+  const turn = Math.max(-most, Math.min(most, ang));
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const fx = f.fx * c - f.fy * s;
+  const fy = f.fx * s + f.fy * c;
+  const n = Math.hypot(fx, fy) || 1;
+  f.fx = fx / n;
+  f.fy = fy / n;
+};
+
 /** `nav`: the battlefield's ground (lib/battle/nav.ts); without it the field is open and blocks march straight. */
 export const stepFormations = (formations: Formation[], engaged: Int32Array, routingTeam: Team | null, ms: number, nav: Nav | null = null) => {
   if (ms <= 0) return;
@@ -188,6 +207,10 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     const dx = target.x - f.x;
     const dy = target.y - f.y;
     const dist = Math.hypot(dx, dy) || 1;
+
+    // Real pieces swing round to face their foe, as fast as their flanks can walk (a wide line wheels slowly).
+    // Locked in melee they keep their facing. Old fixed-size blocks never turn.
+    if (f.real && f.state !== 'ENGAGED') turnToward(f, target, ms);
 
     const isShooter = f.role !== 'MELEE';
     const stopAt = isShooter ? f.range : f.contactPx;

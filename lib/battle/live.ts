@@ -82,7 +82,50 @@ export interface LiveResult {
   finalEnemy: ArmyStack[];
 }
 
-interface Rect { l: number; r: number; t: number; b: number; w: number; d: number }
+/**
+ * The ground a regiment covers. l/r/t/b is its box on the field (exact for a block facing straight up or down the
+ * field); x, y is the middle of its front, fx, fy the way it faces, w its width and d its depth. `aligned` blocks use
+ * the old box maths exactly; a turned block (real size, lib/battle/host.ts) uses its true corners.
+ */
+interface Rect { l: number; r: number; t: number; b: number; w: number; d: number; x: number; y: number; fx: number; fy: number; aligned: boolean }
+
+type Pt = [number, number];
+const cornersOf = (r: Rect): Pt[] => {
+  const rx = -r.fy, ry = r.fx, hw = r.w / 2;
+  return [
+    [r.x - rx * hw, r.y - ry * hw], [r.x + rx * hw, r.y + ry * hw],
+    [r.x + rx * hw - r.fx * r.d, r.y + ry * hw - r.fy * r.d], [r.x - rx * hw - r.fx * r.d, r.y - ry * hw - r.fy * r.d],
+  ];
+};
+/** Where the corners of `o` fall across `r`'s front (lo..hi, 0 = middle of r's front) and along its facing (0 = r's front, -r.d = its back). */
+const spanIn = (r: Rect, o: Rect) => {
+  let aLo = Infinity, aHi = -Infinity, fLo = Infinity, fHi = -Infinity;
+  for (const [px, py] of cornersOf(o)) {
+    const dx = px - r.x, dy = py - r.y;
+    const across = dx * -r.fy + dy * r.fx, along = dx * r.fx + dy * r.fy;
+    aLo = Math.min(aLo, across); aHi = Math.max(aHi, across); fLo = Math.min(fLo, along); fHi = Math.max(fHi, along);
+  }
+  return { aLo, aHi, fLo, fHi };
+};
+const overlap = (lo: number, hi: number, a: number, b: number) => Math.max(0, Math.min(hi, b) - Math.max(lo, a));
+const segDist = (p: Pt, a: Pt, b: Pt) => {
+  const vx = b[0] - a[0], vy = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / Math.max(1e-9, vx * vx + vy * vy)));
+  return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t);
+};
+/** px of open ground between two turned blocks (0 when they touch or overlap). */
+const obbGap = (a: Rect, b: Rect) => {
+  const sa = spanIn(a, b), sb = spanIn(b, a);
+  const apart = sa.aHi < -a.w / 2 || sa.aLo > a.w / 2 || sa.fHi < -a.d || sa.fLo > 0
+    || sb.aHi < -b.w / 2 || sb.aLo > b.w / 2 || sb.fHi < -b.d || sb.fLo > 0;
+  if (!apart) return 0;
+  const ca = cornersOf(a), cb = cornersOf(b);
+  let best = Infinity;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    best = Math.min(best, segDist(ca[i], cb[j], cb[(j + 1) % 4]), segDist(cb[i], ca[j], ca[(j + 1) % 4]));
+  }
+  return best;
+};
 
 const clone = (army: ArmyStack[]) => army.map(s => ({ ...s, upgrades: [...(s.upgrades ?? [])], equippedItems: [...(s.equippedItems ?? [])] }));
 const total = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
@@ -162,8 +205,16 @@ export class LiveBattle {
       const shown = v && v.initialCount > 0 ? Math.max(1, Math.round((v.total * s.count) / v.initialCount)) : f.live;
       d = Math.max(1, Math.ceil(shown / f.files)) * f.gapY;
     }
-    const back = f.y - f.fy * d;
-    return { l: f.x - w / 2, r: f.x + w / 2, t: Math.min(f.y, back), b: Math.max(f.y, back), w, d };
+    const aligned = f.fx === 0;
+    if (aligned) {
+      const back = f.y - f.fy * d;
+      return { l: f.x - w / 2, r: f.x + w / 2, t: Math.min(f.y, back), b: Math.max(f.y, back), w, d, x: f.x, y: f.y, fx: f.fx, fy: f.fy, aligned };
+    }
+    const r: Rect = { l: 0, r: 0, t: 0, b: 0, w, d, x: f.x, y: f.y, fx: f.fx, fy: f.fy, aligned };
+    const c = cornersOf(r);
+    r.l = Math.min(c[0][0], c[1][0], c[2][0], c[3][0]); r.r = Math.max(c[0][0], c[1][0], c[2][0], c[3][0]);
+    r.t = Math.min(c[0][1], c[1][1], c[2][1], c[3][1]); r.b = Math.max(c[0][1], c[1][1], c[2][1], c[3][1]);
+    return r;
   }
 
   /**
@@ -180,6 +231,7 @@ export class LiveBattle {
 
   /** Metres of open ground between two blocks (0 when they touch or overlap). */
   private gapM(a: Rect, b: Rect) {
+    if (!a.aligned || !b.aligned) return obbGap(a, b) * this.mx;
     const dx = Math.max(0, a.l - b.r, b.l - a.r);
     const dy = Math.max(0, a.t - b.b, b.t - a.b);
     return Math.hypot(dx * this.mx, dy * this.my);
@@ -187,6 +239,11 @@ export class LiveBattle {
 
   /** Share of A's front that meets B: the overlap along the front, or along the flank for a side-on contact. */
   private contactShare(a: Rect, b: Rect) {
+    if (!a.aligned || !b.aligned) {
+      const s = spanIn(a, b);
+      const ox = overlap(s.aLo, s.aHi, -a.w / 2, a.w / 2), oy = overlap(s.fLo, s.fHi, -a.d, 0);
+      return Math.min(1, Math.max(0.1, (ox > 0 ? ox : oy) / Math.max(1, a.w)));
+    }
     const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
     const oy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
     const len = ox > 0 ? ox : oy;
@@ -200,10 +257,19 @@ export class LiveBattle {
    * a line only slightly wider gets its wings onto the flanks and no more.
    */
   private wrapShare(a: Rect, b: Rect): { flank: number; rear: number } {
-    const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+    let ox: number, left: number, right: number;
+    if (!a.aligned || !b.aligned) {
+      // Seen across B's front: how far A's line reaches past each of B's ends.
+      const s = spanIn(b, a);
+      ox = overlap(s.aLo, s.aHi, -b.w / 2, b.w / 2);
+      left = Math.max(0, -b.w / 2 - s.aLo);
+      right = Math.max(0, s.aHi - b.w / 2);
+    } else {
+      ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+      left = Math.max(0, b.l - a.l);
+      right = Math.max(0, a.r - b.r);
+    }
     if (ox <= 0) return { flank: 0, rear: 0 };
-    const left = Math.max(0, b.l - a.l);
-    const right = Math.max(0, a.r - b.r);
     const flank = Math.min(left, b.d) + Math.min(right, b.d);
     const rear = Math.min(Math.max(0, left - b.d) + Math.max(0, right - b.d), b.w);
     const free = Math.max(0, 1 - ox / Math.max(1, a.w)); // the front not already fighting B head-on
@@ -214,6 +280,14 @@ export class LiveBattle {
 
   /** Where A hits B from, seen from B: its front, its flank or its back. */
   private attackSide(a: Rect, b: Rect, fb: Formation): number {
+    if (!a.aligned || !b.aligned) {
+      const s = spanIn(b, a);
+      const ox = overlap(s.aLo, s.aHi, -b.w / 2, b.w / 2), oy = overlap(s.fLo, s.fHi, -b.d, 0);
+      if (ox <= 0 && oy > 0) return ATTACK.FLANK;
+      // A's middle, measured along B's facing from B's front: well behind B's middle = from behind.
+      const cx = a.x - a.fx * a.d / 2 - b.x, cy = a.y - a.fy * a.d / 2 - b.y;
+      return cx * b.fx + cy * b.fy < -b.d * 0.5 ? ATTACK.REAR : ATTACK.FRONT;
+    }
     const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
     const oy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
     if (ox <= 0 && oy > 0) return ATTACK.FLANK;
