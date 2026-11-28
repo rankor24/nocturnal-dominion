@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CloseButton } from './ui/CloseButton';
+import { ModalPortal } from './ui/ModalPortal';
 import { useGameStore } from '../store/gameStore';
 import { UNIT_DEFINITIONS, ResourceType, UnitKind, UnitSpecial, ITEM_DEFINITIONS } from '../types';
 import { calculateStackStats, getStackHealthPercentage, calculateArmyPower } from '../lib/armyUtils';
@@ -340,6 +341,7 @@ export const ArmyTab = ({ notify, wide = true }: ArmyTabProps) => {
 
             {/* HERO EQUIPMENT MODAL */}
             {equipModalHeroId && (
+                <ModalPortal>
                 <div className="fixed inset-0 z-[1600] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setEquipModalHeroId(null)}>
                     <div className="bg-void-900 w-full max-w-sm border border-void-700 rounded-lg p-4 shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Hero Inventory">
                         <div className="flex justify-between items-center mb-4 -mr-2 -mt-2">
@@ -371,6 +373,7 @@ export const ArmyTab = ({ notify, wide = true }: ArmyTabProps) => {
                         )}
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

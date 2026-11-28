@@ -8,6 +8,7 @@ import { RES_ICONS, RES_COLORS } from '../lib/icons';
 import { getNightMultiplier, formatResource } from '../lib/resourceUtils';
 import { SIZE_BANDS, chainColor } from '../lib/realBuildings';
 import { CloseButton } from './ui/CloseButton';
+import { ModalPortal } from './ui/ModalPortal';
 import { useEscape } from '../hooks/useEscape';
 
 interface InspectorProps {
@@ -146,7 +147,8 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
     useEscape(onClose);
 
     return (
-        // Fixed to the window (not the tab area) so the footer is never cut off by the bottom nav.
+        // Portaled to <body> and fixed to the window, so the panel that opened it can't clip or shrink it.
+        <ModalPortal>
         <div className="fixed inset-0 z-[1600] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200" onClick={(e) => { e.stopPropagation(); onClose(); }}>
             <div className="bg-void-900 w-full max-w-lg rounded-xl border border-void-700 shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={def.name}>
                 
@@ -468,5 +470,6 @@ export const BuildingInspector = ({ def, activeInstance, onClose, onConstruct, o
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };

@@ -4,8 +4,10 @@ import { TabId } from './Dock';
 /** Where each panel floats over the map on a wide screen (edges in px, or full CSS values). */
 const WIDE: Partial<Record<TabId, React.CSSProperties>> = {
     TECH: { left: 40, right: 108, top: 8, bottom: 94 },
-    LAIR: { left: '50%', bottom: 100, width: 'min(960px, calc(100% - 140px))', maxHeight: 'calc(100% - 180px)', transform: 'translateX(-50%)' },
-    ARMY: { left: 12, right: 100, top: 12, bottom: 12 },
+    // Centred with auto margins, not translateX(-50%): a lasting transform would trap the panel's pop-ups inside it.
+    LAIR: { left: 0, right: 0, marginInline: 'auto', bottom: 100, width: 'min(960px, calc(100% - 140px))', maxHeight: 'calc(100% - 180px)' },
+    // Bottom stops above the dock (it sits 20 px up, ~58 px tall) and the map's round buttons, like the other panels.
+    ARMY: { left: 12, right: 100, top: 12, bottom: 94 },
     COURT: { left: 92, right: 108, top: 16, bottom: 94 },
     MERC: { left: 92, right: 108, top: 16, bottom: 94 },
 };
