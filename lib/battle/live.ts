@@ -183,13 +183,30 @@ export class LiveBattle {
     const byUid = new Map([...this.armies.PLAYER, ...this.armies.ENEMY].map(s => [s.uid, s] as const));
     this.stackOf = this.sim.formations.map(f => byUid.get(f.uid)!);
     this.target = new Int32Array(this.sim.formations.length).fill(-1);
+    const nf = this.sim.formations.length;
+    this.pm = new Float64Array(nf).fill(100);
+    this.routed = new Uint8Array(nf);
+    this.routedAt = new Float64Array(nf);
+    this.startCount = Float64Array.from(this.stackOf, s => Math.max(1, s.count));
+    this.flanked = new Uint8Array(nf);
+    this.mainFoe = new Int32Array(nf).fill(-1);
   }
 
   // ------------------------------------------------------------------ geometry (px of the field; metres via mx, my)
 
+  /** Still fighting: has men, and (real size) has not broken and run. */
   private alive(i: number) {
-    return this.stackOf[i].count > 0;
+    return this.stackOf[i].count > 0 && !this.routed[i];
   }
+
+  // Real size only (step 5 of the plan): each piece's own morale, whether and when it broke, who hit it from the flank
+  // this tick, and its main foe in melee (for the push).
+  private pm = new Float64Array(0);
+  private routed = new Uint8Array(0);
+  private routedAt = new Float64Array(0);
+  private startCount = new Float64Array(0);
+  private flanked = new Uint8Array(0);
+  private mainFoe = new Int32Array(0);
 
   /** The ground a regiment covers. Its depth follows its real head-count, so a shrinking block lets the enemy in. */
   private rect(f: Formation): Rect {
@@ -337,6 +354,8 @@ export class LiveBattle {
     const dmgTo = new Float64Array(n);
     const hits: { a: number; t: number; dmg: number }[] = [];
     const engagements: Engagement[] = [];
+    this.flanked.fill(0);
+    this.mainFoe.fill(-1);
     for (let i = 0; i < n; i++) {
       const st = stats[i];
       if (!st) continue;
@@ -362,10 +381,14 @@ export class LiveBattle {
         const men = this.fighters(f, rects[i]) * (role === 'MELEE' ? 1 : RULES.shooterInMelee);
         const shareSum = touching.reduce((a, c) => a + c.share, 0);
         const scale = shareSum > 1 ? 1 / shareSum : 1; // never more than the whole front
+        let best = 0;
         for (const c of touching) {
           // A lone opponent that our wider front overhangs gets our wings round his flanks too.
           const wrap = touching.length === 1 ? this.wrapShare(rects[i], rects[c.j]) : { flank: 0, rear: 0 };
-          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * this.attackSide(rects[i], rects[c.j], forms[c.j]) + wrap.flank * ATTACK.FLANK + wrap.rear * ATTACK.REAR) });
+          const side = this.attackSide(rects[i], rects[c.j], forms[c.j]);
+          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * side + wrap.flank * ATTACK.FLANK + wrap.rear * ATTACK.REAR) });
+          if (side > ATTACK.FRONT || wrap.flank > 0 || wrap.rear > 0) this.flanked[c.j] = 1;
+          if (role === 'MELEE' && c.share > best) { best = c.share; this.mainFoe[i] = c.j; }
         }
       } else if (role !== 'MELEE' && this.target[i] >= 0) {
         const g = this.gapM(rects[i], rects[this.target[i]]);
@@ -435,14 +458,19 @@ export class LiveBattle {
     const collapsed = this.ruins ? this.ruins.settle(this.nav) : [];
     if (collapsed.length) log.push({ tick: this.tick, type: 'info', message: collapsed.length === 1 ? 'A building collapses under the fighting.' : `${collapsed.length} buildings collapse under the fighting.` });
 
-    // 4. Morale and the end.
-    (['PLAYER', 'ENEMY'] as Team[]).forEach(side => {
+    // 4. Morale and the end. Real size: every piece has its own morale and breaks on its own (below).
+    if (this.real) {
+      this.realMoraleAndPush(rects, killsOf, dt, log);
+      this.realEnd(log);
+    } else (['PLAYER', 'ENEMY'] as Team[]).forEach(side => {
       const leaderAlive = this.armies[side].some(s => s.count > 0 && UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER);
       this.morale[side] = Math.max(0, this.morale[side] - moraleLoss(lost[side], destroyed[side], this.initialUnits[side], leaderAlive));
     });
     const playerAlive = total(this.armies.PLAYER) > 0;
     const enemyAlive = total(this.armies.ENEMY) > 0;
-    if (!playerAlive || !enemyAlive) {
+    if (this.real) {
+      // realEnd decided it.
+    } else if (!playerAlive || !enemyAlive) {
       this.end(playerAlive ? 'PLAYER' : enemyAlive ? 'ENEMY' : 'NONE', 'ANNIHILATED');
     } else {
       const routing = (['ENEMY', 'PLAYER'] as Team[]).find(side => this.morale[side] <= 0 && shouldRout(this.armies[side]));
@@ -475,6 +503,82 @@ export class LiveBattle {
       log,
       collapsed,
     };
+  }
+
+  /**
+   * Real size: each piece's own morale (Total War style, per regiment instead of per army).
+   *  - its own losses shake it: two thirds of its men dead takes it to nothing (RULES.moraleLossScale, undead at half);
+   *  - blows on its flank or rear shake it more, and so does a neighbour breaking within RULES.panicReachM;
+   *  - a living leader on its side halves all of it, and nobody breaks while he lives (the side rule, kept).
+   * A piece at nothing breaks: it loses RULES.routPursuitLoss of its men to the pursuit and runs; it no longer fights.
+   * Then the push: two pieces locked in melee lean on each other, and the weaker gives ground (RULES.pushMps).
+   */
+  private realMoraleAndPush(rects: Rect[], killsOf: Float64Array, dt: number, log: CombatLogEntry[]) {
+    const forms = this.sim.formations;
+    const n = forms.length;
+    const leader: Record<Team, boolean> = {
+      PLAYER: this.armies.PLAYER.some(s => s.count > 0 && UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER),
+      ENEMY: this.armies.ENEMY.some(s => s.count > 0 && UNIT_DEFINITIONS[s.defId].special === UnitSpecial.LEADER),
+    };
+    const panicReachPx = RULES.panicReachM / this.mx;
+    for (let i = 0; i < n; i++) {
+      if (!this.alive(i)) continue;
+      const f = forms[i];
+      const s = this.stackOf[i];
+      let loss = (killsOf[i] / this.startCount[i]) * RULES.moraleLossScale * moraleWeight(s.defId);
+      // Only the living feel a blow in the flank or a neighbour running: the dead lose heart only from their own losses,
+      // at half the rate, so in practice they fight to the end (Boris, 2026-10-19).
+      const living = moraleWeight(s.defId) >= 1;
+      if (living && this.flanked[i]) loss += RULES.flankedMoralePerSecond * dt;
+      for (let j = 0; living && j < n; j++) {
+        if (!this.routed[j] || forms[j].team !== f.team || this.tick - this.routedAt[j] > RULES.panicTicks) continue;
+        if (Math.hypot(forms[j].x - f.x, forms[j].y - f.y) < panicReachPx) loss += RULES.panicPerSecond * dt;
+      }
+      if (leader[f.team]) loss *= RULES.leaderMoraleShield;
+      this.pm[i] = Math.max(0, this.pm[i] - loss);
+      if (this.pm[i] > 0 || leader[f.team]) continue; // undead lose morale at half the rate (moraleWeight), as the side rule did
+      this.routed[i] = 1;
+      this.routedAt[i] = this.tick;
+      f.routing = true;
+      s.count -= Math.floor(s.count * RULES.routPursuitLoss);
+      s.totalHp = Math.min(s.totalHp, s.count * unitHp(s));
+      log.push({ tick: this.tick, type: 'info', message: f.team === 'ENEMY' ? `The enemy ${nameOf(s)} break and run.` : `Your ${nameOf(s)} break and flee!` });
+    }
+    // The push: men pressing at the front, heavier men harder, a deep block leaning in behind them, all as steady as they feel.
+    const pressure = (i: number) => {
+      const s = this.stackOf[i];
+      const ranks = rects[i].d / Math.max(1e-6, forms[i].deepPx * forms[i].ky || forms[i].gapY);
+      return this.fighters(forms[i], rects[i]) * Math.sqrt(unitHp(s)) * (0.4 + 0.6 * this.pm[i] / 100) * Math.min(1.5, 0.5 + ranks / 20);
+    };
+    for (let i = 0; i < n; i++) {
+      const j = this.mainFoe[i];
+      if (j < 0 || !this.alive(i) || !this.alive(j) || forms[i].isFlying || forms[j].isFlying) continue;
+      const pi = pressure(i), pj = pressure(j);
+      if (pj <= pi) continue;
+      const give = (RULES.pushMps * Math.min(1, ((pj - pi) / (pi + pj)) * 2) * dt) / this.mx;
+      const f = forms[i];
+      const nx = f.x - f.fx * give, ny = f.y - f.fy * give;
+      if (this.nav && this.nav.pushOut(nx - f.fx * rects[i].d, ny - f.fy * rects[i].d, { x: 0, y: 0 })) continue; // a wall at its back holds it
+      f.x = nx;
+      f.y = ny;
+    }
+    // The side's morale for the screen: the fighting pieces' morale, weighted by their men.
+    (['PLAYER', 'ENEMY'] as Team[]).forEach(side => {
+      let m = 0, w = 0;
+      for (let i = 0; i < n; i++) if (forms[i].team === side && this.alive(i)) { m += this.pm[i] * this.stackOf[i].count; w += this.stackOf[i].count; }
+      this.morale[side] = w > 0 ? m / w : 0;
+    });
+  }
+
+  /** Real size: the battle ends when one side has no piece left fighting (all dead, or broken and running). */
+  private realEnd(log: CombatLogEntry[]) {
+    const fighting = (side: Team) => this.sim.formations.some((f, i) => f.team === side && this.alive(i));
+    const p = fighting('PLAYER'), e = fighting('ENEMY');
+    if (p && e) return;
+    const loser: Team | null = !p && !e ? null : p ? 'ENEMY' : 'PLAYER';
+    const fled = loser ? total(this.armies[loser]) > 0 : false;
+    if (loser && fled) log.push({ tick: this.tick, type: 'info', message: loser === 'ENEMY' ? 'The last of the enemy flee into the night!' : 'The last of your living soldiers flee!' });
+    this.end(loser === null ? 'NONE' : loser === 'ENEMY' ? 'PLAYER' : 'ENEMY', fled ? 'ROUTED' : 'ANNIHILATED');
   }
 
   private end(winner: Team | 'NONE', reason: BattleEndReason) {

@@ -194,6 +194,28 @@ const fitRealToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving:
   if (files !== f.files) f.files += Math.sign(files - f.files) * Math.max(1, Math.round(Math.abs(files - f.files) * 0.2));
 };
 
+/**
+ * Is a friendly ground piece standing in front of `f` (overlapping at least a third of the narrower front), with its
+ * back less than a short distance ahead of f's front after this step? Then f waits behind it instead of walking into it:
+ * a second line stays a second line until the first one breaks, dies or moves on. The distance is a quarter of the
+ * charge run (RULES.chargeDistanceM), 10 m.
+ */
+const heldBehind = (f: Formation, formations: Formation[], step: number): boolean => {
+  const keep = f.chargePx * 0.25;
+  for (const o of formations) {
+    if (o === f || o.team !== f.team || o.live <= 0 || o.isFlying || o.routing || o.state === 'ROUTING') continue;
+    const dx = o.x - f.x, dy = o.y - f.y;
+    const along = dx * f.fx + dy * f.fy;
+    if (along <= 0) continue;
+    const lateral = Math.abs(-dx * f.fy + dy * f.fx);
+    const shared = (widthOf(f) + widthOf(o)) / 2 - lateral;
+    if (shared < Math.min(widthOf(f), widthOf(o)) / 3) continue;
+    const backAhead = along - depthOf(o) * Math.abs(o.fx * f.fx + o.fy * f.fy);
+    if (backAhead - step < keep) return true;
+  }
+  return false;
+};
+
 /** Ranks close up toward the front in the fight and open out again behind it; on open ground files ease back too. */
 const breathe = (formations: Formation[], ms: number, nav: Nav | null) => {
   const k = Math.min(1, ms / 2000);
@@ -230,6 +252,15 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
   if (ms <= 0) return;
   for (const f of formations) {
     if (f.live <= 0) continue;
+
+    // A real piece that broke on its own runs straight back the way it came (lib/battle/live.ts, per-piece morale).
+    if (f.routing) {
+      f.state = 'ROUTING';
+      f.contact = Infinity;
+      f.x -= f.fx * f.speed * 1.3 * ms;
+      f.y -= f.fy * f.speed * 1.3 * ms;
+      continue;
+    }
 
     if (f.team === routingTeam) {
       f.state = 'ROUTING';
@@ -284,6 +315,11 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     const step = Math.min(dist - stopAt, f.speed * pace * (charging ? RULES.chargeSpeedMult : 1) * ms);
     const nx = f.x + ux * step;
     const ny = f.y + uy * step;
+    // A real piece placed behind a friendly one keeps its place behind it, and moves up when that piece is gone.
+    if (f.real && !f.isFlying && heldBehind(f, formations, step)) {
+      f.state = 'HOLDING';
+      continue;
+    }
     if (blockedAt(f, nx, ny, formations, ti)) {
       f.state = 'ENGAGED';
       continue;

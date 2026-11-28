@@ -86,6 +86,16 @@ export const RULES = {
   undeadMoraleFactor: 0.5,
   /** Extra losses on the routing side while fleeing. */
   routPursuitLoss: 0.2,
+  /**
+   * Real size (lib/battle/live.ts realMoraleAndPush), my first values, not measured: morale a piece loses per second
+   * while hit in its flank or rear; per second for each friendly piece that broke within panicReachM metres in the last
+   * panicTicks ticks; and how fast (m/s) the weaker of two pieces locked in melee gives ground.
+   */
+  flankedMoralePerSecond: 2,
+  panicReachM: 80,
+  panicTicks: 200,
+  panicPerSecond: 1.5,
+  pushMps: 0.4,
   /** Player losses when retreating mid-battle. */
   retreatRearGuardLoss: 0.1,
   /** Share of a CANNIBALIZE stack's losses recovered after a won battle. */
