@@ -136,6 +136,7 @@ export const groundOf = (f: Formation) => {
  * line of archers is no street to file into); it only widens back where its own ground allows.
  */
 const fitToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boolean) => {
+  if (f.real) { fitRealToGround(f, nav, ux, uy, moving); return; }
   const px = -uy, py = ux; // across the way it moves
   const ahead = moving ? nav.g.cell * 2 : 0;
   const cx = f.x + ux * ahead, cy = f.y + uy * ahead;
@@ -160,6 +161,48 @@ const fitToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boo
   if (want !== f.files) {
     const delta = want - f.files;
     f.files += Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) * 0.2));
+  }
+};
+
+/**
+ * Real pieces in a narrow place (Boris 2026-11-28: spacing "dynamic, up to shoulder to shoulder"): the files first close
+ * up to shoulder to shoulder (kx down to kxMin), and only a gap narrower than that makes the piece drop files and file
+ * through deeper. In the open it eases back to the width the player drew. A piece standing still never narrows further.
+ */
+const fitRealToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boolean) => {
+  const along = Math.abs(ux * f.fx + uy * f.fy) >= Math.abs(-ux * f.fy + uy * f.fx);
+  if (!along) return; // moving sideways: its depth meets the gap, not its width
+  const px = -uy, py = ux;
+  const ahead = moving ? nav.g.cell * 2 : 0;
+  const full = f.baseFiles * f.gap0; // its front at standing spacing
+  const { neg, pos } = nav.span(f.x + ux * ahead, f.y + uy * ahead, px, py, full / 2 + nav.g.cell);
+  const free = neg + pos;
+  let kx = 1, files = f.baseFiles;
+  if (free < full + nav.g.cell) {
+    if (moving) {
+      const off = (pos - neg) / 2;
+      f.x += px * off * 0.15;
+      f.y += py * off * 0.15;
+    }
+    const k = free / full;
+    if (k >= f.kxMin) kx = k;
+    else { kx = f.kxMin; files = Math.min(f.baseFiles, Math.max(3, Math.floor(free / (f.gap0 * f.kxMin)))); }
+    if (!moving) { kx = Math.max(kx, f.kx); files = Math.max(files, f.files); }
+  }
+  f.kx += (kx - f.kx) * 0.2;
+  f.gap = f.gap0 * f.kx;
+  if (files !== f.files) f.files += Math.sign(files - f.files) * Math.max(1, Math.round(Math.abs(files - f.files) * 0.2));
+};
+
+/** Ranks close up toward the front in the fight and open out again behind it; on open ground files ease back too. */
+const breathe = (formations: Formation[], ms: number, nav: Nav | null) => {
+  const k = Math.min(1, ms / 2000);
+  for (const f of formations) {
+    if (!f.real || f.live <= 0) continue;
+    const tight = f.state === 'ENGAGED' || (f.state === 'ADVANCING' && f.contact < f.chargePx * 0.25);
+    f.ky += ((tight ? f.kyMin : 1) - f.ky) * k;
+    f.gapY = f.gapY0 * f.ky;
+    if (!nav && f.kx < 1) { f.kx += (1 - f.kx) * k; f.gap = f.gap0 * f.kx; }
   }
 };
 
@@ -249,5 +292,6 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     f.y = ny;
     f.state = 'ADVANCING';
   }
+  breathe(formations, ms, nav);
   separateFriendly(formations);
 };
