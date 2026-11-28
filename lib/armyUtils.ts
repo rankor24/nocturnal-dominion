@@ -77,7 +77,10 @@ export const calculateStackStats = (stack: ArmyStack, allStacks: ArmyStack[]): S
   }
 
   if (def.special === UnitSpecial.SWARM_TACTICS) {
-      const swarmBonus = Math.min(RULES.swarmBonusCap, Math.floor(stack.count / RULES.swarmBonusPer) * RULES.swarmBonusStep);
+      // A stack the player cut into pieces for a battle (uid "<stack>#<n>") still swarms as one host.
+      const base = stack.uid.split('#')[0];
+      const hostCount = allStacks.reduce((a, s) => a + (s.uid.split('#')[0] === base ? Math.max(0, s.count) : 0), 0) || stack.count;
+      const swarmBonus = Math.min(RULES.swarmBonusCap, Math.floor(hostCount / RULES.swarmBonusPer) * RULES.swarmBonusStep);
       if (swarmBonus > 0) {
           damageMod += swarmBonus;
           activeSynergies.push(`Swarm Tactics (+${Math.round(swarmBonus * 100)}%)`);

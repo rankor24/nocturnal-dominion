@@ -261,6 +261,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           scoutResults: state.scoutResults,
           inventory: state.inventory,
           ruins: state.ruins,
+          lastDeployment: state.lastDeployment,
           factions: factionState.factions,
           progression: progState.saveProgression(),
           territories: territoryState.territories,

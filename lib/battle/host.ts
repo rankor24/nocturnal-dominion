@@ -34,6 +34,14 @@ export const spacingOf = (defId: string): Spacing => {
   return sp(1, 1, 0.6, 0.9);
 };
 
+/**
+ * Real-size battles with deployment by hand in the campaign. Off until the plan's last step; `?realhost` in the URL
+ * turns it on for testing.
+ */
+export const REAL_HOST_DEFAULT = false;
+export const realHostOn = () =>
+  REAL_HOST_DEFAULT || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('realhost'));
+
 /** Where a piece stands: its centre in metres from the field's centre (+x to the player's right, +y toward the player's
  *  side), the width of its front in metres, and how far it is turned (radians, 0 = facing straight at the other side). */
 export interface HostPlace { xM: number; yM: number; widthM: number; angle: number }

@@ -17,7 +17,8 @@ import type { GroundData } from '../../lib/battle/ground';
 import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
-import { facingOf, footprintM, PieceShape } from '../../lib/battle/host';
+import { facingOf, footprintM, HostPlace, PieceShape } from '../../lib/battle/host';
+import { DeployPiece, pieceContains, pieceCorners, placeAlong } from '../../lib/battle/pieces';
 import type { BattleParticle, Engagement, Team } from '../../lib/battle/types';
 
 /**
@@ -60,6 +61,18 @@ interface Props {
   liveSim?: BattleSim | null;
   /** Pieces at their real size (lib/battle/host.ts), by uid: deployment outlines follow their men, width and turn. */
   shapes?: Record<string, PieceShape>;
+  /**
+   * Deployment by hand (lib/battle/pieces.ts): the player's pieces, where the enemy stands, the picked pieces, and what
+   * a drag does. With it, a drag on open ground draws the picked pieces' front; a drag on a placed piece moves it.
+   */
+  deploy?: {
+    pieces: DeployPiece[];
+    enemyPlaces: Record<string, HostPlace>;
+    selected: string[];
+    onSelect: (ids: string[], add: boolean) => void;
+    onPlace: (a: { x: number; y: number }, b: { x: number; y: number }) => void;
+    onMove: (id: string, xM: number, yM: number) => void;
+  };
 }
 
 const TIME_BASE_SPEED = 0.3;
@@ -89,7 +102,7 @@ export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
   editingField = false, onFieldChange, target = null, onGround, scoutNonce = 0,
-  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null, shapes,
+  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null, shapes, deploy,
 }: Props) => {
   // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
   const W = field.place.fieldWidth;
@@ -108,8 +121,10 @@ export const MapBattleView = ({
   const qc = BATTLE_QUALITY[quality];
 
   // Live values for the frame loop and the pointer handlers, so they never restart on a playback step.
-  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground });
-  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground };
+  const live = useRef({ playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground, deploy });
+  live.current = { playerArmy, enemyArmy, phase, positions: deploymentPositions, paused: isPaused, speed: playbackSpeed, routing: routingTeam, onUpdatePosition, onSelectStack, W, H, mPerPx, editing: editingField, field, onFieldChange, onGround, ruins, ground, deploy };
+  /** While a front is being drawn: the line, and the readout shown over the map. */
+  const [draft, setDraft] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
   const lod2Ref = useRef<Lod2Layer | null>(null);
   /** How far each ruined building has come down (0..1), and the ones falling now (start time). */
   const ruinState = useRef(new Map<number, number>());
@@ -152,6 +167,10 @@ export const MapBattleView = ({
       map.addSource('deploy', { type: 'geojson', data: EMPTY_FEATURES });
       map.addLayer({ id: 'deploy-fill', type: 'fill', source: 'deploy', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'selected'], 0.6, 0.38] } });
       map.addLayer({ id: 'deploy-line', type: 'line', source: 'deploy', paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'selected'], 3, 1.5] } });
+      // The front being drawn: the line itself and where the picked pieces would stand.
+      map.addSource('deploy-draft', { type: 'geojson', data: EMPTY_FEATURES });
+      map.addLayer({ id: 'deploy-draft-fill', type: 'fill', source: 'deploy-draft', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#facc15', 'fill-opacity': 0.25 } });
+      map.addLayer({ id: 'deploy-draft-line', type: 'line', source: 'deploy-draft', paint: { 'line-color': '#facc15', 'line-width': 2.5, 'line-dasharray': [2, 1] } });
       const layer = createMapBattleLayer('battle');
       layerRef.current = layer;
       map.addLayer(layer);
@@ -363,6 +382,29 @@ export const MapBattleView = ({
     const mapping = mappingRef.current;
     const features: Feature[] = [];
     const banners: { uid: string; text: string; color: string; x: number; y: number }[] = [];
+    if (deploy) {
+      // Deployment by hand: the player's pieces where he drew them, the enemy in its own rows, all at real size.
+      const toLL = (xM: number, yM: number) => mapping.toLngLat(W / 2 + xM / mPerPx, H / 2 + yM / mPerPx);
+      for (const p of deploy.pieces) {
+        if (!p.place) continue;
+        const { corners } = pieceCorners(p);
+        features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...corners, corners[0]].map(([x, y]) => toLL(x, y))] }, properties: { color: playerColor, selected: deploy.selected.includes(p.id) } });
+        banners.push({ uid: p.id, text: `${UNIT_DEFINITIONS[p.defId]?.name ?? p.defId} · ${p.count.toLocaleString()}`, color: playerColor, x: W / 2 + p.place.xM / mPerPx, y: H / 2 + p.place.yM / mPerPx });
+      }
+      for (const s of enemyArmy) {
+        const pl = deploy.enemyPlaces[s.uid];
+        if (!pl || s.count <= 0) continue;
+        const fp = footprintM(s.defId, s.count, pl.widthM);
+        const { fx, fy } = facingOf('ENEMY', pl.angle);
+        const rx = -fy, ry = fx, hw = fp.widthM / 2, hd = fp.depthM / 2;
+        const ring = [[-1, 1], [1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => toLL(pl.xM + rx * hw * a + fx * hd * b, pl.yM + ry * hw * a + fy * hd * b));
+        features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { color: enemyColor, selected: false } });
+        banners.push({ uid: s.uid, text: nameOf(s), color: enemyColor, x: W / 2 + pl.xM / mPerPx, y: H / 2 + pl.yM / mPerPx });
+      }
+      source?.setData({ type: 'FeatureCollection', features });
+      setBanners(banners);
+      return;
+    }
     const add = (army: ArmyStack[], team: Team, color: string) => {
       for (const s of army) {
         const pos = deploymentPositions[s.uid];
@@ -394,14 +436,72 @@ export const MapBattleView = ({
     source?.setData({ type: 'FeatureCollection', features });
     setBanners(banners);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor, field, shapes]);
+  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor, field, shapes, deploy]);
+
+  // ---- deployment by hand: the front being drawn, and where the picked pieces would stand on it ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const source = map.getSource('deploy-draft') as maplibregl.GeoJSONSource | undefined;
+    if (!draft || !deploy) { source?.setData(EMPTY_FEATURES); return; }
+    const mapping = mappingRef.current;
+    const toLL = (xM: number, yM: number) => mapping.toLngLat(W / 2 + xM / mPerPx, H / 2 + yM / mPerPx);
+    const features: Feature[] = [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [toLL(draft.a.x, draft.a.y), toLL(draft.b.x, draft.b.y)] } }];
+    const chosen = deploy.pieces.filter(p => deploy.selected.includes(p.id));
+    for (const p of placeAlong(chosen, draft.a, draft.b)) {
+      if (!p.place) continue;
+      const { corners } = pieceCorners(p);
+      features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...corners, corners[0]].map(([x, y]) => toLL(x, y))] } });
+    }
+    source?.setData({ type: 'FeatureCollection', features });
+  }, [draft, deploy, ready, W, H, mPerPx]);
 
   // ---- deployment: drag your regiments, tap any to inspect it ----
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     let drag: { uid: string; dx: number; dy: number } | null = null;
+    // Deployment by hand: a placed piece being dragged, or a front being drawn (metres from the field's centre).
+    let dragPiece: { id: string; dx: number; dy: number } | null = null;
+    let drawing: { a: { x: number; y: number }; b: { x: number; y: number } } | null = null;
     const fieldPoint = (e: { lngLat: maplibregl.LngLat }) => mappingRef.current.fromLngLat(e.lngLat.lng, e.lngLat.lat);
+    const metres = (pt: { x: number; y: number }) => ({ x: (pt.x - live.current.W / 2) * live.current.mPerPx, y: (pt.y - live.current.H / 2) * live.current.mPerPx });
+    const handDown = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      const d = live.current.deploy!;
+      const m = metres(fieldPoint(e));
+      const oe = e.originalEvent as MouseEvent | TouchEvent;
+      const add = !!(oe.shiftKey || oe.ctrlKey || oe.metaKey);
+      const hit = [...d.pieces].reverse().find(p => pieceContains(p, m.x, m.y));
+      if (hit?.place) {
+        e.preventDefault(); // the map must not pan while a piece is dragged
+        if (add || !d.selected.includes(hit.id)) d.onSelect([hit.id], add);
+        dragPiece = { id: hit.id, dx: m.x - hit.place.xM, dy: m.y - hit.place.yM };
+        return;
+      }
+      if (d.selected.length > 0) {
+        e.preventDefault(); // with pieces picked, a drag on open ground draws their front
+        drawing = { a: m, b: m };
+        setDraft({ a: m, b: m });
+      }
+      // Nothing picked: the drag pans the map as usual.
+    };
+    const handMove = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      const d = live.current.deploy!;
+      const m = metres(fieldPoint(e));
+      if (dragPiece) d.onMove(dragPiece.id, m.x - dragPiece.dx, m.y - dragPiece.dy);
+      else if (drawing) { drawing.b = m; setDraft({ a: drawing.a, b: m }); }
+    };
+    const handUp = () => {
+      const d = live.current.deploy;
+      if (drawing && d) {
+        const { a, b } = drawing;
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= 3) d.onPlace(a, b);
+        else d.onSelect([], false); // a click on open ground lets go of the picked pieces
+      }
+      drawing = null;
+      dragPiece = null;
+      setDraft(null);
+    };
     const hitStack = (army: ArmyStack[], team: Team, pt: { x: number; y: number }) =>
       army.find(s => {
         const { W, H, mPerPx } = live.current;
@@ -413,6 +513,7 @@ export const MapBattleView = ({
       });
     const onDown = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
       if (live.current.phase !== 'DEPLOYMENT' || live.current.editing) return;
+      if (live.current.deploy) { handDown(e); return; }
       const { W, H } = live.current;
       const pt = fieldPoint(e);
       const own = hitStack(live.current.playerArmy, 'PLAYER', pt);
@@ -427,6 +528,7 @@ export const MapBattleView = ({
       live.current.onSelectStack(foe ? foe.uid : null);
     };
     const onMove = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if (live.current.deploy && live.current.phase === 'DEPLOYMENT' && !live.current.editing) { handMove(e); return; }
       if (!drag || live.current.phase !== 'DEPLOYMENT' || live.current.editing) return;
       const { W, H } = live.current;
       const pt = fieldPoint(e);
@@ -438,7 +540,7 @@ export const MapBattleView = ({
       const y = Math.max(playerZoneMinY(live.current.field.place), Math.min(0.95, (pt.y - drag.dy) / H));
       live.current.onUpdatePosition(drag.uid, x, y);
     };
-    const onUp = () => { drag = null; };
+    const onUp = () => { drag = null; handUp(); };
     map.on('mousedown', onDown);
     map.on('touchstart', onDown);
     map.on('mousemove', onMove);
@@ -596,6 +698,24 @@ export const MapBattleView = ({
     <div className="absolute inset-0 bg-black">
       {/* MapLibre makes its container position: relative, so the full-size box is a wrapper around it */}
       <div className="absolute inset-0"><div ref={containerRef} className="w-full h-full" /></div>
+      {draft && deploy && (() => {
+        // While a front is drawn: what the picked pieces would become on it.
+        const chosen = deploy.pieces.filter(p => deploy.selected.includes(p.id));
+        const placed = placeAlong(chosen, draft.a, draft.b);
+        const total = chosen.reduce((a, p) => a + p.count, 0);
+        const len = Math.hypot(draft.b.x - draft.a.x, draft.b.y - draft.a.y);
+        let text = `${chosen.length} pieces · ${total.toLocaleString()} men · front ${Math.round(len)} m`;
+        const one = placed.length === 1 ? placed[0] : null;
+        if (one?.place) {
+          const fp = footprintM(one.defId, one.count, one.place.widthM);
+          text = `${UNIT_DEFINITIONS[one.defId]?.name ?? one.defId} · ${one.count.toLocaleString()} men · front ${Math.round(fp.widthM)} m · ${fp.ranks} ranks deep · ${fp.files.toLocaleString()} in the front rank`;
+        }
+        return (
+          <div className="absolute left-1/2 top-20 -translate-x-1/2 z-10 px-3 py-1.5 rounded bg-black/85 border border-yellow-700 text-yellow-300 font-mono text-xs pointer-events-none whitespace-nowrap">
+            {text}
+          </div>
+        );
+      })()}
       {scouting && (
         <div className="absolute left-1/2 top-1/3 -translate-x-1/2 z-10 px-4 py-2 rounded bg-black/80 border border-yellow-700 text-yellow-400 font-mono text-xs pointer-events-none">
           Scouting the ground…

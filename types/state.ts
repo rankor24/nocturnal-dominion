@@ -51,6 +51,8 @@ export interface GameState {
   settings: GameSettings;
   /** Riga buildings brought down in battle (map feature ids): they stay rubble for good. */
   ruins: number[];
+  /** The player's last deployment by hand (lib/battle/pieces.ts): pieces as shares of each stack, metres from the field's centre. */
+  lastDeployment?: { stackUid: string; share: number; xM: number; yM: number; widthM: number; angle: number }[];
 }
 
 export const INITIAL_STATE: GameState = {

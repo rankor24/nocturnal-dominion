@@ -166,6 +166,18 @@ export class LiveBattle {
     return { l: f.x - w / 2, r: f.x + w / 2, t: Math.min(f.y, back), b: Math.max(f.y, back), w, d };
   }
 
+  /**
+   * Men of a regiment who can strike at once. Real pieces: the men abreast in its front (its width at its spacing now)
+   * times the fighting ranks, so a wide thin line brings more blades than a deep block of the same men, and cutting a
+   * block into pieces gives no free fighters. Old blocks: the fixed 3:1 formula, unchanged.
+   */
+  private fighters(f: Formation, r: Rect): number {
+    const s = this.stackOf[f.index];
+    if (!f.real) return fightingMen(s.count);
+    const files = Math.max(1, Math.round(r.w / (f.acrossPx * f.kx)));
+    return Math.min(s.count, files * RULES.fightingRanks);
+  }
+
   /** Metres of open ground between two blocks (0 when they touch or overlap). */
   private gapM(a: Rect, b: Rect) {
     const dx = Math.max(0, a.l - b.r, b.l - a.r);
@@ -266,14 +278,14 @@ export class LiveBattle {
       }
       // Fighting this close shakes the walls round it.
       if (this.ruins && touching.length > 0 && !f.isFlying) {
-        const men = fightingMen(s.count) / touching.length;
+        const men = this.fighters(f, rects[i]) / touching.length;
         for (const c of touching) this.ruins.melee(rects[i], rects[c.j], men, f.defId, dt, RULES.meleePerSecond);
       }
       // Blows per second and the damage of one blow (one man's damage with all bonuses).
       const blows: { t: number; perSec: number }[] = [];
       const perBlow = st.effectiveDamage / Math.max(1, role === 'MELEE' ? fightingMen(s.count) : s.count);
       if (touching.length > 0) {
-        const men = fightingMen(s.count) * (role === 'MELEE' ? 1 : RULES.shooterInMelee);
+        const men = this.fighters(f, rects[i]) * (role === 'MELEE' ? 1 : RULES.shooterInMelee);
         const shareSum = touching.reduce((a, c) => a + c.share, 0);
         const scale = shareSum > 1 ? 1 / shareSum : 1; // never more than the whole front
         for (const c of touching) {

@@ -26,7 +26,8 @@ export const ArmyStrengthPanel = ({ title, color, initial, current, morale, alig
             {/* Phones: about three rows, scroll for the rest, so the panel does not cover the field */}
             <div className="mt-2 space-y-1 max-h-[4.5rem] sm:max-h-40 overflow-y-auto no-scrollbar">
                 {initial.map(start => {
-                    const now = current.find(s => s.uid === start.uid)?.count ?? 0;
+                    // A stack cut into pieces for the battle (uid "<stack>#<n>") is shown as one row.
+                    const now = current.reduce((a, s) => a + (s.uid.split('#')[0] === start.uid ? s.count : 0), 0);
                     const share = start.count > 0 ? Math.max(0, now) / start.count : 0;
                     return (
                         <div key={start.uid} className={`text-[10px] ${now <= 0 ? 'opacity-40 line-through' : ''}`}>

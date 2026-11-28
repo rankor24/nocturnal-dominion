@@ -82,8 +82,8 @@ const offset = (lat: number, lng: number, eastM: number, northM: number) => ({
  * The suggested battlefield for an attack on the territory at (lat, lng) by `men` (the larger host). `from` is where
  * the player's host comes from (the Dark Citadel): the army stands on that side and faces the territory.
  */
-export const chooseBattlefield = (lat: number, lng: number, from?: { lat: number; lng: number }, men = 0): Battlefield => {
-  const { widthM, depthM } = suggestFieldSize(men);
+export const chooseBattlefield = (lat: number, lng: number, from?: { lat: number; lng: number }, men = 0, size?: { widthM: number; depthM: number }): Battlefield => {
+  const { widthM, depthM } = size ?? suggestFieldSize(men);
   if (inRigaData(lat, lng)) {
     const near = RIGA_FIELDS
       .map(f => ({ f, d: metresBetween(lat, lng, f.place.lat, f.place.lng) }))

@@ -2,17 +2,19 @@ import React from 'react';
 import { PlaybackSpeed, useBattleStore } from '../../store/battleStore';
 import { GiCheckMark, GiPauseButton, GiPlayButton, GiRunningNinja, GiSwordsEmblem } from '../../lib/icons';
 
-const SPEEDS: PlaybackSpeed[] = [1, 2, 4, 8];
+const SPEEDS: PlaybackSpeed[] = [1, 2, 4, 8, 16, 32];
 // Phones: text-xs and tighter padding so a battle's controls fit in two rows; tap height stays about 40 px.
 const pill = 'px-3 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm rounded-full border backdrop-blur-md flex items-center gap-1.5 sm:gap-2 transition-colors disabled:opacity-30';
 
 /** `choosingField`: on the map the player first settles where the battle is fought and how big the field is. */
 export const BattleControls = ({ onToggleLog, logOpen, choosingField = false }: { onToggleLog: () => void; logOpen: boolean; choosingField?: boolean }) => {
     const {
-        battlePhase, isFighting, isPaused, playbackSpeed, battleOutcome, liveMode, field,
+        battlePhase, isFighting, isPaused, playbackSpeed, battleOutcome, liveMode, field, realHost, pieces,
         startBattle, pauseBattle, resumeBattle, setPlaybackSpeed, skipBattle, retreat, autoDeployPlayer, autoResolve,
         resetField, confirmField, editField,
     } = useBattleStore();
+    // Deployment by hand: the battle starts only once every piece stands on the field.
+    const waiting = realHost && liveMode ? pieces.filter(p => !p.place).length : 0;
 
     return (
         <div className="flex flex-wrap justify-center gap-2">
@@ -50,11 +52,11 @@ export const BattleControls = ({ onToggleLog, logOpen, choosingField = false }: 
                     <button onClick={autoDeployPlayer} className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
                         Auto-deploy
                     </button>
-                    <button onClick={autoResolve} title="Fight it out at once, without watching" className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
+                    <button onClick={autoResolve} disabled={waiting > 0} title={waiting > 0 ? 'Place every piece first' : 'Fight it out at once, without watching'} className={`${pill} bg-black/80 border-gray-600 text-gray-300 hover:text-white`}>
                         Auto-resolve
                     </button>
-                    <button onClick={startBattle} className={`${pill} px-6 sm:px-10 bg-yellow-900 text-white border-yellow-600 hover:bg-yellow-800 font-bold`}>
-                        <GiSwordsEmblem /> START BATTLE
+                    <button onClick={startBattle} disabled={waiting > 0} className={`${pill} px-6 sm:px-10 bg-yellow-900 text-white border-yellow-600 hover:bg-yellow-800 font-bold`}>
+                        <GiSwordsEmblem /> {waiting > 0 ? `START: ${waiting} NOT PLACED` : 'START BATTLE'}
                     </button>
                 </>
             )}

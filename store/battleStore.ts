@@ -11,9 +11,11 @@ import { LiveBattle } from '../lib/battle/live';
 import { Battlefield, chooseBattlefield, clampField, geometryOf } from '../lib/battle/battlefield';
 import type { GroundData } from '../lib/battle/ground';
 import type { BattleEndReason, BattleTimeline, CombatLogEntry, Engagement, Team } from '../lib/battle/types';
+import { autoHostDeploy, HostPlace, realHostOn, suggestHostField, toEngine } from '../lib/battle/host';
+import { DeployPiece, mergeBack, mergePieces, pieceFits, piecesFromArmy, piecesFromMemory, piecesToArmy, placeAlong, rememberPieces, splitPiece } from '../lib/battle/pieces';
 export type { CombatLogEntry } from '../lib/battle/types';
 
-export type PlaybackSpeed = 1 | 2 | 4 | 8;
+export type PlaybackSpeed = 1 | 2 | 4 | 8 | 16 | 32;
 
 interface BattleState {
     isActive: boolean;
@@ -64,7 +66,26 @@ interface BattleState {
     logs: CombatLogEntry[];
     isFighting: boolean;
 
+    /**
+     * Real size with deployment by hand (lib/battle/host.ts, lib/battle/pieces.ts), on the map only. While true the
+     * player's army is `pieces` he places himself; the enemy stands in `enemyPlaces` (the game's own rows).
+     */
+    realHost: boolean;
+    pieces: DeployPiece[];
+    enemyPlaces: Record<string, HostPlace>;
+    selectedPieces: string[];
+
     // Actions
+    /** Pick pieces (tray or field). `add` keeps the ones already picked. */
+    selectPieces: (ids: string[], add?: boolean) => void;
+    /** Put the picked pieces side by side along a front drawn from a to b (metres from the field's centre). */
+    placeSelected: (a: { x: number; y: number }, b: { x: number; y: number }) => void;
+    /** Drag a placed piece to a new centre (metres from the field's centre), keeping its front and turn. */
+    movePiece: (id: string, xM: number, yM: number) => void;
+    splitSelected: () => void;
+    mergeSelected: () => void;
+    /** Back to the tray. */
+    unplaceSelected: () => void;
     initBattle: (territoryId: string, type: 'RAID' | 'CONQUER') => void;
     updateDeploymentPosition: (uid: string, x: number, y: number) => void;
     /** Move, turn or resize the field (kept within FIELD_LIMITS of the attacked territory). */
@@ -92,9 +113,19 @@ type SetFn = (partial: Partial<BattleState>) => void;
 const menIn = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
 
 /** The field the game proposes: near the territory, facing it from the Dark Citadel's side, big enough for the larger host. */
-const suggestedField = (territory: { lat: number; lng: number }, player: ArmyStack[], enemy: ArmyStack[]) => {
+const suggestedField = (territory: { lat: number; lng: number }, player: ArmyStack[], enemy: ArmyStack[], real = false) => {
     const citadel = useGameStore.getState().buildings.find(b => b.defId === 'dark_citadel');
-    return chooseBattlefield(territory.lat, territory.lng, citadel, Math.max(menIn(player), menIn(enemy)));
+    return chooseBattlefield(territory.lat, territory.lng, citadel, Math.max(menIn(player), menIn(enemy)), real ? suggestHostField(player, enemy) : undefined);
+};
+
+/** Real size is used on the map only (the flat canvas keeps the old blocks). */
+const isReal = (s: { realHost: boolean; liveMode: boolean }) => s.realHost && s.liveMode;
+
+/** Pieces that no longer fit the field (or stand on buildings or water) go back to the tray. */
+const fitPieces = (pieces: DeployPiece[], field: Battlefield, ground: GroundData | null): DeployPiece[] => {
+    const size = { widthM: field.place.widthM, depthM: field.place.depthM };
+    const mPerPx = geometryOf(field).mPerPx;
+    return pieces.map(p => (p.place && !pieceFits(p, size, ground, mPerPx) ? { ...p, place: null } : p));
 };
 
 type GetFn = () => BattleState;
@@ -195,7 +226,9 @@ const finishBattle = (set: SetFn, get: GetFn) => {
     if (!s.timeline && !s.live) return;
     if (s.playbackTimer) clearTimeout(s.playbackTimer);
     const liveResult = s.live ? s.live.outcome() : null;
-    const { winner, reason, finalPlayer, finalEnemy } = liveResult ?? s.timeline!;
+    const { winner, reason, finalEnemy } = liveResult ?? s.timeline!;
+    // Pieces the player cut his army into are added back into their stacks.
+    const finalPlayer = s.live?.real ? mergeBack(liveResult!.finalPlayer, s.initialPlayerArmy) : (liveResult ?? s.timeline!).finalPlayer;
     const frames = s.timeline?.frames ?? [];
     const game = useGameStore.getState();
     const tStore = useTerritoryStore.getState();
@@ -345,6 +378,61 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     loot: null,
     logs: [],
     isFighting: false,
+    realHost: false,
+    pieces: [],
+    enemyPlaces: {},
+    selectedPieces: [],
+
+    selectPieces: (ids, add = false) => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        set({ selectedPieces: add ? [...new Set([...s.selectedPieces, ...ids])] : ids });
+    },
+
+    placeSelected: (a, b) => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT' || !s.field || s.selectedPieces.length === 0) return;
+        const chosen = s.pieces.filter(p => s.selectedPieces.includes(p.id));
+        const placed = new Map(placeAlong(chosen, a, b).map(p => [p.id, p] as const));
+        const next = s.pieces.map(p => placed.get(p.id) ?? p);
+        // A piece drawn off the field or onto buildings stays where it was.
+        const size = { widthM: s.field.place.widthM, depthM: s.field.place.depthM };
+        const mPerPx = geometryOf(s.field).mPerPx;
+        set({ pieces: next.map((p, i) => (placed.has(p.id) && !pieceFits(p, size, s.ground, mPerPx) ? s.pieces[i] : p)) });
+    },
+
+    movePiece: (id, xM, yM) => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT' || !s.field) return;
+        const size = { widthM: s.field.place.widthM, depthM: s.field.place.depthM };
+        const mPerPx = geometryOf(s.field).mPerPx;
+        set({ pieces: s.pieces.map(p => {
+            if (p.id !== id || !p.place) return p;
+            const moved = { ...p, place: { ...p.place, xM, yM } };
+            return pieceFits(moved, size, s.ground, mPerPx) ? moved : p;
+        }) });
+    },
+
+    splitSelected: () => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT' || s.selectedPieces.length !== 1) return;
+        const before = new Set(s.pieces.map(p => p.id));
+        const pieces = splitPiece(s.pieces, s.selectedPieces[0]);
+        set({ pieces, selectedPieces: pieces.filter(p => !before.has(p.id)).map(p => p.id) });
+    },
+
+    mergeSelected: () => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT' || s.selectedPieces.length !== 2) return;
+        const [a, b] = s.selectedPieces;
+        set({ pieces: mergePieces(s.pieces, a, b), selectedPieces: [a] });
+    },
+
+    unplaceSelected: () => {
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        set({ pieces: s.pieces.map(p => (s.selectedPieces.includes(p.id) ? { ...p, place: null } : p)) });
+    },
 
     initBattle: (territoryId, type) => {
         const game = useGameStore.getState();
@@ -353,10 +441,15 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (game.army.length === 0) { game.addLog({ type: 'Error', action: 'Battle', data: "No army to command." }); return; }
         const enemies = generateEnemyGarrison(territory.defendingFaction, territory.controlTier, garrisonSeed(territory.id, territory.controlTier));
         const playerClones: ArmyStack[] = JSON.parse(JSON.stringify(game.army));
-        const field = suggestedField(territory, playerClones, enemies);
+        const realHost = realHostOn();
+        const field = suggestedField(territory, playerClones, enemies, realHost);
         const positions = { ...autoDeploy(playerClones, 'PLAYER', field.place), ...autoDeploy(enemies, 'ENEMY', field.place) };
 
         set({
+            realHost,
+            pieces: [],
+            enemyPlaces: {},
+            selectedPieces: [],
             isActive: true,
             territoryId,
             battleType: type,
@@ -405,12 +498,25 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         const s = get();
         const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
         if (s.battlePhase !== 'DEPLOYMENT' || !territory) return;
-        const field = suggestedField(territory, s.playerArmy, s.enemyArmy);
+        const field = suggestedField(territory, s.playerArmy, s.enemyArmy, s.realHost);
         set({ field, ground: null, scoutNonce: s.scoutNonce + 1, deploymentPositions: { ...autoDeploy(s.playerArmy, 'PLAYER', field.place), ...autoDeploy(s.enemyArmy, 'ENEMY', field.place) } });
     },
 
     confirmField: () => {
-        if (get().battlePhase === 'DEPLOYMENT') set({ fieldConfirmed: true });
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        if (isReal(s) && s.field) {
+            // Deployment by hand: the last placement if there is one, otherwise an empty field and every piece in the tray.
+            const pieces = s.pieces.length ? s.pieces : piecesFromMemory(s.playerArmy, useGameStore.getState().lastDeployment);
+            set({
+                fieldConfirmed: true,
+                pieces: fitPieces(pieces, s.field, null),
+                enemyPlaces: autoHostDeploy(s.enemyArmy, 'ENEMY', s.field.place),
+                selectedPieces: [],
+            });
+            return;
+        }
+        set({ fieldConfirmed: true });
     },
 
     editField: () => {
@@ -418,12 +524,22 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     },
 
     setGround: (ground) => {
-        if (get().battlePhase === 'DEPLOYMENT') set({ ground });
+        const s = get();
+        if (s.battlePhase !== 'DEPLOYMENT') return;
+        if (isReal(s) && s.field && ground) set({ ground, pieces: fitPieces(s.pieces, s.field, ground) });
+        else set({ ground });
     },
 
     autoDeployPlayer: () => {
         const s = get();
         if (s.battlePhase !== 'DEPLOYMENT') return;
+        if (isReal(s) && s.field) {
+            // The game's own two rows, one piece per unit type (the old button, kept).
+            const places = autoHostDeploy(s.playerArmy, 'PLAYER', s.field.place);
+            const pieces = piecesFromArmy(s.playerArmy).map(p => ({ ...p, place: places[p.stackUid] ?? null }));
+            set({ pieces: fitPieces(pieces, s.field, s.ground), selectedPieces: [] });
+            return;
+        }
         set({ deploymentPositions: { ...s.deploymentPositions, ...autoDeploy(s.playerArmy, 'PLAYER', s.liveMode ? s.field?.place : undefined) } });
     },
 
@@ -432,10 +548,24 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (s.isFighting || s.battleOutcome !== 'NONE') return;
         if (s.liveMode) {
             const territory = useTerritoryStore.getState().territories.find(t => t.id === s.territoryId);
+            let player = s.playerArmy;
+            let positions = s.deploymentPositions;
+            let shapes: ReturnType<typeof toEngine>['shapes'] | undefined;
+            if (isReal(s) && s.field) {
+                // Every piece must be on the field; each fights as its own regiment.
+                if (s.pieces.length === 0 || s.pieces.some(p => !p.place)) return;
+                player = piecesToArmy(s.pieces, s.playerArmy);
+                const own = Object.fromEntries(s.pieces.map(p => [p.id, p.place!] as const));
+                const engine = toEngine({ ...own, ...s.enemyPlaces }, s.field.place);
+                positions = engine.positions;
+                shapes = engine.shapes;
+                useGameStore.setState({ lastDeployment: rememberPieces(s.pieces, s.playerArmy) });
+            }
             const live = new LiveBattle({
-                player: s.playerArmy,
+                player,
                 enemy: s.enemyArmy,
-                positions: s.deploymentPositions,
+                positions,
+                shapes,
                 seed: s.battleSeed,
                 quality: useGameStore.getState().settings.graphics,
                 playerColor: FACTION_COLORS[FactionId.PLAYER],
@@ -515,8 +645,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         if (s.battleOutcome !== 'NONE') return;
         if (s.playbackTimer) clearTimeout(s.playbackTimer);
         // Retreating mid-fight costs a rear guard. Retreating from deployment is free.
+        const fighting = s.live?.real ? mergeBack(s.playerArmy, s.initialPlayerArmy) : s.playerArmy;
         const survivors = s.isFighting
-            ? s.playerArmy
+            ? fighting
                 .filter(st => st.count > 0)
                 .map(st => {
                     const count = st.count - Math.floor(st.count * RULES.retreatRearGuardLoss);
@@ -557,6 +688,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             initialPlayerArmy: [],
             initialEnemyArmy: [],
             playbackTimer: null,
+            pieces: [],
+            enemyPlaces: {},
+            selectedPieces: [],
         });
     },
 }));

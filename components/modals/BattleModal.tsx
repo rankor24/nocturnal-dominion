@@ -11,6 +11,7 @@ import { BattleControls } from '../battle/BattleControls';
 import { ArmyStrengthPanel } from '../battle/ArmyStrengthPanel';
 import { BattleLogDrawer } from '../battle/BattleLogDrawer';
 import { StackInfoCard } from '../battle/StackInfoCard';
+import { DeployTray } from '../battle/DeployTray';
 
 export const BattleModal = () => {
     const {
@@ -20,6 +21,7 @@ export const BattleModal = () => {
         territoryId, isFighting, battlePhase, deploymentPositions, updateDeploymentPosition,
         engagements, isPaused, playbackSpeed, endReason, morale, live, setLiveMode,
         field, fieldConfirmed, setField, setGround, scoutNonce, ground, battleRuins,
+        realHost, pieces, enemyPlaces, selectedPieces, selectPieces, placeSelected, movePiece,
     } = useBattleStore();
     const ruins = useGameStore(s => s.ruins);
     const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -48,6 +50,11 @@ export const BattleModal = () => {
         } catch { return false; }
     }, []);
     const useMap = mapSupported && !!field;
+    // Real size: the player places his own pieces by hand once the field is settled.
+    const handDeploy = realHost && useMap && battlePhase === 'DEPLOYMENT' && fieldConfirmed;
+    const deploy = useMemo(() => (handDeploy
+        ? { pieces, enemyPlaces, selected: selectedPieces, onSelect: selectPieces, onPlace: placeSelected, onMove: movePiece }
+        : undefined), [handDeploy, pieces, enemyPlaces, selectedPieces, selectPieces, placeSelected, movePiece]);
     // On the map the fight is simulated live; on the flat canvas it is pre-computed by the calculator.
     useEffect(() => { if (isActive) setLiveMode(useMap); }, [isActive, useMap, setLiveMode]);
 
@@ -237,8 +244,10 @@ export const BattleModal = () => {
                         ground={ground}
                         target={territory ? { lat: territory.lat, lng: territory.lng } : null}
                         liveSim={live?.sim ?? null}
+                        deploy={deploy}
                     />
                 )}
+                {handDeploy && <DeployTray />}
                 {!useMap && containerRef.current && (
                     <BattleCanvas
                         playerArmy={playerArmy}
