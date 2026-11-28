@@ -91,6 +91,10 @@ export const RULES = {
    * while hit in its flank or rear; per second for each friendly piece that broke within panicReachM metres in the last
    * panicTicks ticks; and how fast (m/s) the weaker of two pieces locked in melee gives ground.
    */
+  /** Real size has no clock: a fight ends in a stalemate only after 10 minutes with no blow landing at all, or as a last
+   *  guard against a battle that can never end, after 6 hours of battle time. */
+  idleTicksToStalemate: 6000,
+  realMaxTicks: 216000,
   flankedMoralePerSecond: 2,
   panicReachM: 80,
   panicTicks: 200,

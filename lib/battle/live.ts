@@ -207,6 +207,8 @@ export class LiveBattle {
   private startCount = new Float64Array(0);
   private flanked = new Uint8Array(0);
   private mainFoe = new Int32Array(0);
+  /** Tick of the last blow or arrow that hurt anyone (real size: no clock, only "nobody can reach anybody" ends it). */
+  private lastBlow = 0;
 
   /** The ground a regiment covers. Its depth follows its real head-count, so a shrinking block lets the enemy in. */
   private rect(f: Formation): Rect {
@@ -420,6 +422,7 @@ export class LiveBattle {
     const killsOf = new Float64Array(n);
     for (let t = 0; t < n; t++) {
       if (dmgTo[t] <= 0) continue;
+      this.lastBlow = this.tick;
       const ts = this.stackOf[t];
       const before = ts.count;
       ts.totalHp = Math.max(0, ts.totalHp - dmgTo[t]);
@@ -574,8 +577,20 @@ export class LiveBattle {
   private realEnd(log: CombatLogEntry[]) {
     const fighting = (side: Team) => this.sim.formations.some((f, i) => f.team === side && this.alive(i));
     const p = fighting('PLAYER'), e = fighting('ENEMY');
-    if (p && e) return;
-    const loser: Team | null = !p && !e ? null : p ? 'ENEMY' : 'PLAYER';
+    if (p && e) {
+      // No clock (Boris, 2026-11-28: "no time limit"). The fight ends only if no blow at all has landed for
+      // RULES.idleTicksToStalemate (the hosts cannot reach each other), or as a last guard after RULES.realMaxTicks.
+      if (this.tick - this.lastBlow >= RULES.idleTicksToStalemate || this.tick >= RULES.realMaxTicks) {
+        log.push({ tick: this.tick, type: 'info', message: 'Neither host can come to grips with the other. Both withdraw.' });
+        this.end('NONE', 'STALEMATE');
+      }
+      return;
+    }
+    // Both sides out in the same tick: the defender breaks first (the old side rule); only if both are dead to the
+    // last man is there no winner.
+    const loser: Team | null = !p && !e
+      ? (total(this.armies.ENEMY) > 0 ? 'ENEMY' : total(this.armies.PLAYER) > 0 ? 'PLAYER' : null)
+      : p ? 'ENEMY' : 'PLAYER';
     const fled = loser ? total(this.armies[loser]) > 0 : false;
     if (loser && fled) log.push({ tick: this.tick, type: 'info', message: loser === 'ENEMY' ? 'The last of the enemy flee into the night!' : 'The last of your living soldiers flee!' });
     this.end(loser === null ? 'NONE' : loser === 'ENEMY' ? 'PLAYER' : 'ENEMY', fled ? 'ROUTED' : 'ANNIHILATED');

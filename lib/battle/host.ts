@@ -35,10 +35,10 @@ export const spacingOf = (defId: string): Spacing => {
 };
 
 /**
- * Real-size battles with deployment by hand in the campaign. Off until the plan's last step; `?realhost` in the URL
- * turns it on for testing.
+ * Real-size battles with deployment by hand in the campaign (on since 2026-11-28, the plan's last step). Set to false
+ * to go back to the old fixed-size blocks; `?realhost` in the URL then still turns it on for testing.
  */
-export const REAL_HOST_DEFAULT = false;
+export const REAL_HOST_DEFAULT = true;
 export const realHostOn = () =>
   REAL_HOST_DEFAULT || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('realhost'));
 

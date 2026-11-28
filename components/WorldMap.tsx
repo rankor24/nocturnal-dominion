@@ -110,7 +110,7 @@ export const WorldMap = ({
       if (!garrisonPreview || army.length === 0) { setForecast(null); return; }
       setForecast('RUNNING');
       const timer = setTimeout(() => {
-          try { setForecast(forecastBattle(JSON.parse(JSON.stringify(army)), garrisonPreview.army)); } catch { setForecast(null); }
+          try { setForecast(forecastBattle(JSON.parse(JSON.stringify(army)), garrisonPreview.army, undefined, useGameStore.getState().lastDeployment)); } catch { setForecast(null); }
       }, 60);
       return () => clearTimeout(timer);
       // eslint-disable-next-line react-hooks/exhaustive-deps
