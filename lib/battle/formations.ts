@@ -22,8 +22,27 @@ export interface Formation {
   files: number;
   /** The frontage it deployed with. */
   baseFiles: number;
-  /** px between neighbouring dots. */
+  /** px between neighbouring dots across the front (gap0 x kx). */
   gap: number;
+  /** px between ranks of dots, front to back (gapY0 x ky). The same as `gap` for a block of the old fixed size. */
+  gapY: number;
+  /** Dot spacing in standing order. */
+  gap0: number;
+  gapY0: number;
+  /** How far the spacing is squeezed now (1 = standing order), and the tightest it may go (shoulder to shoulder). */
+  kx: number;
+  ky: number;
+  kxMin: number;
+  kyMin: number;
+  /** A piece at its real size (lib/battle/host.ts): its ground comes from its men, not from its dots. */
+  real: boolean;
+  /** One real man's standing spacing in px (0 for a block of the old fixed size). */
+  acrossPx: number;
+  deepPx: number;
+  /** Real pieces only: px per battle-ms this piece may swing its front round (its flanks walk at most at its pace). */
+  turnRate: number;
+  /** Real pieces only: this piece has broken and runs (its own morale, lib/battle/live.ts). */
+  routing: boolean;
   /** px per battle-ms, same closing speed the resolver uses. */
   speed: number;
   /** px. Ranged/magic stop and shoot inside this distance. */
@@ -44,12 +63,12 @@ export interface Formation {
 
 
 export const widthOf = (f: Formation): number => f.files * f.gap;
-export const depthOf = (f: Formation): number => Math.max(1, Math.ceil(f.live / f.files)) * f.gap;
+export const depthOf = (f: Formation): number => Math.max(1, Math.ceil(f.live / f.files)) * f.gapY;
 
 /** World position of a slot. Right-hand vector is (-fy, fx); ranks extend behind the front. */
 export const slotPosition = (f: Formation, slot: number, out: { x: number; y: number }) => {
   const lateral = ((slot % f.files) - (f.files - 1) / 2) * f.gap;
-  const back = Math.floor(slot / f.files) * f.gap;
+  const back = Math.floor(slot / f.files) * f.gapY;
   out.x = f.x - f.fy * lateral - f.fx * back;
   out.y = f.y + f.fx * lateral - f.fy * back;
 };

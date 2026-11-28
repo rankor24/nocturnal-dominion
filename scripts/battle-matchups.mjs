@@ -15,6 +15,7 @@ const label = labelAt >= 0 ? args[labelAt + 1] : 'run';
 const samplesAt = args.indexOf('--samples');
 const samples = samplesAt >= 0 ? Number(args[samplesAt + 1]) : 20;
 const engine = args.includes('--calculator') ? 'calculator' : 'live';
+const real = args.includes("--real");
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
@@ -30,8 +31,8 @@ await build({
 });
 const { runMatchups } = createRequire(import.meta.url)(out);
 const t0 = Date.now();
-const rows = runMatchups(samples, engine);
-console.log(engine, samples, 'seeds each,', Math.round((Date.now() - t0) / 1000), 's');
+const rows = runMatchups(samples, engine, real);
+console.log(engine, real ? 'REAL SIZE' : 'old fixed-size blocks', samples, 'seeds each,', Math.round((Date.now() - t0) / 1000), 's');
 console.table(rows);
 const dir = path.join(root, 'docs', 'perf');
 mkdirSync(dir, { recursive: true });

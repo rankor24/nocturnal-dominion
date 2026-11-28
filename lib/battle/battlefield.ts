@@ -22,9 +22,10 @@ export interface Battlefield {
 /** What the player may do to the suggested field (Boris, 2026-10-20: anywhere within about a kilometre of the target). */
 export const FIELD_LIMITS = {
   minWidthM: 100,
-  maxWidthM: 2000,
+  // Raised from 2,000 x 1,500 m (an agent's pick, 2026-10-20) so a host at its real size fits (2026-11-28).
+  maxWidthM: 6000,
   minDepthM: 60,
-  maxDepthM: 1500,
+  maxDepthM: 4000,
   /** Width : depth. Deeper than wide means a long march; much wider than three to one leaves no room to close. */
   minAspect: 0.6,
   maxAspect: 3,

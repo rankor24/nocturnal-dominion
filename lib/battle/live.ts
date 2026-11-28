@@ -5,6 +5,7 @@ import { BattleSim } from './battleSim';
 import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
+import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
 import { Nav } from './nav';
 import { isSiege, Ruins } from './ruin';
@@ -56,6 +57,11 @@ export interface LiveOptions {
   ground?: GroundData | null;
   /** Buildings that never fall (the player's lairs), by map id. */
   protectedBuildings?: number[];
+  /**
+   * Pieces at their real size (lib/battle/host.ts), by stack uid: each piece's ground comes from its men and the front
+   * the player drew. `positions` are then block centres on `field`. Without shapes: the old fixed-size blocks, exactly.
+   */
+  shapes?: Record<string, PieceShape>;
 }
 
 export interface LiveFrame {
@@ -106,6 +112,8 @@ export class LiveBattle {
   readonly nav: Nav | null;
   /** Buildings brought down by the fighting; null without buildings. */
   readonly ruins: Ruins | null;
+  /** Pieces at their real size (lib/battle/host.ts); false = the old fixed-size blocks and rules, unchanged. */
+  readonly real: boolean;
 
   constructor(o: LiveOptions) {
     this.rng = createRng(o.seed);
@@ -117,10 +125,11 @@ export class LiveBattle {
     const field = o.field ?? DEFAULT_FIELD;
     this.mx = field.mPerPx;
     this.my = field.mPerPx;
+    this.real = !!o.shapes;
     this.sim.spawn({
       playerArmy: this.armies.PLAYER, enemyArmy: this.armies.ENEMY, positions: o.positions, mPerPx: field.mPerPx,
       width: field.widthPx, height: field.heightPx, maxPerSide: q.maxVisiblePerSide, quality: o.quality, dpr: 1,
-      playerColor: o.playerColor, enemyColor: o.enemyColor,
+      playerColor: o.playerColor, enemyColor: o.enemyColor, shapes: o.shapes,
     }, q.maxEffects);
     this.sim.driveFormations = false;
     // The battle's own copy of the ground: falling buildings turn it to rubble.
@@ -143,9 +152,16 @@ export class LiveBattle {
   private rect(f: Formation): Rect {
     const w = widthOf(f);
     const s = this.stackOf[f.index];
-    const v = this.sim.stacks.get(f.uid);
-    const shown = v && v.initialCount > 0 ? Math.max(1, Math.round((v.total * s.count) / v.initialCount)) : f.live;
-    const d = Math.max(1, Math.ceil(shown / f.files)) * f.gap;
+    let d: number;
+    if (f.real) {
+      // Real men: as many abreast as the front holds at its spacing now, the rest in ranks behind.
+      const files = Math.max(1, Math.round(w / (f.acrossPx * f.kx)));
+      d = Math.max(1, Math.ceil(Math.max(1, s.count) / files)) * f.deepPx * f.ky;
+    } else {
+      const v = this.sim.stacks.get(f.uid);
+      const shown = v && v.initialCount > 0 ? Math.max(1, Math.round((v.total * s.count) / v.initialCount)) : f.live;
+      d = Math.max(1, Math.ceil(shown / f.files)) * f.gapY;
+    }
     const back = f.y - f.fy * d;
     return { l: f.x - w / 2, r: f.x + w / 2, t: Math.min(f.y, back), b: Math.max(f.y, back), w, d };
   }

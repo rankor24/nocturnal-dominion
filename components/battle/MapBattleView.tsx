@@ -17,6 +17,7 @@ import type { GroundData } from '../../lib/battle/ground';
 import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
+import { facingOf, footprintM, PieceShape } from '../../lib/battle/host';
 import type { BattleParticle, Engagement, Team } from '../../lib/battle/types';
 
 /**
@@ -57,6 +58,8 @@ interface Props {
   ground?: GroundData | null;
   /** The live battle's soldiers (lib/battle/live.ts): it moves them and feeds their losses; this view only draws. */
   liveSim?: BattleSim | null;
+  /** Pieces at their real size (lib/battle/host.ts), by uid: deployment outlines follow their men, width and turn. */
+  shapes?: Record<string, PieceShape>;
 }
 
 const TIME_BASE_SPEED = 0.3;
@@ -86,7 +89,7 @@ export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
   editingField = false, onFieldChange, target = null, onGround, scoutNonce = 0,
-  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null,
+  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null, shapes,
 }: Props) => {
   // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
   const W = field.place.fieldWidth;
@@ -363,13 +366,25 @@ export const MapBattleView = ({
     const add = (army: ArmyStack[], team: Team, color: string) => {
       for (const s of army) {
         const pos = deploymentPositions[s.uid];
+        const shape = shapes?.[s.uid];
         const lay = layouts[team][s.uid];
-        if (!pos || !lay || s.count <= 0) continue;
+        if (!pos || (!lay && !shape) || s.count <= 0) continue;
         const cx = pos.x * W;
         const cy = pos.y * H;
-        const hw = lay.width / 2;
-        const hd = lay.depth / 2;
-        const ring = [[cx - hw, cy - hd], [cx + hw, cy - hd], [cx + hw, cy + hd], [cx - hw, cy + hd], [cx - hw, cy - hd]].map(([x, y]) => mapping.toLngLat(x, y));
+        let corners: number[][];
+        if (shape) {
+          // Real size: the piece's own width, its depth from its men, turned the way it faces.
+          const fp = footprintM(s.defId, s.count, shape.widthM);
+          const { fx, fy } = facingOf(team, shape.angle);
+          const hw = fp.widthM / mPerPx / 2, hd = fp.depthM / mPerPx / 2;
+          const rx = -fy, ry = fx;
+          corners = [[-1, 1], [1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [cx + rx * hw * a + fx * hd * b, cy + ry * hw * a + fy * hd * b]);
+        } else {
+          const hw = lay.width / 2;
+          const hd = lay.depth / 2;
+          corners = [[cx - hw, cy - hd], [cx + hw, cy - hd], [cx + hw, cy + hd], [cx - hw, cy + hd], [cx - hw, cy - hd]];
+        }
+        const ring = corners.map(([x, y]) => mapping.toLngLat(x, y));
         features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { color, selected: s.uid === selectedUid } });
         banners.push({ uid: s.uid, text: nameOf(s), color, x: cx, y: cy });
       }
@@ -379,7 +394,7 @@ export const MapBattleView = ({
     source?.setData({ type: 'FeatureCollection', features });
     setBanners(banners);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor, field]);
+  }, [ready, phase, playerArmy, enemyArmy, deploymentPositions, layouts, selectedUid, playerColor, enemyColor, field, shapes]);
 
   // ---- deployment: drag your regiments, tap any to inspect it ----
   useEffect(() => {

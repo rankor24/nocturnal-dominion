@@ -30,7 +30,8 @@ const linesOf = (g: Geometry): Position[][] =>
 export const buildGround = (map: maplibregl.Map, mapping: FieldMapping, cellM?: number, ruins: ReadonlySet<number> = new Set()): GroundData => {
   const { fieldWidth: W, fieldHeight: H, widthM, depthM } = mapping.p;
   const mPerPx = mapping.metresPerPx;
-  const cm = cellM ?? Math.max(2, Math.sqrt((widthM * depthM) / 40000));
+  // At most about 120,000 cells (was 40,000): 2 m cells up to 0.5 km², 3 m on a 1,300 x 850 m field.
+  const cm = cellM ?? Math.max(2, Math.sqrt((widthM * depthM) / 120000));
   const cellPx = cm / mPerPx;
   const cols = Math.ceil(W / cellPx);
   const rows = Math.ceil(H / cellPx);

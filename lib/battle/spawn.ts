@@ -6,6 +6,7 @@ import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
 import { packColor, shade } from './color';
 import { reachOf, RULES } from './rules';
 import { DEFAULT_FIELD, FIELD_DEPTH_M, FIELD_WIDTH_M, REACH_BASE_M, unitMps } from './movement';
+import { dotRatio, facingOf, PieceShape, realLayout } from './host';
 import type { BattleParticle, Team } from './types';
 
 export interface StackLayout {
@@ -166,6 +167,12 @@ export interface SpawnInput {
   enemyColor: string;
   /** Metres per px when the field lies on real ground (the map). Unset: the field's height stands for FIELD_DEPTH_M metres. */
   mPerPx?: number;
+  /**
+   * Pieces at their real size (lib/battle/host.ts): the width and turn of each piece's front, by stack uid. With shapes a
+   * piece's ground comes from its men and the soldiers drawn from the graphics setting; `positions` are block centres.
+   * Without them, the old fixed-size blocks.
+   */
+  shapes?: Record<string, PieceShape>;
 }
 
 export interface SpawnResult {
@@ -186,16 +193,24 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
   });
   const mPerPx = input.mPerPx ?? FIELD_DEPTH_M / input.height;
   const pos = { x: 0, y: 0 };
+  const shapes = input.shapes;
+  const ratio = shapes ? dotRatio(input.playerArmy, input.enemyArmy, input.quality) : 1;
 
   const initSide = (army: ArmyStack[], team: Team) => {
     const teamColor = team === 'PLAYER' ? input.playerColor : input.enemyColor;
     const forwardY = team === 'PLAYER' ? -1 : 1;
-    const layouts = computeLayouts(army, team, layoutCtx);
+    const layouts = shapes ? {} as Record<string, StackLayout> : computeLayouts(army, team, layoutCtx);
 
     army.forEach(stack => {
       const def = UNIT_DEFINITIONS[stack.defId];
       if (!def || stack.count <= 0) return;
-      const layout = layouts[stack.uid];
+      const shape = shapes?.[stack.uid];
+      const real = shape ? realLayout(stack, shape, ratio, mPerPx) : null;
+      const layout: StackLayout = real
+        ? { visualCount: real.visualCount, radius: real.radius, files: real.files, gap: real.gap, width: real.widthPx, depth: real.depthPx }
+        : layouts[stack.uid];
+      const gapY = real ? real.gapY : layout.gap;
+      const facing = shape ? facingOf(team, shape.angle) : { fx: 0, fy: forwardY };
       const deploy = input.positions[stack.uid];
       const cx = deploy ? deploy.x * input.width : input.width / 2;
       const cy = deploy ? deploy.y * input.height : (team === 'PLAYER' ? input.height - 50 : 50);
@@ -214,13 +229,27 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         defId: stack.defId,
         role,
         isFlying,
-        x: cx,
-        y: cy + (forwardY * layout.depth) / 2, // deploy point is the block centre; anchor is its front edge
-        fx: 0,
-        fy: forwardY,
+        // The deploy point is the block centre; the anchor is the middle of its front edge.
+        x: cx + (facing.fx * layout.depth) / 2,
+        y: cy + (facing.fy * layout.depth) / 2,
+        fx: facing.fx,
+        fy: facing.fy,
         files: layout.files,
         baseFiles: layout.files,
         gap: layout.gap,
+        gapY,
+        gap0: layout.gap,
+        gapY0: gapY,
+        kx: 1,
+        ky: 1,
+        kxMin: real ? real.kxMin : 1,
+        kyMin: real ? real.kyMin : 1,
+        real: !!real,
+        acrossPx: real ? real.acrossPx : 0,
+        deepPx: real ? real.deepPx : 0,
+        // Its flanks may walk at half its pace while it swings round its middle.
+        turnRate: real ? (unitMps(stack.defId) * 0.5) / (mPerPx * 1000) : 0,
+        routing: false,
         // px per battle-ms: real metres per second
         speed: unitMps(stack.defId) / (mPerPx * 1000),
         range: (reach * REACH_BASE_M) / mPerPx,

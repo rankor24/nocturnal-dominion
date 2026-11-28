@@ -7,6 +7,8 @@ import { resolveBattle } from './resolve';
 import { getUnitRole } from './roles';
 import { RULES } from './rules';
 import { buildArmies, CompositionId, EnemySpec, makeScenario } from './stress';
+import { autoHostDeploy, suggestHostField, toEngine } from './host';
+import { fieldGeometry } from './movement';
 
 /**
  * Benchmark (no test, no UI): the same matchups fought over many seeds, to see what a rules change does to who
@@ -68,9 +70,21 @@ export interface MatchupRow {
 
 interface Run { winner: string; reason: string; firstBlow: number; firstMelee: number; seconds: number; deadAtContact: number; finalP: number; finalE: number }
 
+/** The live engine at real size (lib/battle/host.ts): the field the game would suggest, both hosts in the game's own rows. */
+export const realBattle = (player: ArmyStack[], enemy: ArmyStack[], seed: number, quality: 'LOW' | 'MEDIUM' = 'LOW') => {
+  const size = suggestHostField(player, enemy);
+  const places = { ...autoHostDeploy(player, 'PLAYER', size), ...autoHostDeploy(enemy, 'ENEMY', size) };
+  const { positions, shapes } = toEngine(places, size);
+  return new LiveBattle({ player, enemy, positions, shapes, seed, quality, playerColor: '#ef4444', enemyColor: '#fbbf24', field: fieldGeometry(size.widthM, size.depthM) });
+};
+
+let realMode = false;
+
 const live = (player: ArmyStack[], enemy: ArmyStack[], seed: number): Run => {
   const positions = { ...autoDeploy(player, 'PLAYER'), ...autoDeploy(enemy, 'ENEMY') };
-  const b = new LiveBattle({ player, enemy, positions, seed, quality: 'MEDIUM', playerColor: '#ef4444', enemyColor: '#fbbf24' });
+  const b = realMode
+    ? realBattle(player, enemy, seed)
+    : new LiveBattle({ player, enemy, positions, seed, quality: 'MEDIUM', playerColor: '#ef4444', enemyColor: '#fbbf24' });
   const role = new Map([...player, ...enemy].map(s => [s.uid, getUnitRole(s.defId)] as const));
   const start = player.reduce((a, s) => a + s.count, 0) + enemy.reduce((a, s) => a + s.count, 0);
   let firstBlow = -1, firstMelee = -1, deadAtContact = 0;
@@ -99,8 +113,9 @@ const calculator = (player: ArmyStack[], enemy: ArmyStack[], seed: number): Run 
   return { winner: t.winner, reason: t.reason, firstBlow, firstMelee, seconds: battleDuration(t) / 1000, deadAtContact, finalP: t.finalPlayer.reduce((a, s) => a + s.count, 0), finalE: t.finalEnemy.reduce((a, s) => a + s.count, 0) };
 };
 
-export const runMatchups = (samples = 20, engine: 'live' | 'calculator' = 'live'): MatchupRow[] =>
-  MATCHUPS.map(m => {
+export const runMatchups = (samples = 20, engine: 'live' | 'calculator' = 'live', real = false): MatchupRow[] => {
+  realMode = real;
+  return MATCHUPS.map(m => {
     const { player, enemy } = m.build();
     const startP = player.reduce((a, s) => a + s.count, 0);
     const startE = enemy.reduce((a, s) => a + s.count, 0);
@@ -136,3 +151,4 @@ export const runMatchups = (samples = 20, engine: 'live' | 'calculator' = 'live'
       winnerDeadPct: pct(acc.winner / n),
     };
   });
+};
