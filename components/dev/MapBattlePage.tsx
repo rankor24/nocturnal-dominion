@@ -2,19 +2,32 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArmyStack, FACTION_COLORS, FactionId, GraphicsQuality, TerritoryTier } from '../../types';
 import { useGameStore } from '../../store/gameStore';
 import { MapBattleView } from '../battle/MapBattleView';
-import { makeField, geometryOf, Battlefield } from '../../lib/battle/battlefield';
+import { makeField, geometryOf, Battlefield, fitZoom, suggestFieldSize } from '../../lib/battle/battlefield';
 import { autoHostDeploy, suggestHostField, toEngine } from '../../lib/battle/host';
+import { autoDeploy } from '../../lib/battle/deploy';
 import { LiveBattle } from '../../lib/battle/live';
 import { RULES } from '../../lib/battle/rules';
+import { depthOf } from '../../lib/battle/formations';
+import { FieldMapping } from '../../lib/battle/mapBattleLayer';
+import { MotionCheck, MotionLog, type FrameMetrics } from '../../lib/battle/motionCheck';
 import { buildArmies, CompositionId, EnemySpec, makeScenario } from '../../lib/battle/stress';
 import type { GroundData } from '../../lib/battle/ground';
-import type { Engagement } from '../../lib/battle/types';
+import type { BattleParticle, Engagement } from '../../lib/battle/types';
+import type { BattleSim } from '../../lib/battle/battleSim';
+import type * as maplibregl from 'maplibre-gl';
 
 /**
  * Dev only: http://localhost:3021/?mapbattle=1
- * The game's own battle view and live engine (lib/battle/live.ts) at real size, on real Riga ground (buildings, water,
- * roads read from the map), with armies up to 500,000 a side. No saved game is read or written.
- * DevTools: __hostBattle.state(), __hostBattle.fight(), __hostBattle.advance(seconds).
+ * The game's own battle view and live engine (lib/battle/live.ts) on real Riga ground (buildings, water, roads read from
+ * the map). No saved game is read or written.
+ *
+ * Two engines: `engine=blocks` (default) is what campaign battles run today (the old fixed-size blocks, the game's own
+ * rows from lib/battle/deploy.ts, the field size the campaign suggests); `engine=real` is the real-size mode behind ?realhost.
+ *
+ * URL: preset=<n> spot=<n> engine=blocks|real q=LOW|MEDIUM|HIGH|ULTRA seed=<n> speed=<n> clock=manual
+ * With clock=manual the page never advances by itself: window.__OHMYGAME_PLAYTEST__.step(ms) runs the battle in fixed
+ * 1/60 s frames (100 ms rules ticks in between, as the campaign does at 1x) and snapshot() returns the per-frame movement
+ * checks of lib/battle/motionCheck.ts. DevTools: __hostBattle.state(), __hostBattle.fight(), __hostBattle.advance(seconds).
  */
 
 interface Spot { name: string; lng: number; lat: number; bearing: number }
@@ -22,12 +35,19 @@ const SPOTS: Spot[] = [
   { name: 'Esplanāde park', lng: 24.11388, lat: 56.95492, bearing: 120 },
   { name: 'Old Town streets', lng: 24.107, lat: 56.949, bearing: 120 },
   { name: 'Daugava bank', lng: 24.099, lat: 56.947, bearing: 90 },
+  { name: 'Vērmanes dārzs', lng: 24.11882, lat: 56.95111, bearing: 165 },
+  { name: 'Dome Square (Doma laukums)', lng: 24.1050, lat: 56.9491, bearing: 100 },
 ];
 
 interface Preset { label: string; composition: CompositionId; size: number; enemy: EnemySpec }
 const MIRROR: EnemySpec = { kind: 'mirror' };
 const PRESETS: Preset[] = [
+  { label: 'Mixed undead 1,000 vs human 1,000', composition: 'mixed', size: 1000, enemy: MIRROR },
+  { label: 'Mixed undead 3,000 vs human 3,000', composition: 'mixed', size: 3000, enemy: MIRROR },
+  { label: 'Mixed undead 5,000 vs human 5,000', composition: 'mixed', size: 5000, enemy: MIRROR },
+  { label: 'Zombie horde 2,000 vs human 2,000', composition: 'zombies', size: 2000, enemy: MIRROR },
   { label: 'Mixed undead 25,000 vs human army', composition: 'mixed', size: 25000, enemy: MIRROR },
+  { label: 'Mixed undead 194,000 vs human 194,000 (size of the saved game)', composition: 'mixed', size: 194000, enemy: MIRROR },
   { label: 'Mixed undead 100,000 vs Peasant Dominion', composition: 'mixed', size: 100000, enemy: { kind: 'garrison', faction: FactionId.PEASANT_VILLAGES, tier: TerritoryTier.DOMINION } },
   { label: 'Mixed undead 285,000 vs Vampire Hunters Dominion', composition: 'mixed', size: 285000, enemy: { kind: 'garrison', faction: FactionId.VAMPIRE_HUNTERS, tier: TerritoryTier.DOMINION } },
   { label: 'Mixed undead 285,000 vs human 285,000', composition: 'mixed', size: 285000, enemy: MIRROR },
@@ -39,23 +59,77 @@ const SPEEDS = [1, 2, 4, 8, 16, 32];
 const PLAYER_COLOR = FACTION_COLORS[FactionId.PLAYER];
 const ENEMY_COLOR = '#d4a017';
 const NO_RUINS: number[] = [];
+/** One display frame of the manual clock (60 fps). */
+const FRAME_MS = 1000 / 60;
+/** Frames of history kept per dot for the trails overlay (1 s). */
+const TRAIL = 60;
+type Engine = 'blocks' | 'real';
 
 const men = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
+const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+const intParam = (k: string, d: number, max: number) => {
+  const v = Number(params.get(k));
+  return params.has(k) && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : d;
+};
+/** Run-length code of a ground grid, so the real ground read from the map can be saved as a test fixture (dump=1). */
+const rle = (a: ArrayLike<number>) => {
+  const out: number[] = [];
+  for (let i = 0; i < a.length;) { let j = i; while (j < a.length && a[j] === a[i]) j++; out.push(a[i], j - i); i = j; }
+  return out;
+};
+const START = {
+  preset: intParam('preset', 1, PRESETS.length - 1),
+  spot: intParam('spot', 0, SPOTS.length - 1),
+  engine: (params.get('engine') === 'real' ? 'real' : 'blocks') as Engine,
+  seed: intParam('seed', 1, 1e9),
+  speed: Math.max(1, intParam('speed', 1, 32)),
+  manual: params.get('clock') === 'manual',
+  quality: QUALITIES.find(q => q === params.get('q')?.toUpperCase()),
+  panel: params.get('panel') !== '0',
+};
+
+/** Recent positions of every dot, drawn as fading lines so each soldier's path can be read on a still frame. */
+class Trails {
+  x = new Float32Array(0);
+  y = new Float32Array(0);
+  n = 0;
+  head = 0;
+  filled = 0;
+  record(sim: BattleSim) {
+    const ps = sim.particles;
+    if (ps.length !== this.n) { this.n = ps.length; this.x = new Float32Array(this.n * TRAIL); this.y = new Float32Array(this.n * TRAIL); this.head = 0; this.filled = 0; }
+    const o = this.head * this.n;
+    for (let i = 0; i < this.n; i++) { this.x[o + i] = ps[i].dead ? NaN : ps[i].x; this.y[o + i] = ps[i].dead ? NaN : ps[i].y; }
+    this.head = (this.head + 1) % TRAIL;
+    this.filled = Math.min(TRAIL, this.filled + 1);
+  }
+  clear() { this.filled = 0; }
+}
+
 export const MapBattlePage = () => {
-  const [spot, setSpot] = useState(0);
-  const [preset, setPreset] = useState(2);
+  const [spot, setSpot] = useState(START.spot);
+  const [preset, setPreset] = useState(START.preset);
+  const [engineKind, setEngineKind] = useState<Engine>(START.engine);
   const quality = useGameStore(s => s.settings.graphics);
-  const [speed, setSpeed] = useState(4);
+  const [speed, setSpeed] = useState(START.speed);
   const [paused, setPaused] = useState(false);
+  const [manual, setManual] = useState(START.manual);
+  const [panel, setPanel] = useState(START.panel);
+  const [showTrails, setShowTrails] = useState(false);
+  const [seed, setSeedState] = useState(START.seed);
   const [phase, setPhase] = useState<'DEPLOYMENT' | 'COMBAT' | 'RESULTS'>('DEPLOYMENT');
   const [editing, setEditing] = useState(true);
   const [live, setLive] = useState<LiveBattle | null>(null);
   const [ground, setGround] = useState<GroundData | null>(null);
   const [now, setNow] = useState<{ player: ArmyStack[]; enemy: ArmyStack[]; engagements: Engagement[]; ruins: number[] } | null>(null);
   const [stats, setStats] = useState({ tickMs: 0, maxTickMs: 0, frameMs: 0, maxFrameMs: 0, dots: 0 });
+  const [lastCheck, setLastCheck] = useState<FrameMetrics | null>(null);
   const liveRef = useRef<LiveBattle | null>(null);
+  const trailsCanvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => { if (START.quality) useGameStore.setState(st => ({ settings: { ...st.settings, graphics: START.quality! } })); }, []);
 
   const armies = useMemo(() => {
     const p = PRESETS[preset];
@@ -64,21 +138,31 @@ export const MapBattlePage = () => {
 
   const field: Battlefield = useMemo(() => {
     const s = SPOTS[spot];
-    const size = suggestHostField(armies.player, armies.enemy);
+    // The campaign's own field size for the old blocks (lib/battle/battlefield.ts suggestFieldSize, the larger host);
+    // the real-size host gets the field the real-size mode suggests.
+    const size = engineKind === 'real' ? suggestHostField(armies.player, armies.enemy) : suggestFieldSize(Math.max(men(armies.player), men(armies.enemy)));
     return makeField(s.name, s.lng, s.lat, s.bearing, size.widthM, size.depthM);
-  }, [spot, armies]);
+  }, [spot, armies, engineKind]);
 
-  const places = useMemo(() => {
+  const engine = useMemo(() => {
     const size = { widthM: field.place.widthM, depthM: field.place.depthM };
-    return { ...autoHostDeploy(armies.player, 'PLAYER', size), ...autoHostDeploy(armies.enemy, 'ENEMY', size) };
-  }, [field, armies]);
-  const engine = useMemo(() => toEngine(places, { widthM: field.place.widthM, depthM: field.place.depthM }), [places, field]);
+    if (engineKind === 'real') {
+      const places = { ...autoHostDeploy(armies.player, 'PLAYER', size), ...autoHostDeploy(armies.enemy, 'ENEMY', size) };
+      return toEngine(places, size);
+    }
+    // As lib/store/battleStore.ts initBattle: the game's two rows on the field, no shapes.
+    return { positions: { ...autoDeploy(armies.player, 'PLAYER', size), ...autoDeploy(armies.enemy, 'ENEMY', size) }, shapes: undefined };
+  }, [field, armies, engineKind]);
 
-  // A new army or place: back to the start.
+  // Movement checks and trails for the manual clock.
+  const check = useRef<{ motion: MotionCheck; log: MotionLog; win: MotionLog; trails: Trails; tickAcc: number; simMs: number; flushed: boolean } | null>(null);
+
+  // A new army, place or engine: back to the start.
   useEffect(() => {
     liveRef.current = null;
-    setLive(null); setNow(null); setGround(null); setPhase('DEPLOYMENT'); setEditing(true); setPaused(false);
-  }, [field]);
+    check.current = null;
+    setLive(null); setNow(null); setGround(null); setPhase('DEPLOYMENT'); setEditing(true); setPaused(false); setLastCheck(null);
+  }, [field, engine, seed]);
 
   const setQuality = (q: GraphicsQuality) => useGameStore.setState(st => ({ settings: { ...st.settings, graphics: q } }));
 
@@ -86,15 +170,27 @@ export const MapBattlePage = () => {
   const onGround = useCallback((g: GroundData) => {
     setGround(g);
     const battle = new LiveBattle({
-      player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed: 1,
+      player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed,
       quality: useGameStore.getState().settings.graphics, playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
       field: geometryOf(field), ground: g,
     });
     liveRef.current = battle;
+    const mPerPx = field.place.widthM / field.place.fieldWidth;
+    check.current = { motion: new MotionCheck(mPerPx, battle.nav?.g ?? null), log: new MotionLog(), win: new MotionLog(), trails: new Trails(), tickAcc: 0, simMs: 0, flushed: false };
     setLive(battle);
     setNow({ player: battle.armies.PLAYER, enemy: battle.armies.ENEMY, engagements: [], ruins: [] });
     setPhase('COMBAT');
-  }, [armies, engine, field]);
+    // dump=1: save this real ground as a fixture for `npm run battle:motion` (dev server endpoint in vite.config.ts).
+    if (params.has('dump')) {
+      const s = SPOTS[spot];
+      const name = `${s.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${field.place.widthM}x${field.place.depthM}`;
+      const body = JSON.stringify({
+        spot: s, widthM: field.place.widthM, depthM: field.place.depthM, cols: g.cols, rows: g.rows, cell: g.cell,
+        kind: rle(g.kind), owner: rle(g.owner), buildings: g.buildings.map(x => [x.id, +x.h.toFixed(1), Math.round(x.area), +x.x.toFixed(1), +x.y.toFixed(1)]),
+      });
+      fetch(`/__nd/save-ground?name=${name}`, { method: 'POST', body }).then(r => r.text()).then(t => console.info('ground fixture', name, t));
+    }
+  }, [armies, engine, field, seed, spot]);
 
   const fight = useCallback(() => setEditing(false), []);
 
@@ -116,10 +212,146 @@ export const MapBattlePage = () => {
     if (battle.ended) setPhase('RESULTS');
   }, []);
   useEffect(() => {
-    if (phase !== 'COMBAT' || paused) return;
+    if (phase !== 'COMBAT' || paused || manual) return;
     const id = setInterval(() => stepTicks(speed), RULES.tickMs);
     return () => clearInterval(id);
-  }, [phase, paused, speed, stepTicks]);
+  }, [phase, paused, speed, stepTicks, manual]);
+
+  const view = () => (window as unknown as { __mapBattleView?: { map: maplibregl.Map; sim: () => BattleSim | null; layer: { lastDrawn: () => number; advanceEffects: (t: number, m: number) => void; advanceDebris: (ms: number) => void } } }).__mapBattleView;
+
+  /** Draw the trails (each dot's last second) over the map, in screen px. */
+  const drawTrails = useCallback(() => {
+    const cv = trailsCanvas.current;
+    const v = view();
+    const c = check.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!showTrails || !v || !c || c.trails.filled < 2) return;
+    const sim = v.sim();
+    if (!sim) return;
+    // Field px -> screen px is affine in a top-down view: three projected corners give it.
+    const mapping = new FieldMapping(field.place);
+    const W = field.place.fieldWidth, H = field.place.fieldHeight;
+    const p0 = v.map.project(mapping.toLngLat(0, 0) as [number, number]);
+    const px = v.map.project(mapping.toLngLat(W, 0) as [number, number]);
+    const py = v.map.project(mapping.toLngLat(0, H) as [number, number]);
+    const ax = (px.x - p0.x) / W, bx = (px.y - p0.y) / W, ay = (py.x - p0.x) / H, by = (py.y - p0.y) / H;
+    const T = c.trails;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < T.n; i++) {
+      const p = sim.particles[i];
+      if (!p || p.dead) continue;
+      const sx = p0.x + ax * p.x + ay * p.y, sy = p0.y + bx * p.x + by * p.y;
+      if (sx < -20 || sy < -20 || sx > w + 20 || sy > h + 20) continue;
+      ctx.strokeStyle = p.team === 'PLAYER' ? 'rgba(255,120,120,0.85)' : 'rgba(255,230,120,0.85)';
+      ctx.beginPath();
+      let started = false;
+      for (let k = T.filled - 1; k >= 0; k--) {
+        const slot = ((T.head - 1 - k) % TRAIL + TRAIL) % TRAIL;
+        const fx = T.x[slot * T.n + i], fy = T.y[slot * T.n + i];
+        if (Number.isNaN(fx)) { started = false; continue; }
+        const qx = p0.x + ax * fx + ay * fy, qy = p0.y + bx * fx + by * fy;
+        if (!started) { ctx.moveTo(qx, qy); started = true; } else ctx.lineTo(qx, qy);
+      }
+      ctx.stroke();
+    }
+  }, [showTrails, field]);
+  useEffect(() => { drawTrails(); }, [drawTrails]);
+
+  /** Manual clock: `ms` of battle in fixed 60 fps frames, rules ticks every 100 ms, checks every frame. */
+  const stepManual = useCallback((ms: number) => {
+    const battle = liveRef.current;
+    const v = view();
+    const c = check.current;
+    if (!battle || !v || !c) return null;
+    setManual(true);
+    const sim = battle.sim;
+    const qc = { maxEffects: 2000 };
+    const onDeath = (victim: BattleParticle) => sim.fx.gore.add(victim.x, victim.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, victim.color32);
+    const frames = Math.max(1, Math.round(ms / FRAME_MS));
+    let frame = null;
+    const fell: number[] = [];
+    let m: FrameMetrics | null = null;
+    for (let k = 0; k < frames; k++) {
+      c.tickAcc += FRAME_MS * speed;
+      while (c.tickAcc >= RULES.tickMs - 1e-6 && !battle.ended) {
+        frame = battle.step(true);
+        if (frame) fell.push(...frame.collapsed);
+        c.tickAcc -= RULES.tickMs;
+      }
+      // After a rout the beaten side runs (components/modals/BattleModal.tsx routingTeam); no dot outlives the result.
+      const routing = battle.ended && battle.reason === 'ROUTED' ? (battle.winner === 'PLAYER' ? 'ENEMY' : 'PLAYER') : null;
+      if (battle.ended && !c.flushed) { sim.flushKills(onDeath); c.flushed = true; }
+      // As components/battle/MapBattleView.tsx's frame loop does: the soldiers step every display frame (x playback speed).
+      sim.step(FRAME_MS * speed, Math.min(1, FRAME_MS / (RULES.tickMs * 0.8)), routing, onDeath);
+      v.layer.advanceEffects(0.3 * speed, qc.maxEffects);
+      v.layer.advanceDebris(FRAME_MS * speed);
+      c.simMs += FRAME_MS * speed;
+      m = c.motion.sample(sim, c.simMs / 1000, FRAME_MS * speed);
+      c.log.add(m);
+      c.win.add(m);
+      c.trails.record(sim);
+    }
+    if (frame) setNow(prev => ({ player: frame!.player, enemy: frame!.enemy, engagements: frame!.engagements, ruins: fell.length ? [...(prev?.ruins ?? []), ...fell] : (prev?.ruins ?? []) }));
+    if (battle.ended) setPhase('RESULTS');
+    setLastCheck(m);
+    v.map.triggerRepaint();
+    requestAnimationFrame(drawTrails);
+    return m;
+  }, [speed, drawTrails]);
+
+  // ---- cameras: whole field from straight above, or a close-up ----
+  const camIndex = useRef(0);
+  const camera = useCallback((kind: 'top' | 'front' | 'block' | 'worst' | 'in' | 'out') => {
+    const v = view();
+    if (!v) return;
+    const map = v.map;
+    map.setMaxZoom(22.5);
+    const mapping = new FieldMapping(field.place);
+    const w = map.getContainer().clientWidth || 1280;
+    const sim = v.sim();
+    const close = 21;
+    if (kind === 'in' || kind === 'out') { map.jumpTo({ zoom: map.getZoom() + (kind === 'in' ? 0.5 : -0.5) }); return; }
+    if (kind === 'top' || !sim) {
+      map.jumpTo({ center: mapping.toLngLat(field.place.fieldWidth / 2, field.place.fieldHeight / 2), zoom: fitZoom(field.place, w) + 0.1, pitch: 0, bearing: field.place.bearing });
+      return;
+    }
+    const alive = sim.formations.filter(f => f.live > 0);
+    if (kind === 'block') {
+      if (!alive.length) return;
+      const f = alive[camIndex.current++ % alive.length];
+      const back = depthOf(f) / 2;
+      map.jumpTo({ center: mapping.toLngLat(f.x - f.fx * back, f.y - f.fy * back), zoom: close, pitch: 0, bearing: field.place.bearing });
+      return;
+    }
+    if (kind === 'worst') {
+      const fl = check.current?.log.flagged;
+      const at = lastCheck?.worstAt ?? (fl && fl.length ? fl[fl.length - 1] : null);
+      if (at) map.jumpTo({ center: mapping.toLngLat(at.x, at.y), zoom: close + 0.5, pitch: 0, bearing: field.place.bearing });
+      return;
+    }
+    // The front: the closest pair of ground melee blocks of the two sides, between their front edges.
+    let best = Infinity, cx = field.place.fieldWidth / 2, cy = field.place.fieldHeight / 2;
+    for (const a of alive) for (const b of alive) {
+      if (a.team !== 'PLAYER' || b.team !== 'ENEMY' || a.isFlying || b.isFlying || a.role !== 'MELEE' || b.role !== 'MELEE') continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < best) { best = d; cx = (a.x + b.x) / 2; cy = (a.y + b.y) / 2; }
+    }
+    map.jumpTo({ center: mapping.toLngLat(cx, cy), zoom: close, pitch: 0, bearing: field.place.bearing });
+  }, [field, lastCheck]);
+  useEffect(() => {
+    const v = view();
+    if (!v) return;
+    const redraw = () => drawTrails();
+    v.map.on('move', redraw);
+    return () => { v.map.off('move', redraw); };
+  }, [drawTrails, live]);
 
   // Frame time and dots drawn, a few times a second.
   useEffect(() => {
@@ -128,9 +360,8 @@ export const MapBattlePage = () => {
       if (last) { const dt = t - last; sum += dt; n++; max = Math.max(max, dt); ui += dt; }
       last = t;
       if (ui > 500) {
-        const view = (window as unknown as { __mapBattleView?: { layer: { lastDrawn: () => number } } }).__mapBattleView;
         const tm = timing.current;
-        setStats({ frameMs: n ? sum / n : 0, maxFrameMs: max, tickMs: tm.n ? tm.sum / tm.n : 0, maxTickMs: tm.max, dots: view?.layer.lastDrawn() ?? 0 });
+        setStats({ frameMs: n ? sum / n : 0, maxFrameMs: max, tickMs: tm.n ? tm.sum / tm.n : 0, maxTickMs: tm.max, dots: view()?.layer.lastDrawn() ?? 0 });
         sum = 0; n = 0; max = 0; ui = 0; timing.current = { sum: 0, n: 0, max: 0 };
       }
       raf = requestAnimationFrame(loop);
@@ -139,45 +370,81 @@ export const MapBattlePage = () => {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  useEffect(() => {
-    (window as unknown as Record<string, unknown>).__hostBattle = {
-      presets: PRESETS.map(p => p.label), spots: SPOTS.map(s => s.name),
-      setPreset, setSpot, setQuality, fight, setSpeed, setPaused,
-      advance: (seconds: number) => stepTicks(Math.round((seconds * 1000) / RULES.tickMs)),
-      state: () => {
-        const b = liveRef.current;
-        return {
-          phase, field: `${field.place.widthM} x ${field.place.depthM} m`, quality: useGameStore.getState().settings.graphics,
-          ground: ground ? { cells: ground.cols * ground.rows, cellM: +(ground.cell * geometryOf(field).mPerPx).toFixed(2), buildings: ground.buildings.length, waterPct: Math.round((100 * ground.kind.filter(k => k === 4).length) / ground.kind.length), roadPct: Math.round((100 * ground.kind.filter(k => k === 1).length) / ground.kind.length) } : null,
-          seconds: b ? b.elapsedMs / 1000 : 0, ended: b?.ended ?? false, winner: b?.winner, reason: b?.reason,
-          men: b ? { player: men(b.armies.PLAYER), enemy: men(b.armies.ENEMY) } : { player: men(armies.player), enemy: men(armies.enemy) },
-          fallen: b?.ruins?.fallen.length ?? 0, ...stats,
-        };
-      },
+  const snapshot = useCallback(() => {
+    const b = liveRef.current;
+    const c = check.current;
+    const win = c?.win.summary() ?? null;
+    if (c) c.win = new MotionLog();
+    return {
+      engine: engineKind, preset: PRESETS[preset].label, spot: SPOTS[spot].name, seed, phase, manual,
+      field: `${field.place.widthM} x ${field.place.depthM} m`, quality: useGameStore.getState().settings.graphics,
+      ground: ground ? { cells: ground.cols * ground.rows, cellM: +(ground.cell * geometryOf(field).mPerPx).toFixed(2), buildings: ground.buildings.length } : null,
+      seconds: b ? +(b.elapsedMs / 1000).toFixed(1) : 0, ended: b?.ended ?? false, winner: b?.winner, reason: b?.reason,
+      men: b ? { player: men(b.armies.PLAYER), enemy: men(b.armies.ENEMY) } : { player: men(armies.player), enemy: men(armies.enemy) },
+      blocks: b ? b.sim.formations.filter(f => f.live > 0).map(f => `${f.team[0]}:${f.defId}:${f.state}:${f.live}`) : [],
+      frame: lastCheck, sinceLastSnapshot: win, wholeRun: c?.log.summary() ?? null,
     };
-  }, [phase, field, ground, armies, stats, fight, stepTicks]);
+  }, [engineKind, preset, spot, seed, phase, manual, field, ground, armies, lastCheck]);
+
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__OHMYGAME_PLAYTEST__ = {
+      snapshot,
+      step: (ms: number) => stepManual(ms),
+      setSeed: (s: number) => setSeedState(Math.round(s)),
+      reset: () => setSeedState(s => s), // the battle restarts from deployment when the seed, place or army change
+    };
+    w.__hostBattle = {
+      presets: PRESETS.map(p => p.label), spots: SPOTS.map(s => s.name),
+      setPreset, setSpot, setQuality, fight, setSpeed, setPaused, setEngineKind, camera, stepManual, snapshot,
+      advance: (seconds: number) => stepTicks(Math.round((seconds * 1000) / RULES.tickMs)),
+      state: snapshot,
+    };
+  }, [snapshot, stepManual, fight, stepTicks, camera]);
 
   const player = now?.player ?? armies.player;
   const enemy = now?.enemy ?? armies.enemy;
   const b = live;
   const status = b ? `${Math.floor(b.elapsedMs / 60000)}:${String(Math.floor((b.elapsedMs / 1000) % 60)).padStart(2, '0')} of battle` : editing ? 'Press Fight: the ground is read from the map, then the battle starts.' : 'Reading the ground…';
+  const btn = 'px-2 py-1 rounded border border-gray-600 hover:border-yellow-500';
 
   return (
     <div className="fixed inset-0 bg-black text-gray-200">
       <MapBattleView
-        playerArmy={player} enemyArmy={enemy} isPaused={paused} playerColor={PLAYER_COLOR} enemyColor={ENEMY_COLOR}
+        playerArmy={player} enemyArmy={enemy} isPaused={paused || manual} playerColor={PLAYER_COLOR} enemyColor={ENEMY_COLOR}
         phase={phase} deploymentPositions={engine.positions} onUpdatePosition={() => {}} engagements={now?.engagements ?? []}
         playbackSpeed={speed} routingTeam={null} selectedUid={null} onSelectStack={() => {}} field={field}
         editingField={editing} onGround={onGround} ruins={NO_RUINS} battleRuins={now?.ruins ?? NO_RUINS} ground={ground}
         liveSim={live?.sim ?? null} shapes={engine.shapes}
       />
-      <div className="absolute left-3 top-3 z-20 w-[min(420px,calc(100vw-24px))] bg-black/80 border border-gray-700 rounded-lg p-3 text-xs space-y-2">
-        <div className="font-bold text-red-400">Battle test bench · real size, live engine, real ground</div>
-        <select className="w-full bg-black border border-gray-700 rounded p-1" value={preset} onChange={e => setPreset(+e.target.value)}>
+      <canvas ref={trailsCanvas} className="absolute inset-0 w-full h-full pointer-events-none z-10" />
+      <div className="absolute right-3 top-3 z-20 flex flex-col gap-1 text-xs">
+        <button data-testid="panel" className={`${btn} bg-black/80`} onClick={() => setPanel(p => !p)}>{panel ? 'Hide panel' : 'Panel'}</button>
+        <button data-testid="cam-top" className={`${btn} bg-black/80`} onClick={() => camera('top')}>Top view</button>
+        <button data-testid="cam-front" className={`${btn} bg-black/80`} onClick={() => camera('front')}>Close-up: front</button>
+        <button data-testid="cam-block" className={`${btn} bg-black/80`} onClick={() => camera('block')}>Close-up: next block</button>
+        <button data-testid="cam-worst" className={`${btn} bg-black/80`} onClick={() => camera('worst')}>Close-up: worst dot</button>
+        <div className="flex gap-1">
+          <button data-testid="cam-in" className={`${btn} bg-black/80 flex-1`} onClick={() => camera('in')}>+</button>
+          <button data-testid="cam-out" className={`${btn} bg-black/80 flex-1`} onClick={() => camera('out')}>−</button>
+        </div>
+        <button data-testid="trails" className={`${btn} bg-black/80 ${showTrails ? 'text-yellow-400 border-yellow-500' : ''}`} onClick={() => setShowTrails(t => !t)}>Trails (last 1 s)</button>
+        {manual && <button data-testid="step" className={`${btn} bg-black/80`} onClick={() => stepManual(FRAME_MS)}>Step 1 frame</button>}
+      </div>
+      {panel && (
+      <div className="absolute left-3 top-3 z-20 w-[min(440px,calc(100vw-24px))] bg-black/80 border border-gray-700 rounded-lg p-3 text-xs space-y-2">
+        <div className="font-bold text-red-400">Battle test bench · live engine, real Riga ground</div>
+        <div className="flex gap-2">
+          <select data-testid="engine" className="flex-1 bg-black border border-gray-700 rounded p-1" value={engineKind} onChange={e => setEngineKind(e.target.value as Engine)}>
+            <option value="blocks">Campaign battles (fixed-size blocks)</option>
+            <option value="real">Real size (?realhost)</option>
+          </select>
+        </div>
+        <select data-testid="preset" className="w-full bg-black border border-gray-700 rounded p-1" value={preset} onChange={e => setPreset(+e.target.value)}>
           {PRESETS.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
         </select>
         <div className="flex gap-2">
-          <select className="flex-1 bg-black border border-gray-700 rounded p-1" value={spot} onChange={e => setSpot(+e.target.value)}>
+          <select data-testid="spot" className="flex-1 bg-black border border-gray-700 rounded p-1" value={spot} onChange={e => setSpot(+e.target.value)}>
             {SPOTS.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
           </select>
           <select className="bg-black border border-gray-700 rounded p-1" value={quality} onChange={e => setQuality(e.target.value as GraphicsQuality)} title="Soldiers drawn (graphics setting)">
@@ -185,19 +452,26 @@ export const MapBattlePage = () => {
           </select>
         </div>
         <div className="flex gap-1 flex-wrap items-center">
-          <button className="px-3 py-1 rounded bg-red-900 border border-red-700 disabled:opacity-40" disabled={!editing} onClick={fight}>Fight</button>
+          <button data-testid="fight" className="px-3 py-1 rounded bg-red-900 border border-red-700 disabled:opacity-40" disabled={!editing} onClick={fight}>Fight</button>
           <button className="px-3 py-1 rounded border border-gray-600" onClick={() => setPaused(p => !p)}>{paused ? 'Resume' : 'Pause'}</button>
           {SPEEDS.map(s => <button key={s} className={`px-2 py-1 rounded border ${s === speed ? 'border-yellow-500 text-yellow-400' : 'border-gray-700'}`} onClick={() => setSpeed(s)}>{s}×</button>)}
         </div>
         <div className="text-gray-400">
-          Field {fmt(field.place.widthM)} × {fmt(field.place.depthM)} m · undead {fmt(men(player))} vs {fmt(men(enemy))}
+          Field {fmt(field.place.widthM)} × {fmt(field.place.depthM)} m · undead {fmt(men(player))} vs {fmt(men(enemy))} · seed {seed}{manual ? ' · manual clock' : ''}
         </div>
         <div className="text-gray-400">
           {fmt(stats.dots)} dots drawn · frame {stats.frameMs.toFixed(1)} ms (worst {stats.maxFrameMs.toFixed(0)}) · battle tick {stats.tickMs.toFixed(1)} ms (worst {stats.maxTickMs.toFixed(0)})
         </div>
         {ground && <div className="text-gray-400">Ground: {fmt(ground.buildings.length)} buildings, {fmt(ground.cols * ground.rows)} cells of {(ground.cell * geometryOf(field).mPerPx).toFixed(1)} m · fallen {b?.ruins?.fallen.length ?? 0}</div>}
+        {lastCheck && (
+          <div className="text-gray-300 font-mono leading-tight">
+            jumps {lastCheck.teleports} (fastest {lastCheck.maxMps} m/s) · zig-zag {lastCheck.jitterPct}% · overlap {lastCheck.overlapPct}% · in buildings {lastCheck.inWall}
+            <br />ranks ±{lastCheck.rankRmsP95} · speed spread {lastCheck.speedCvMax} · block step {lastCheck.anchorStepMaxM} m
+          </div>
+        )}
         <div className="text-yellow-500">{status}{b?.ended ? ` · ${b.winner === 'PLAYER' ? 'undead win' : b.winner === 'ENEMY' ? 'the living win' : 'no winner'} (${(b.reason ?? '').toLowerCase()})` : ''}</div>
       </div>
+      )}
     </div>
   );
 };

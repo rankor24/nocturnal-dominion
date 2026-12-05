@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "battle:stress": "node scripts/battle-stress.mjs",
-    "battle:matchups": "node scripts/battle-matchups.mjs"
+    "battle:matchups": "node scripts/battle-matchups.mjs",
+    "battle:motion": "node scripts/battle-motion.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.37.0",
