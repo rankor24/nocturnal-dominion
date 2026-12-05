@@ -43,3 +43,16 @@ Rout (3,000 vs 1,500, `motion-baseline-3k-rout.json`), 32x (`motion-baseline-3k-
 ## Not tested
 
 Real-size mode; deployment by hand; flying units' look; arrows and spells (only seen in passing); phone screen sizes; the campaign screen itself (the bench uses the same view component, live engine and ground code, not the campaign's field scouting).
+
+## Boris's own recording, frame by frame (added 2026-12-06)
+
+Recording: `C:\Users\Boris\Videos\LLM-Captures\OhMyGame_2pHfB3ZoAi-20261205-231320-2ae1f5f12c\` (ShareX + Boris's `Code/Personal/llm-video-capture` packer: `video.mp4` 2:02 at 30 fps, 2000 x 1248, five storyboard sheets of 12 frames). What it shows: the test bench in **real-size mode** (the mode switched off for campaign battles on 2026-11-29), mixed undead 285,000 vs Vampire Hunters Dominion on Esplanāde, field 1,296 x 777 m, MEDIUM (6,624 dots), speeds 1x to 16x, camera moved by hand.
+
+How it was read: all 60 storyboard frames; then the 25 stretches where the camera holds still (found by measuring the change between consecutive frames, under 1.2 grey levels on average); in those, strips of 8 consecutive frames (1/30 s apart) and one-second motion-trail images (ffmpeg `lagfun`, every dot's last second as a streak).
+
+1. **A regiment stretched across the Daugava.** From 0:55 to about 2:30 of battle the Skeleton Archer regiment (85,500) is a straight line three dots wide, about 1.5 km long, from the battle across the river to the far bank; its label sits on the water (`boris-rec-01`). At 2:34 it is back at the fight as a cloud. Same cause as finding 1 above, in the real-size code: `formations.ts fitRealToGround` drops a piece to as few as 3 files to pass a gap, and the ranks behind run straight back through water and buildings.
+2. **Every marching soldier snakes left and right.** In the trail images every dot draws an S-curve while it advances (`boris-rec-02`, 4x speed, and `boris-rec-03` at 59.5 s and 95 s, 1x). Cause: the march sway in `crowd.ts` (`sway = sin(t * 0.004 + phase)`), finding 3 above.
+3. **Standing troops wriggle in place.** Crossbowmen holding their ground draw worm-shaped loops (`boris-rec-03`, 59.5 s and 104.5 s): the wave along the ranks, finding 3.
+4. **No blocks, only clouds.** At real size on MEDIUM one dot stands for about 13 men, and each regiment is a loose cloud with uneven gaps; at the contact the two sides' dots mix (`boris-rec-05`). In the street close-up the dots are about 2 m wide blobs that hop a little every frame and cross each other (`boris-rec-04`, 81 s).
+5. **Regiments smeared into long diagonal bands** (95 to 105 s): the archers spread along a diagonal ribbon across the park, not a block.
+6. **Buildings come down.** The cathedral in Esplanāde park is rubble by 4:01 of battle; 28 buildings had fallen by the end (Boris said on 2026-11-28 that this is acceptable).
