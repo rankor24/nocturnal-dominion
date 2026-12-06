@@ -23,9 +23,14 @@ const lines = LINES_DEFAULT || url?.get('motion') === 'lines';
 /** `flow`: free walk (lib/battle/flowCrowd.ts): every soldier on foot walks the streets by himself and the rules measure
  *  each block from its men. URL `?motion=flow`. Off in the game. */
 const flow = url?.get('motion') === 'flow';
+/** With `flow`: regiments keep formation on open ground and break into free walk only where it is tight (parks, squares
+ *  and parking lots in step, streets in a stream; lib/battle/flowCrowd.ts, "formed"). On by default with `flow`;
+ *  `?motion=flow&form=off` gives the pure free walk to compare. */
+const formed = url?.get('form') !== 'off';
 export const MOTION = {
   lines,
   flow,
+  formed,
   ownCount: lines || flow || (url?.has('owncount') ?? false),
   streetFix: STREET_FIX_DEFAULT || (url?.has('streetfix') ?? false),
 };

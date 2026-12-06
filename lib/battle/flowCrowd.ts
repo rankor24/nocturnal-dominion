@@ -1,5 +1,6 @@
 import type { Formation } from './formations';
 import { slotPosition } from './formations';
+import { MOTION } from './motion';
 import type { Nav, SeededField } from './nav';
 import type { BattleParticle, Team } from './types';
 
@@ -22,6 +23,20 @@ import type { BattleParticle, Team } from './types';
  *  - a routed block's men run down the field the other way, each at his own fixed pace.
  * The block the rules fight with is measured from its men (syncBlocks), so the rules and the picture never disagree.
  * Flyers keep the old block movement and follow their slots, capped.
+ *
+ * Formed on open ground (MOTION.formed, on by default; `&form=off` turns it off). Boris 2026-12-06: free walk "looks
+ * good between buildings", but in parks, parking lots and squares a regiment should keep its ranks. As in the mjgdev
+ * video (docs/research/2026-12-05-formation-numbers-and-recommendation.md 3.1 and 6.2 step 7) each regiment is in one of
+ * two modes, decided once per rules tick:
+ *  - FORMED: the regiment has its own front-middle point (the anchor) that walks the route field; every man has a
+ *    place (slot) in a grid of ranks and files behind it and walks to it. The anchor waits while the men are out of
+ *    their places (dressing the ranks), turns no faster than its flank can walk, and stops at arm's length from the
+ *    enemy, where the front rank goes at the foe man to man and the ranks behind keep their places.
+ *  - LOOSE: free walk as above (a stream through the streets).
+ *  FORMED -> narrower FORMED -> LOOSE when the ground a few metres ahead does not fit the block (tested on the real
+ *  building cells under its outline); LOOSE -> FORMED only when, ahead of the leading men, the outline fits AND the
+ *  route stays open for a long stretch after it (REFORM_LOOK) for REFORM_MS in a row. The long look is the "be smart
+ *  about it" part: a regiment between two narrow places stays in its stream instead of forming up for a few seconds.
  */
 
 /** 0..1 from an integer, fixed per man. */
@@ -50,6 +65,26 @@ const CLOSE_IN = 2.5;
 
 /** Most a measured block's facing turns per rules tick (0.15 rad = 8.6 degrees per 100 ms). */
 const TURN_PER_TICK = 0.15;
+
+// Formed on open ground (MOTION.formed). Distances in nav cells (2 m on the real map) unless said otherwise.
+/** A block breaks ranks when its outline does not fit this far ahead along its way. */
+const BREAK_LOOK = 3;
+/** A loose block forms up only if its outline fits all along this much of its way ahead (about 50 m). */
+const REFORM_LOOK = 25;
+/** ...for this long in a row, battle ms (so one open courtyard between two streets is not enough). */
+const REFORM_MS = 1500;
+/** Share of the outline that may stand on buildings or water and still "fit" (a lamp post's cell, a corner). */
+const TIGHT = 0.03;
+/** Narrower shapes tried, as a share of the deployed frontage, before breaking ranks. */
+const NARROW = [1, 0.7, 0.5];
+/** A man counts as "in his place" within this many spacings of his slot (for the anchor's dressing wait). */
+const IN_PLACE = 2.5;
+/** Battle ms a man takes to close the gap to his slot (the pull's time constant). */
+const SLOT_MS = 500;
+/** A block's gather field (for men cut off from their places) is grown again this often while needed, battle ms. */
+const GATHER_MS = 2000;
+/** Every block's men get their slots handed out again this often while formed (closes the holes left by the dead). */
+const RESLOT_MS = 2000;
 
 const TEAMS: Team[] = ['PLAYER', 'ENEMY'];
 
@@ -127,6 +162,326 @@ export class FlowCrowd {
     this.hasTrue = false;
     this.snapShown = false;
     this.everMeasured = false;
+    const nf = formations.length;
+    this.formed = new Uint8Array(nf);
+    this.formInit = false;
+    this.ax = new Float64Array(nf); this.ay = new Float64Array(nf);
+    this.hx = new Float64Array(nf); this.hy = new Float64Array(nf);
+    this.avx = new Float64Array(nf); this.avy = new Float64Array(nf);
+    this.files = new Int32Array(nf); this.ranks = new Int32Array(nf); this.lastRank = new Int32Array(nf);
+    this.clearMs = new Float64Array(nf); this.wideMs = new Float64Array(nf); this.reslotMs = new Float64Array(nf);
+    this.coh = new Float64Array(nf).fill(1);
+    this.cohIn = new Int32Array(nf); this.cohAll = new Int32Array(nf); this.errSum = new Float64Array(nf);
+    this.leadD = new Float64Array(nf).fill(Infinity); this.leadX = new Float64Array(nf); this.leadY = new Float64Array(nf);
+    this.fslot = new Int32Array(particleCount);
+    this.slotScratch = new Int32Array(particleCount);
+    this.cutOff = new Uint8Array(particleCount);
+    this.gather = new Array(nf).fill(undefined);
+    this.gatherMs = new Float64Array(nf).fill(Infinity);
+    this.cutCount = new Int32Array(nf);
+  }
+
+  /** Grow (or regrow) block i's gather field from the open cells under its outline. */
+  private buildGather(i: number, f: Formation, nav: Nav) {
+    const { cols, rows, cell } = nav.g;
+    const files = this.files[i], ranks = this.ranks[i];
+    const w = Math.max(1, files - 1) * f.gap0, d = Math.max(0, ranks - 1) * f.gapY0;
+    const na = Math.max(2, Math.ceil(w / cell) + 1), nd = Math.max(2, Math.ceil(d / cell) + 1);
+    const seeds: number[] = [];
+    for (let a = 0; a < na; a++) for (let b = 0; b < nd; b++) {
+      const lat = (a / (na - 1) - 0.5) * w, back = (b / (nd - 1)) * d;
+      const x = this.ax[i] - this.hy[i] * lat - this.hx[i] * back, y = this.ay[i] + this.hx[i] * lat - this.hy[i] * back;
+      const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows || nav.blocked(x, y)) continue;
+      seeds.push(cy * cols + cx);
+    }
+    this.gather[i] = seeds.length ? nav.seededField(seeds, seeds.length, this.gather[i]) : undefined;
+    this.gatherMs[i] = 0;
+  }
+
+
+  // ---------------------------------------------------------------- formed on open ground (MOTION.formed)
+  /** Per block: 1 = formed (men hold slots round the anchor), 0 = loose (free walk). Read by the test bench. */
+  formed = new Uint8Array(0);
+  private formInit = false;
+  /** Anchor (front middle, true px), heading (unit) and the anchor's velocity this sub-step (px/ms). */
+  private ax = new Float64Array(0);
+  private ay = new Float64Array(0);
+  private hx = new Float64Array(0);
+  private hy = new Float64Array(0);
+  private avx = new Float64Array(0);
+  private avy = new Float64Array(0);
+  /** Files (men abreast), ranks and men in the last rank, as the slots were last handed out. */
+  private files = new Int32Array(0);
+  private ranks = new Int32Array(0);
+  private lastRank = new Int32Array(0);
+  private clearMs = new Float64Array(0);
+  private wideMs = new Float64Array(0);
+  private reslotMs = new Float64Array(0);
+  /** Share of a formed block's men in their place (last sub-step), and the counts it is made from. */
+  private coh = new Float64Array(0);
+  private cohIn = new Int32Array(0);
+  private cohAll = new Int32Array(0);
+  /** Sum of the men's distances from their slots in spacings (last sub-step), for the test bench. */
+  private errSum = new Float64Array(0);
+  /** A block's leading man (lowest route cost) in the last sub-step: where a loose block would form up. */
+  private leadD = new Float64Array(0);
+  private leadX = new Float64Array(0);
+  private leadY = new Float64Array(0);
+  /** Each man's slot in his formed block. */
+  private fslot = new Int32Array(0);
+  /** 1 = this man is cut off from his slot by a wall and walks the block's gather field until he is close. */
+  private cutOff = new Uint8Array(0);
+  /** Per formed block with men cut off: a route field grown from the ground under its outline (rebuilt every
+   *  GATHER_MS while needed), so a man deployed behind a building finds his way round it to his place. */
+  private gather: (SeededField | undefined)[] = [];
+  private gatherMs = new Float64Array(0);
+  private cutCount = new Int32Array(0);
+
+  /** Is this block one the formed mode handles (a real piece on foot)? */
+  private formable(f: Formation) { return MOTION.formed && f.real && !f.isFlying; }
+
+  /** Share (0..1) of a block outline with its front middle at (x, y), facing (hx, hy), standing on closed ground. */
+  private footprint(nav: Nav, x: number, y: number, hx: number, hy: number, w: number, d: number): number {
+    const c = nav.g.cell;
+    const na = Math.min(13, Math.max(2, Math.ceil(w / c) + 1)), nd = Math.min(7, Math.max(2, Math.ceil(d / c) + 1));
+    let b = 0;
+    for (let i = 0; i < na; i++) {
+      const lat = (i / (na - 1) - 0.5) * w;
+      for (let j = 0; j < nd; j++) {
+        const back = (j / (nd - 1)) * d;
+        if (nav.blocked(x - hy * lat - hx * back, y + hx * lat - hy * back)) b++;
+      }
+    }
+    return b / (na * nd);
+  }
+
+  /**
+   * Does a block outline (w x d px) fit all along the way from (x, y) for `look` cells? The front walks down the route
+   * field one cell at a time, the outline turned to the way there. Stops early where the enemy is (route cost near 0).
+   */
+  private fitsAlong(nav: Nav, fl: SeededField, x: number, y: number, hx: number, hy: number, w: number, d: number, look: number): boolean {
+    const c = nav.g.cell;
+    let px = x, py = y, ux = hx, uy = hy;
+    const dir = scratchDir;
+    for (let s = 0; s <= look; s++) {
+      if (this.footprint(nav, px, py, ux, uy, w, d) > TIGHT) return false;
+      const fd = nav.flowAt(fl, px, py, dir);
+      if (!Number.isFinite(fd) || fd < 2) break;
+      if (dir.x || dir.y) { ux = dir.x; uy = dir.y; }
+      px += ux * c; py += uy * c;
+    }
+    return true;
+  }
+
+  /** Frontage and depth (px) of block i formed `files` wide with `n` men. */
+  private shapeOf(f: Formation, files: number, n: number) {
+    return { w: Math.max(1, files - 1) * f.gap0, d: Math.max(0, Math.ceil(n / files) - 1) * f.gapY0 };
+  }
+
+  /** Hand out the slots of block `bi`: the men nearest the front take the front rank, left to right, and so on back. */
+  private assignSlots(ps: BattleParticle[], bi: number, files: number) {
+    let n = 0;
+    for (let k = 0; k < ps.length; k++) { const p = ps[k]; if (!p.dead && p.stackIndex === bi) n++; }
+    if (!n) return;
+    const idx = new Uint32Array(n), along = new Float64Array(n), lat = new Float64Array(n);
+    const hx = this.hx[bi], hy = this.hy[bi], ax = this.ax[bi], ay = this.ay[bi];
+    for (let k = 0, j = 0; k < ps.length; k++) {
+      const p = ps[k];
+      if (p.dead || p.stackIndex !== bi) continue;
+      const dx = p.x - ax, dy = p.y - ay;
+      idx[j] = j; along[j] = dx * hx + dy * hy; lat[j] = -dx * hy + dy * hx;
+      this.slotScratch[j] = k;
+      j++;
+    }
+    const man = this.slotScratch.slice(0, n);
+    idx.sort((a, b) => along[b] - along[a]);
+    files = Math.max(1, Math.min(files, n));
+    const ranks = Math.ceil(n / files);
+    for (let r = 0; r < ranks; r++) {
+      const rank = idx.subarray(r * files, Math.min(n, (r + 1) * files)).sort((a, b) => lat[a] - lat[b]);
+      for (let c = 0; c < rank.length; c++) this.fslot[man[rank[c]]] = r * files + c;
+    }
+    this.files[bi] = files; this.ranks[bi] = ranks; this.lastRank[bi] = n - files * (ranks - 1);
+    this.reslotMs[bi] = 0;
+  }
+  private slotScratch = new Int32Array(0);
+
+  /** World position of slot `slot` of formed block `bi`. */
+  private slotOf(f: Formation, bi: number, slot: number, out: { x: number; y: number }) {
+    const files = this.files[bi], r = Math.floor(slot / files), c = slot % files;
+    const inRank = r < this.ranks[bi] - 1 ? files : this.lastRank[bi];
+    const lat = (c - (inRank - 1) / 2) * f.gap0, back = r * f.gapY0;
+    out.x = this.ax[bi] - this.hy[bi] * lat - this.hx[bi] * back;
+    out.y = this.ay[bi] + this.hx[bi] * lat - this.hy[bi] * back;
+  }
+
+  /** Living men of each block, on foot. */
+  private counts(ps: BattleParticle[], n: number) {
+    const cnt = new Int32Array(n);
+    for (const p of ps) if (!p.dead && !p.isFlying) cnt[p.stackIndex]++;
+    return cnt;
+  }
+
+  /** First tick: every real block on foot starts formed where its men stand (if the ground there fits it). */
+  private initFormed(ps: BattleParticle[], forms: Formation[], nav: Nav) {
+    const n = forms.length, cnt = this.counts(ps, n);
+    const sx = new Float64Array(n), sy = new Float64Array(n);
+    for (const p of ps) if (!p.dead && !p.isFlying) { sx[p.stackIndex] += p.x; sy[p.stackIndex] += p.y; }
+    const front = new Float64Array(n).fill(-Infinity);
+    for (const p of ps) {
+      if (p.dead || p.isFlying) continue;
+      const f = forms[p.stackIndex], b = p.stackIndex;
+      const a = (p.x - sx[b] / cnt[b]) * f.fx + (p.y - sy[b] / cnt[b]) * f.fy;
+      if (a > front[b]) front[b] = a;
+    }
+    for (let i = 0; i < n; i++) {
+      const f = forms[i];
+      this.formed[i] = 0;
+      if (!this.formable(f) || !cnt[i]) continue;
+      this.hx[i] = f.fx; this.hy[i] = f.fy;
+      this.ax[i] = sx[i] / cnt[i] + f.fx * front[i];
+      this.ay[i] = sy[i] / cnt[i] + f.fy * front[i];
+      const files = Math.min(f.baseFiles, cnt[i]);
+      const { w, d } = this.shapeOf(f, files, cnt[i]);
+      if (this.footprint(nav, this.ax[i], this.ay[i], f.fx, f.fy, w, d) > TIGHT) continue;
+      this.assignSlots(ps, i, files);
+      this.formed[i] = 1;
+      this.gatherMs[i] = Infinity;
+    }
+    this.formInit = true;
+  }
+
+  /** Once per rules tick: which blocks hold formation, which walk free (the hysteresis lives here). */
+  private updateModes(ps: BattleParticle[], forms: Formation[], nav: Nav, ms: number) {
+    const cnt = this.counts(ps, forms.length);
+    const dir = scratchDir;
+    for (let i = 0; i < forms.length; i++) {
+      const f = forms[i];
+      if (!this.formable(f)) continue;
+      const n = cnt[i];
+      const fl = this.fields[f.team === 'PLAYER' ? 0 : 1];
+      if (!n || f.state === 'ROUTING' || f.routing) { this.formed[i] = 0; this.clearMs[i] = 0; continue; }
+      if (!fl) continue;
+      const hold = Math.max(f.contactPx, f.gap0 * HOLD);
+      const base = Math.min(f.baseFiles, n);
+      const options = NARROW.map(k => Math.max(Math.min(6, base), Math.round(base * k))).filter((v, k, a) => a.indexOf(v) === k);
+      if (this.formed[i]) {
+        this.reslotMs[i] += ms;
+        this.gatherMs[i] += ms;
+        if (this.cutCount[i] > 0 && this.gatherMs[i] >= GATHER_MS) this.buildGather(i, f, nav);
+        if (this.anchorStopped(f, i, hold)) {
+          // Standing (in range, in contact): the ground does not matter, only the dead leave holes to close.
+          if (this.holes(i, n)) this.assignSlots(ps, i, this.files[i]);
+          continue;
+        }
+        const cur = this.files[i];
+        const s0 = this.shapeOf(f, cur, n);
+        if (!this.fitsAlong(nav, fl, this.ax[i], this.ay[i], this.hx[i], this.hy[i], s0.w, s0.d, BREAK_LOOK)) {
+          // Does not fit: narrower first (fewer files, more ranks), and only if nothing fits, break ranks.
+          const narrower = options.find(o => o < cur && (() => { const s = this.shapeOf(f, o, n); return this.fitsAlong(nav, fl, this.ax[i], this.ay[i], this.hx[i], this.hy[i], s.w, s.d, BREAK_LOOK); })());
+          if (narrower !== undefined) this.assignSlots(ps, i, narrower);
+          else { this.formed[i] = 0; this.clearMs[i] = 0; }
+          this.wideMs[i] = 0;
+          continue;
+        }
+        // Narrowed for a gap: widen back only once the wider shape fits the long look, for a while.
+        const wider = options.find(o => o > cur && (() => { const s = this.shapeOf(f, o, n); return this.fitsAlong(nav, fl, this.ax[i], this.ay[i], this.hx[i], this.hy[i], s.w, s.d, REFORM_LOOK); })());
+        if (wider !== undefined) {
+          this.wideMs[i] += ms;
+          if (this.wideMs[i] >= REFORM_MS) { this.assignSlots(ps, i, wider); this.wideMs[i] = 0; }
+        } else this.wideMs[i] = 0;
+        if (this.holes(i, n)) this.assignSlots(ps, i, this.files[i]);
+        continue;
+      }
+      // Loose: form up ahead of the leading man, if there is room there and for a long way after it.
+      if (!Number.isFinite(this.leadD[i]) || f.contact < hold * CLOSE_IN * 4) { this.clearMs[i] = 0; continue; }
+      const lx = this.leadX[i], ly = this.leadY[i];
+      const fd = nav.flowAt(fl, lx, ly, dir);
+      if (!Number.isFinite(fd) || !(dir.x || dir.y)) { this.clearMs[i] = 0; continue; }
+      let ux = dir.x, uy = dir.y;
+      let chosen = -1, cx = 0, cy = 0;
+      // First where it stands (its measured front, facing its foe), so a block that only brushed a corner forms up
+      // without a step; standing still that is all it needs, on the move the way after it must be open too.
+      const standing = this.anchorStopped(f, i, hold);
+      for (const o of options) {
+        const s = this.shapeOf(f, o, n);
+        if (standing ? this.footprint(nav, f.x, f.y, f.fx, f.fy, s.w, s.d) > TIGHT : !this.fitsAlong(nav, fl, f.x, f.y, f.fx, f.fy, s.w, s.d, REFORM_LOOK)) continue;
+        chosen = o; cx = f.x; cy = f.y; ux = f.fx; uy = f.fy;
+        break;
+      }
+      // Then ahead of its leading man: a stream coming out of a street forms up in the open in front of it.
+      if (chosen < 0 && !standing) for (const o of options) {
+        const s = this.shapeOf(f, o, n);
+        const ahead = s.d + f.gapY0 * 2;
+        const x = lx + ux * ahead, y = ly + uy * ahead;
+        if (!nav.clear(lx, ly, x, y, f.gap0)) continue;
+        if (!this.fitsAlong(nav, fl, x, y, ux, uy, s.w, s.d, REFORM_LOOK)) continue;
+        chosen = o; cx = x; cy = y;
+        break;
+      }
+      if (chosen < 0) { this.clearMs[i] = 0; continue; }
+      this.clearMs[i] += ms;
+      if (this.clearMs[i] < REFORM_MS) continue;
+      this.ax[i] = cx; this.ay[i] = cy; this.hx[i] = ux; this.hy[i] = uy;
+      this.avx[i] = 0; this.avy[i] = 0;
+      this.assignSlots(ps, i, chosen);
+      this.formed[i] = 1; this.clearMs[i] = 0; this.wideMs[i] = 0; this.coh[i] = 0; this.gatherMs[i] = Infinity;
+    }
+  }
+
+  /** Enough of a formed block's men have fallen since its slots were handed out to close the ranks (not more often than RESLOT_MS). */
+  private holes(i: number, n: number) {
+    const had = (this.ranks[i] - 1) * this.files[i] + this.lastRank[i];
+    return this.reslotMs[i] >= RESLOT_MS && had - n >= Math.max(1, had * 0.02);
+  }
+
+  /** A formed block's anchor stands: shooters in range, or melee at arm's length (its front rank already went at them). */
+  private anchorStopped(f: Formation, i: number, hold: number) {
+    void i;
+    if (f.role !== 'MELEE') return f.state === 'HOLDING';
+    return f.state === 'ENGAGED' || f.contact <= hold;
+  }
+
+  /** Test bench / headless runs: a formed block's share of men in place, anchor speed (px/ms) and heading. */
+  formedInfo(i: number) {
+    return { dressed: this.coh[i], slotErr: this.cohAll[i] ? this.errSum[i] / this.cohAll[i] : 0, speed: Math.hypot(this.avx[i], this.avy[i]), hx: this.hx[i], hy: this.hy[i], files: this.files[i], ranks: this.ranks[i] };
+  }
+
+  /** Every sub-step: walk each formed block's anchor down its route, waiting for its men and wheeling slowly. */
+  private stepAnchors(forms: Formation[], ms: number, nav: Nav) {
+    const dir = scratchDir;
+    for (let i = 0; i < forms.length; i++) {
+      this.avx[i] = 0; this.avy[i] = 0;
+      if (!this.formed[i]) continue;
+      const f = forms[i];
+      const fl = this.fields[f.team === 'PLAYER' ? 0 : 1];
+      const hold = Math.max(f.contactPx, f.gap0 * HOLD);
+      if (!fl || this.anchorStopped(f, i, hold)) continue;
+      const fd = nav.flowAt(fl, this.ax[i], this.ay[i], dir);
+      if (!Number.isFinite(fd) || !(dir.x || dir.y)) continue;
+      // Wheel toward the way, no faster than the outer flank can walk.
+      const half = Math.max(f.gap0, ((this.files[i] - 1) * f.gap0) / 2);
+      const ang = Math.atan2(this.hx[i] * dir.y - this.hy[i] * dir.x, this.hx[i] * dir.x + this.hy[i] * dir.y);
+      const most = (f.speed * ms) / half;
+      const turn = Math.max(-most, Math.min(most, ang));
+      const c = Math.cos(turn), s = Math.sin(turn);
+      const hx = this.hx[i] * c - this.hy[i] * s, hy = this.hx[i] * s + this.hy[i] * c, hl = Math.hypot(hx, hy) || 1;
+      this.hx[i] = hx / hl; this.hy[i] = hy / hl;
+      // March at the pace of the slower men, slower while wheeling, and wait while the ranks are out of order.
+      const dress = Math.max(0, Math.min(1, (this.coh[i] - 0.45) / 0.4));
+      const wheel = Math.max(0.2, Math.cos(ang));
+      const v = f.speed * 0.93 * Math.min(1, nav.pace(this.ax[i], this.ay[i])) * dress * wheel;
+      if (v <= 0) continue;
+      let nx = this.ax[i] + this.hx[i] * v * ms, ny = this.ay[i] + this.hy[i] * v * ms;
+      if (nav.blocked(nx, ny)) {
+        // The front middle met a corner: step the way the route goes instead (the outline test breaks ranks if it must).
+        nx = this.ax[i] + dir.x * v * ms; ny = this.ay[i] + dir.y * v * ms;
+        if (nav.blocked(nx, ny)) continue;
+      }
+      this.avx[i] = (nx - this.ax[i]) / ms; this.avy[i] = (ny - this.ay[i]) / ms;
+      this.ax[i] = nx; this.ay[i] = ny;
+    }
   }
 
   /** Put the true positions into the particles (keeping the drawn ones aside) for the code below, which reads p.x / p.y. */
@@ -261,6 +616,10 @@ export class FlowCrowd {
       this.snapped = true;
       this.snapShown = true; // before the first frame of the fight: draw them where they now stand, no glide through walls
     }
+    if (nav && MOTION.formed) {
+      if (!this.formInit) this.initFormed(ps, forms, nav);
+      else this.updateModes(ps, forms, nav, ms);
+    }
     for (let left = ms; left > 1e-6; left -= SUBSTEP_MS) this.substep(ps, forms, Math.min(SUBSTEP_MS, left), nav);
     this.swapOut(ps);
   }
@@ -273,6 +632,11 @@ export class FlowCrowd {
       }
     }
     this.sort(ps);
+    const formedOn = !!nav && MOTION.formed && this.formInit;
+    if (formedOn) {
+      this.stepAnchors(forms, ms, nav!);
+      this.leadD.fill(Infinity); this.cohIn.fill(0); this.cohAll.fill(0); this.errSum.fill(0); this.cutCount.fill(0);
+    }
     const dir = { x: 0, y: 0 };
     const slot = { x: 0, y: 0 };
     for (let i = 0; i < ps.length; i++) {
@@ -304,9 +668,41 @@ export class FlowCrowd {
         const fd = nav && fl0 ? nav.flowAt(fl0, p.x, p.y, dir) : 0;
         const near = !nav || !fl0 || fd * nav.g.cell * 0.55 <= hold * CLOSE_IN + this.cell ? this.nearestEnemy(ps, 1 - t, p.x, p.y, hold * CLOSE_IN) : -1;
         const shooterInRange = f.role !== 'MELEE' && f.state === 'HOLDING';
-        if (shooterInRange) {
+        const b = p.stackIndex;
+        if (formedOn && Number.isFinite(fd) && fd < this.leadD[b]) { this.leadD[b] = fd; this.leadX[b] = p.x; this.leadY[b] = p.y; }
+        // Formed men break ranks only for a foe on foot: a dragon overhead is no reason to leave the line.
+        const fighting = !shooterInRange && near >= 0 && near_d2 < (hold * CLOSE_IN) ** 2 && !(formedOn && this.formed[b] && ps[near].isFlying);
+        if (formedOn && this.formed[b] && !fighting) {
+          // Formed: walk to his place in the ranks, moving with the block (its anchor's velocity) plus the pull.
+          this.slotOf(f, b, this.fslot[i], slot);
+          const ex = slot.x - p.x, ey = slot.y - p.y, d = Math.hypot(ex, ey);
+          const g = Math.max(f.gap0, f.gapY0);
+          this.cohAll[b]++;
+          this.errSum[b] += d / g;
+          if (d < g * IN_PLACE) this.cohIn[b]++;
+          // Far from it with a wall in between (deployed behind a building, or coming out of a street): he walks the
+          // block's gather field round the wall until he is close, then straight to his place.
+          if (nav && d > g * 4) {
+            const c3 = Math.min(1, (nav.g.cell * 2) / Math.max(d, 1e-6));
+            this.cutOff[i] = nav.blocked(p.x + ex * c3, p.y + ey * c3) || nav.blocked(p.x + ex * 0.5, p.y + ey * 0.5) ? 1 : 0;
+          } else this.cutOff[i] = 0;
+          const gf = this.cutOff[i] ? this.gather[b] : undefined;
+          if (this.cutOff[i]) this.cutCount[b]++;
+          let gd = Infinity;
+          if (gf && nav) gd = nav.flowAt(gf, p.x, p.y, gdir);
+          if (this.cutOff[i] && nav && ((Number.isFinite(gd) && (gdir.x || gdir.y)) || (fl0 && Number.isFinite(fd) && (dir.x || dir.y)))) {
+            const u = Number.isFinite(gd) && (gdir.x || gdir.y) ? gdir : dir;
+            const v = pace * nav.pace(p.x, p.y);
+            wx = this.avx[b] + u.x * v; wy = this.avy[b] + u.y * v;
+          } else {
+            wx = this.avx[b] + ex / SLOT_MS; wy = this.avy[b] + ey / SLOT_MS;
+            // A man already in place does not run to the last centimetre: never faster than a brisk walk to close in.
+            const wl0 = Math.hypot(wx, wy), cap = Math.hypot(this.avx[b], this.avy[b]) + pace * (d < g ? 0.6 : 1.4);
+            if (wl0 > cap) { wx *= cap / wl0; wy *= cap / wl0; }
+          }
+        } else if (shooterInRange) {
           // stand
-        } else if (near >= 0 && near_d2 < (hold * CLOSE_IN) ** 2) {
+        } else if (fighting) {
           if (near_d2 > hold * hold) {
             const q = ps[near];
             const d = Math.sqrt(near_d2);
@@ -326,7 +722,7 @@ export class FlowCrowd {
 
       // Keep a man's distance from his own side.
       if (!p.isFlying) {
-        const r = f.gap0 * PERSONAL;
+        const r = (formedOn && this.formed[p.stackIndex] ? Math.min(f.gap0, f.gapY0) : f.gap0) * PERSONAL;
         this.separation(ps, p.team === 'PLAYER' ? 0 : 1, i, r, sep);
         wx += sep.x * pace * 1.2;
         wy += sep.y * pace * 1.2;
@@ -348,6 +744,7 @@ export class FlowCrowd {
       else if (!nav.blocked(p.x, ny)) { p.y = ny; p.vx *= 0.3; }
       else { p.vx *= 0.3; p.vy *= 0.3; }
     }
+    if (formedOn) for (let b = 0; b < forms.length; b++) if (this.cohAll[b]) this.coh[b] = this.cohIn[b] / this.cohAll[b];
   }
 
   /** Nearest living soldier of side `t` within the 3 x 3 grid cells round (x, y); its squared distance in `near_d2`. */
@@ -521,3 +918,5 @@ export class FlowCrowd {
 // Scratch shared by the methods above (one crowd steps at a time).
 let near_d2 = Infinity;
 const sep = { x: 0, y: 0 };
+const scratchDir = { x: 0, y: 0 };
+const gdir = { x: 0, y: 0 };

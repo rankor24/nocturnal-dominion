@@ -467,7 +467,7 @@ export const MapBattlePage = () => {
         </div>
         {ground && <div className="text-gray-400">Ground: {fmt(ground.buildings.length)} buildings, {fmt(ground.cols * ground.rows)} cells of {(ground.cell * geometryOf(field).mPerPx).toFixed(1)} m · fallen {b?.ruins?.fallen.length ?? 0}</div>}
         <div className="text-gray-400">
-          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.flow ? 'free walk (trial, ?motion=flow)' : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
+          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
           {MOTION.ownCount ? ' · own count' : ''}{MOTION.streetFix ? ' · street fix' : ''}
         </div>
         {MOTION.lines && (
