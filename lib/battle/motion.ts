@@ -26,9 +26,14 @@ const lines = LINES_DEFAULT || url?.get('motion') === 'lines';
  *  core when the page allows it. URL `?motion=swarm` (with `far=4`: men far from any foe step every 4th tick). Off in the game. */
 const swarm = url?.get('motion') === 'swarm';
 const flow = url?.get('motion') === 'flow' || swarm;
+/** With `flow`: regiments keep formation on open ground and break into free walk only where it is tight (parks, squares
+ *  and parking lots in step, streets in a stream; lib/battle/flowCrowd.ts, "formed"). On by default with `flow`;
+ *  `?motion=flow&form=off` gives the pure free walk to compare. (Not in the swarm crowd yet.) */
+const formed = url?.get('form') !== 'off';
 export const MOTION = {
   lines,
   flow,
+  formed,
   swarm,
   /** Far men step every 4th tick (swarm only). URL `far=4`. */
   far4: url?.get('far') === '4',

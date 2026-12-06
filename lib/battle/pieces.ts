@@ -44,7 +44,8 @@ export const piecesFromMemory = (army: ArmyStack[], memory: RememberedPiece[] | 
     const shareSum = mine.reduce((a, m) => a + m.share, 0);
     let left = s.count;
     mine.forEach((m, i) => {
-      const count = i === mine.length - 1 ? left : Math.max(1, Math.min(left - (mine.length - 1 - i), Math.round((s.count * m.share) / shareSum)));
+      // Never more men than the stack has left: with fewer survivors than remembered pieces, the last pieces get none.
+      const count = Math.min(left, i === mine.length - 1 ? left : Math.max(1, Math.min(left - (mine.length - 1 - i), Math.round((s.count * m.share) / shareSum))));
       left -= count;
       if (count <= 0) return;
       out.push({ id: newId(s.uid), stackUid: s.uid, defId: s.defId, count, place: { xM: m.xM, yM: m.yM, widthM: clampWidthM(s.defId, count, m.widthM), angle: m.angle } });
