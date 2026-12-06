@@ -53,6 +53,8 @@ if (args.includes('--nopush')) swaps.push(['live.ts', 'const pi = pressure(i), p
 if (args.includes('--nojit')) swaps.push(['crowd.ts', 'let tx = slot.x + p.jx + f.fx * wave;', 'let tx = slot.x + f.fx * wave;'], ['crowd.ts', 'let ty = slot.y + p.jy + f.fy * wave;', 'let ty = slot.y + f.fy * wave;']);
 // --fitlog: every call of fitRealToGround (formations.ts): tick, block, moving, free span ahead, the shape it asks for, the slide
 if (args.includes('--fitlog')) swaps.push(['formations.ts', /(const \{ neg, pos \} = nav\.span\(f\.x \+ ux \* ahead[^\n]*\n\s*const free = neg \+ pos;)/, `$1 (globalThis.__fit ??= []).push({ tick: nav.tick, i: f.index, moving, free: free * 1, full: full * 1, neg: neg * 1, pos: pos * 1, files: f.files, kx: f.kx, ux, uy });`]);
+// with --fitlog: also every time fitRealToGround returns at once because the block moves sideways (formations.ts:179)
+if (args.includes('--fitlog')) swaps.push(['formations.ts', 'if (!along) return; // moving sideways', "if (!along) { (globalThis.__fitSide ??= []).push({ tick: nav.tick, i: f.index }); return; } // moving sideways"]);
 //   --nopushout  dots are not pushed out of buildings and water each frame (crowd.ts nav.pushOut)
 if (args.includes('--nopushout')) swaps.push(['crowd.ts', 'if (this.nav && !p.isFlying && this.nav.pushOut(p.x, p.y, open)) {', 'if (false && this.nav && this.nav.pushOut(p.x, p.y, open)) {']);
 if (args.includes('--calm')) swaps.push(['crowd.ts', 'const wave = Math.sin(', 'const wave = 0 * Math.sin('], ['crowd.ts', 'const sway = Math.sin(', 'const sway = 0 * Math.sin(']);
@@ -107,6 +109,15 @@ if (args.includes('--account')) {
       agg.push({ block: r.depths[i].block, calls: xs.length, dirTurn_p50_deg: +qq(turn, 0.5).toFixed(1), dirTurn_p90_deg: +qq(turn, 0.9).toFixed(1), over20deg_pct: +(100 * turn.filter(t => t > 20).length / Math.max(1, turn.length)).toFixed(1), freeJump_p50_m: +qq(jump, 0.5).toFixed(1), freeJump_p90_m: +qq(jump, 0.9).toFixed(1) });
     }
     console.log('march direction and free span, change between two sub-steps (25 ms), moving blocks only'); console.table(agg);
+    // Same, first fitTicks ticks only (consecutive sub-steps), plus how often the fit returned at once because the block moved sideways.
+    const lim = Number(arg('fitTicks', 30)), early = [];
+    for (const [i, xs0] of by) {
+      const xs = xs0.filter(x => x.tick <= lim), turn = [];
+      for (let k = 1; k < xs.length; k++) turn.push(Math.acos(Math.max(-1, Math.min(1, xs[k].ux * xs[k - 1].ux + xs[k].uy * xs[k - 1].uy))) * 180 / Math.PI);
+      const side = (globalThis.__fitSide ?? []).filter(x => x.i === i);
+      early.push({ block: r.depths[i].block, [`calls_ticks1to${lim}`]: xs.length, dirTurn_p50_deg: +qq(turn, 0.5).toFixed(1), over20deg_pct: +(100 * turn.filter(t => t > 20).length / Math.max(1, turn.length)).toFixed(1), lastAlongTick: xs0[xs0.length - 1]?.tick ?? '-', sidewaysReturns: side.length, firstSidewaysTick: side[0]?.tick ?? '-' });
+    }
+    console.table(early);
     console.table(rows.map(x => ({ tick: x.tick, moving: x.moving, free_m: +(x.free * m).toFixed(1), full_m: +(x.full * m).toFixed(1), leftFree_m: +(x.neg * m).toFixed(1), rightFree_m: +(x.pos * m).toFixed(1), files: x.files, kx: +x.kx.toFixed(2), dir: `${x.ux.toFixed(2)},${x.uy.toFixed(2)}` })));
   }
   const dir = arg('out', path.join(os.homedir(), '.claude', 'work', 'nd-motion-account'));

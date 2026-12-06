@@ -4,11 +4,13 @@ Diagnosis only. No game file was changed for it. The new measurements come from 
 
 **Code analysed:** commit `15b8eb2` plus the uncommitted trial code in the working tree (`lib/battle/motion.ts` flags `lines`, `ownCount`, `streetFix`, plus their hooks in `crowd.ts`, `formations.ts`, `live.ts`, `battleSim.ts`). All three flags are **off** by default and were off in every run below, so the game's default path is what was measured.
 
-**Set-up for every number:** real-size battle, mixed undead 285,000 (270,893 after the preset's own rounding) vs the Vampire Hunters' Dominion garrison (87,542). Esplanāde, real ground fixture `docs/perf/ground/esplanade-park-1296x777.json`, MEDIUM, 2× speed, 6 ms display frames. Rules run on **the bench's clock**: every 100 ms of real time, 2 ticks back to back (`MapBattlePage.tsx:219`). Twin = this headless copy. "Place" = the point in the block a dot is pulled toward (`slotPosition`). "Path" = how far the dot is actually drawn moving.
+**Set-up for every number:** real-size battle, mixed undead 285,000 (270,893 after the preset's own rounding) vs the Vampire Hunters' Dominion garrison (87,542). Esplanāde, real ground fixture `docs/perf/ground/esplanade-park-1296x777.json`, MEDIUM, 2× speed, 6 ms display frames. Rules run on **the bench's clock**: every 100 ms of real time, 2 ticks back to back (`MapBattlePage.tsx:219`). The first-tick shove sizes in D3 come from the earlier run with 16.7 ms frames and ticks spread between frames; the rules gave identical block movement under both clocks (checked: Crossbowmen 1,568 m of place movement in the first 2 s in both, Archer turn 10.9° in both).
+
+**Scope:** the real-size test bench only, one seed, one ground (the saved Esplanāde fixture), this one army pair. Campaign battles run the real-size mode switched off. A run without buildings (`--ground none`, saved as `c-noground`) is the reference for what remains on open ground. Twin = this headless copy. "Place" = the point in the block a dot is pulled toward (`slotPosition`). "Path" = how far the dot is actually drawn moving.
 
 ## The answer in one paragraph
 
-The rules steer each block of 100–1,800 dots (one dot ≈ 54 men) **by one point**, its front-centre, which looks about 17 m ahead on a 2.9 m grid. A sideways "slide into the gap" moves that point into another cell, so the route points a different way, sometimes 35° off, every 25 ms. The block's **width** is set from a ground sensor laid across that swinging direction, with no smoothing and no hysteresis, so the width target jumps by tens of metres and the width follows it, up and down. Every width change **re-deals every dot to a new place** (`slot % files`), tens to hundreds of metres away. The dots then sprint there with no speed limit. On top, a quarter to almost half of some blocks' places lie **inside buildings from deployment**, and the dots there are pushed out once per frame and pulled back in once per frame, a buzz with no net movement. The push-apart of friendly blocks, which v1 ranked first, is only one of the triggers that starts the width hunting.
+The rules steer each block of 100–1,800 dots (one dot ≈ 54 men) **by one point**, its front-centre, which looks about 17 m ahead on a 2.9 m grid. A sideways "slide into the gap" moves that point into another cell, so the route points a different way, sometimes 35° off, every 25 ms. The block's **width** is set from a ground sensor laid across that swinging direction, with no smoothing and no hysteresis, so the width target jumps by tens of metres and the width follows it, up and down. Every width change **re-deals every dot to a new place** (`slot % files`), tens to hundreds of metres away. The dots then sprint there with no speed limit. On top, a quarter to almost half of some blocks' places lie **inside buildings from deployment**, and the dots there are pushed out once per frame and pulled back in once per frame, a buzz with no net movement. The push-apart of friendly blocks, which v1 ranked first, is only one of the triggers that starts the width hunting. Once the fighting starts (first losses between 10 and 20 s here, melee contact later), two more sources appear: the front ranks' one-on-one chase of enemy dots, and the rout, whose random walk is stepped per frame.
 
 ## How the causes connect
 
@@ -25,6 +27,8 @@ flowchart TD
   CHASE["DOT CHASE  crowd.ts:168, 202-204<br/>speed = rate x distance, no cap"]
   PUSH["PUSH-OUT BUZZ  crowd.ts:206-209<br/>half way out of buildings every frame vs pull back in"]
   NOISE["PERSONAL NOISE  crowd.ts:165, 196-200; spawn.ts:139-154<br/>wave, sway, stand-off sized by dot spacing"]
+  CONTACT["CONTACT CHASE  crowd.ts:171-189<br/>front ranks chase the nearest enemy dot, lunge = sine x 7 m"]
+  ROUT["ROUT  crowd.ts:153-160<br/>random walk damped and added per frame"]
   SCREEN["WHAT YOU SEE: jumps, churning clouds, km-long lines, dots on roofs"]
   DEP --> SEP
   DEP --> PUSH
@@ -36,11 +40,13 @@ flowchart TD
   DEAL --> CHASE --> SCREEN
   PUSH --> SCREEN
   NOISE --> CHASE
+  CONTACT --> SCREEN
+  ROUT --> SCREEN
 ```
 
 ## The accounting
 
-Every metre of block and dot movement was split by the rule that produced it (`lib/battle/motionAccount.ts`): block anchor movement per rule, and each dot's place movement split into block walked/shoved, block turned, width re-deal, spacing change and slot-number change (kills). Then all mechanisms were switched off one after another. **The accounting closes.** With everything off, each dot's drawn path equals its place's movement (Crossbowmen 20 vs 20 m in 12 s, Warriors 21 vs 21 m, 0% of frames faster than a sprint), so no hidden source is left.
+Every metre of block and dot movement was split by the rule that produced it (`lib/battle/motionAccount.ts`): block anchor movement per rule, and each dot's place movement split into block walked/shoved, block turned, width re-deal, spacing change and slot-number change (kills). Then all mechanisms were switched off one after another. **For the march (0-12 s) the accounting closes.** With everything off, each dot's drawn path equals its place's movement (Crossbowmen 20 vs 20 m in 12 s, Warriors 21 vs 21 m, 0% of frames faster than a sprint), so no hidden source is left. **Over 120 s** (first losses between 10 and 20 s, first rout at 28 s, contact-mode movement after 40 s) it closes once the dots' path is split by what drives them (place, contact chase, rout): in the all-off run the place-following path equals the place movement for every block, and everything left over is contact chase (D11) or rout (D12).
 
 ![Place movement by source](img/2026-12-06-v2-place-movement-by-source.svg)
 
@@ -72,14 +78,15 @@ How it works in code:
 - **Feedback:** while moving, the anchor slides 15% of the gap's off-centre per sub-step (line 189). That moves the very point the sensor and the route start from.
 
 Measured (Crossbowmen, `--fitlog`, chart below):
-- The march direction changes by a median **14°** between two 25 ms sub-steps, and by more than 20° in **31%** of them.
-- The free width the sensor sees jumps a median **79 m** (90th percentile 186 m) between sub-steps, from 140 m to 393 m for a block 387 m wide.
+- Over the first 14 ticks (56 consecutive sub-steps) the march direction changes by a median **15.8°** between two 25 ms sub-steps, and by more than 20° in **32%** of them.
+- Over the same sub-steps the free width the sensor sees jumps a median **79 m** (90th percentile 186 m), between 140 m and 393 m for a block 387 m wide.
 - Files go 53→48→49→51→49→47→47→49→47→44→45→48→52→48→46→41→43→48→49 over the first 2.8 s: **15 width changes in 2 s, 7 of them reversals**. Each one re-deals all 924 dots.
-- With the slide off (`--noslide`), sub-steps with a direction change over 20° fall from 31% to **1.7%**, and width changes from 15 to 11. With the whole fit off (`--nofit`), place movement in the first 2 s drops from 1,568 m to 104 m per dot.
+- With the slide off (`--noslide`), over the same first 14 ticks the median direction change is **0°** and changes over 20° fall from 32% to **7.4%**; width changes in the first 2 s go from 15 to 11. With the whole fit off (`--nofit`), place movement in the first 2 s drops from 1,568 m to 104 m per dot.
+- **It does not settle, it freezes.** After about 2 s the Crossbowmen walk more sideways than forwards, and in 404 of the 480 sub-steps of the 12 s run `fitRealToGround` returned at once (`formations.ts:179`, "moving sideways") without looking at the ground. The width stays wherever the last flip left it, and the next forward step starts the hunting again.
 
 ![Crossbowmen steering and sensor](img/2026-12-06-v2-crossbow-steering-sensor.svg)
 
-The **Skeleton Archers** hunt without any direction swing: direction steady (0.1°), free width changes at most 1.4 m (half a cell). After the first squeeze to 3–4 files, `floor()` with no hysteresis flips them between 3, 4, 5 and 6 files: **10 width changes, 6 reversals** in 2–12 s. At 3–6 files the column is 1.7–3.5 km deep, so each flip re-deals 1,579 dots by hundreds of metres (v1 table: 4→3 files moves the median place 436 m).
+The **Skeleton Archers** hunt without any direction swing: direction steady (0.1°), free width changes at most 1.4 m (half a cell). After the first squeeze to 3–4 files, `floor()` with no hysteresis flips them between 3, 4, 5 and 6 files: **10 width changes, 6 reversals** in 2–12 s. At 3–6 files the column is 1.7–3.5 km deep, so each flip re-deals 1,579 dots by hundreds of metres (v1 table: 4→3 files moves the median place 436 m). It gets worse with time: from 40 to 120 s the Archers change width **124 times, 106 of them reversals**, re-dealing each of their dots **26,382 m** in 80 s (run `L-base`).
 
 ### D2. Steering by one point (rules layer). New in v2.
 
@@ -129,6 +136,18 @@ Wave and sway (`crowd.ts:165`, `196-200`) are sized by dot spacing, as v1 said. 
 
 `groundFromMap.ts:64-79` reads buildings and water with `querySourceFeatures`, i.e. only from map tiles loaded when Fight is pressed. Your recording's panel says **868 buildings**; the saved fixture the twin uses has **698** on the same 448 × 269 grid. The mechanisms are the same code, but the moments when widths flip differ from run to run and with the camera.
 
+### D11. The contact chase (dot layer, once blocks meet). New in v2.
+
+`crowd.ts:171-189`. When a melee block is in contact, the dots of its front quarter of ranks (at least 2) stop following their place. Each one picks the nearest enemy dot (`nearest`, searched in a grid of about 2 spacings) and stands at a lunge distance `gap * (0.85 + 0.55 * sin(t * 0.008 + phase))` from him, plus a push from crowded friends. The pull rate rises to `0.01 + 0.012 * lag` per ms, faster than the march pull.
+- The target is another moving dot, and the nearest one can change every frame, so the target jumps whenever the nearest enemy changes. The lunge is a sine of the clock, sized by dot spacing (7 m), not by an arm's length.
+- Measured (all-off run, 40-120 s): Inquisitors draw **384 m** per dot in contact mode, Skeleton Warriors 81 m, Zombies 51 m, while their places move 163, 0.1 and 81 m.
+
+### D12. The rout is stepped per frame (dot layer, once a block breaks). New in v2.
+
+`crowd.ts:153-160`. A routing dot gets a random push `(random - 0.5) * 0.02 * ms` added to its velocity, the velocity is damped by 0.96 **per frame**, and the velocity is added to the position **per frame**, not multiplied by time. On top it drifts by `(lag - 1) * 0.6 * speed`, so slow dots (lag under 1) drift back toward the enemy and fast ones away.
+- Measured: Witch Hunters #5 break at 28 s. From 40 to 120 s their dots draw **2,208 m** per dot while their block's place moves 210 m, with **94%** of dot-frames faster than a sprint (game as is; 2,213 m in the all-off run, so none of D1-D7 is involved).
+- Because the steps are per frame, the same rout looks faster at higher frame rates (read; not measured at other frame rates).
+
 ## Your recording, frame by frame, against these causes
 
 | Frames (video) | What you saw | Cause | Status |
@@ -138,6 +157,8 @@ Wave and sway (`crowd.ts:165`, `196-200`) are sized by dot spacing, as v1 said. 
 | first recording, 0:55-2:30 | Skeleton Archer line 1.5 km across the Daugava | D5 (37% of their places in buildings) → D1 squeeze 69 → 4 files in 0.5 s, 3 by 1 s → re-deal into a km-deep column → D4 tail sweeps (530× flank speed) | measured in twin (files 69 → 4 → 3 → 6, tail 637 m in 2 s) |
 | f115-149 | yellow dots on the cathedral and roofs | D5 + D6: places inside buildings, dots buzzing on the edge | measured (Crossbowmen 16-21% of dot-frames on building cells) |
 | steady churn | neighbours move in different directions | D6 buzz and D7 noise; D8 turns them into speed | measured (ladder) |
+| later in the recording, blocks in contact | front dots jitter round each other, lunging | D11 contact chase (lunge sine sized by 7 m spacing, nearest enemy changes per frame) | measured in twin (Inquisitors 384 m per dot in contact mode, 40-120 s) |
+| a block breaking | its dots scatter at sprint speeds in all directions | D12 rout stepped per frame | measured in twin (Witch Hunters #5, 94% of frames over sprint speed) |
 | f132 (6.3 s), f172 (9.0 s) | whole Crossbowman cloud widens, then narrows, in one frame; its label jumps 25 px | D1: a width or spacing flip re-deals the whole block in one tick, and the label (block centre) moves with the new depth | **inferred.** The twin shows the same kind of event (3.0 s: 43 → 49 files, spacing 0.69 → 0.81, anchor 14 m west) but not at 6.3 s, because the twin's ground differs (D10). The map stood still (buildings at identical pixels in f131/f132), so it is not the camera. |
 
 ## What v1 got wrong
@@ -149,6 +170,7 @@ Wave and sway (`crowd.ts:165`, `196-200`) are sized by dot spacing, as v1 said. 
 5. **"State flips switch the sway on and off"** (v1 C1 table). Measured: after the first tick no block changes state in 12 s except Witch Hunters #5 (once). Not a cause in this battle.
 6. **f132 / f172 "partly frame hitches".** Replaced by D1 on different ground (D10). The frame-length effect v1 measured is real (D8) but not needed to explain a one-frame change of the whole cloud.
 7. **"No game code was changed".** The working tree held uncommitted trial code (flags off). It did not affect the numbers, but the statement was incomplete.
+8. **The fight was not covered.** v1 measured only the march. The contact chase (D11) and the rout (D12) are separate sources it did not name.
 
 ## What a rework must not repeat (updated from v1)
 
@@ -162,18 +184,20 @@ Wave and sway (`crowd.ts:165`, `196-200`) are sized by dot spacing, as v1 said. 
 8. **Personal noise in metres of body, fixed per man, not a sine of the clock.** (D7)
 9. **The dot chase capped in speed and acceleration, per millisecond.** (D8)
 10. **The ground read deterministically** (from the data, not from what tiles happen to be loaded), so a battle can be replayed. (D10)
+11. **Fighting men target a stable foe or a stable spot on the contact line**, keep it for a while, and lunge by an arm's length in metres, not by dot spacing. (D11)
+12. **The rout stepped per millisecond**, with each man's flight speed fixed per man and always away from the enemy. (D12)
 
 Acceptance numbers the accounting can check on this scenario (to agree before building): width re-deal 0 m per dot; turning moves no place faster than sprint speed; drawn path per dot no more than 1.5× place movement; block anchor never faster than its pace; 0% of places inside buildings at tick 0.
 
 ## What is proven and what is not
 
-- **Measured in the twin:** D1 (sensor log, width sequence, switch-offs), D2 (direction swing; gone with `--noslide`), D3 (shove sizes; the switch-off moves the hunting to the Warriors), D4 (tail sweep, place rotation), D5 (share of places on buildings with all movers off), D6 (ladder step), D7, D8 (closure), D9 (rules identical under both clocks before deaths), D10 (building count 868 vs 698).
+- **Measured in the twin:** D11 and D12 (path split by mode, 120 s runs), D1 (sensor log, width sequence, switch-offs), D2 (direction swing; 32% → 7.4% of sub-steps over 20° with `--noslide`), D3 (shove sizes; the switch-off moves the hunting to the Warriors), D4 (tail sweep, place rotation), D5 (share of places on buildings with all movers off), D6 (ladder step), D7, D8 (closure), D9 (rules identical under both clocks before deaths), D10 (building count 868 vs 698).
 - **Computed:** the 530× tail ratio, v1's re-deal table.
 - **Read from code only:** per-call easing rates, rout per-frame terms, `f.live` written by picture kills, burst delivery of 2 ticks per frame.
-- **Not verified:** that f132/f172 are D1 events in your run. That needs your run's ground: a run with `&dump=1` saves it, and the twin can then replay it event by event. Contact-phase behaviour (lunges, front ranks) is not covered, because no blocks met in the 12 s measured.
+- **Not verified:** that f132/f172 are D1 events in your run. That needs your run's ground: a run with `&dump=1` saves it, and the twin can then replay it event by event. Other army pairs, seeds and grounds are not measured. The open-ground run `c-noground` exists but is not analysed here.
 
 ## Reproduce
 
-All runs: `node scripts/battle-trace.mjs --account --quiet --burst --baseMs 6 --speed 2 --seconds 12 --label <name> [switches]`. Results go to `~/.claude/work/nd-motion-account/<name>.json`.
+All runs: `node scripts/battle-trace.mjs --account --quiet --burst --baseMs 6 --speed 2 --seconds 12 --label <name> [switches]` (the long runs `L-base` and `L-alloff-nopushout` use `--seconds 120`). Time windows: 0-0.1 s, 0.1-2 s, 2-12 s, 12-40 s, 40 s-end. Run them one at a time: they share one temporary bundle file. Results go to `~/.claude/work/nd-motion-account/<name>.json`.
 
 Switches (each applied in the headless build only): `--nosep --noslide --nofit --noturn --nobreathe --nopush --calm --nojit --nopushout`. `--fitlog --fitBlock 6 --fitTicks 14` prints the sensor per sub-step. `--log crossbow --logFrom 5.4 --logTo 9.6` prints chosen blocks tick by tick. Charts: `~/.claude/work/nd-motion-account/charts.mjs`.

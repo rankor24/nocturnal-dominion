@@ -68,13 +68,17 @@ interface Acc {
   ticks: number;
   /** Dot-frames standing on a building/water cell. */
   onWall: number;
+  /** Drawn path per dot (mean) while the dot follows its place, fights one on one at the contact line, or routs (crowd.ts modes). */
+  pathPlace: number;
+  pathContact: number;
+  pathRout: number;
 }
 
 const blank = (): Acc => ({
   src: Object.fromEntries(SOURCES.map(s => [s, 0])) as Record<Source, number>,
   path: 0,
   place: Object.fromEntries(PLACE.map(s => [s, 0])) as Record<Place, number>,
-  dotPath: 0, fast: 0, dotFrames: 0, filesChanges: 0, filesReversals: 0, stateFlips: 0, targetSwitches: 0, turnDeg: 0, placeJumpMax: 0, ticks: 0, onWall: 0,
+  dotPath: 0, fast: 0, dotFrames: 0, filesChanges: 0, filesReversals: 0, stateFlips: 0, targetSwitches: 0, turnDeg: 0, placeJumpMax: 0, ticks: 0, onWall: 0, pathPlace: 0, pathContact: 0, pathRout: 0,
 });
 
 interface Snap { x: number; y: number; fx: number; fy: number; files: number; gap: number; gapY: number }
@@ -84,7 +88,9 @@ const at = (s: Snap, slot: number, out: { x: number; y: number }) => slotPositio
 export const WINDOWS = [
   { name: 'first tick (0-0.1 s)', from: 0, to: 0.1001 },
   { name: 'start (0.1-2 s)', from: 0.1001, to: 2 },
-  { name: 'steady (2 s-end)', from: 2, to: Infinity },
+  { name: 'march (2-12 s)', from: 2, to: 12 },
+  { name: '12-40 s', from: 12, to: 40 },
+  { name: '40 s-end', from: 40, to: Infinity },
 ];
 
 export const runAccount = (o: AccountOptions) => {
@@ -225,7 +231,7 @@ export const runAccount = (o: AccountOptions) => {
     const men = { PLAYER: 0, ENEMY: 0 } as Record<string, number>;
     forms.forEach(f => { men[f.team] += internals.stackOf[f.index].count; });
     const row: Record<string, unknown> = { t: +(simMs / 1000).toFixed(1), undead: men.PLAYER, hunters: men.ENEMY };
-    for (const f of forms) if (f.live > 3) row[names[f.index].slice(2, 9)] = `${f.state[0]} ${f.files}f k${f.kx.toFixed(2)} (${Math.round(f.x * m)},${Math.round(f.y * m)})`;
+    for (const f of forms) if (f.live > 3) row[names[f.index].slice(2)] = `${f.state[0]} ${f.files}f k${f.kx.toFixed(2)} (${Math.round(f.x * m)},${Math.round(f.y * m)})`;
     timeline.push(row);
   };
   for (let k = 1; k <= frames && !battle.ended; k++) {
@@ -246,7 +252,8 @@ export const runAccount = (o: AccountOptions) => {
     const w = windowOf(t);
     const dtS = (frameMs * o.speed) / 1000;
     const kill = new Float64Array(forms.length), cnt = new Int32Array(forms.length);
-    const path = new Float64Array(forms.length);
+    const path = new Float64Array(forms.length), pContact = new Float64Array(forms.length), pRout = new Float64Array(forms.length);
+    const crowdIn = sim.crowd as unknown as { hot: Uint8Array; frontRanks: Int32Array };
     for (let i = 0; i < n; i++) {
       const p = sim.particles[i];
       if (p.dead) { px[i] = p.x; py[i] = p.y; continue; }
@@ -258,6 +265,8 @@ export const runAccount = (o: AccountOptions) => {
       const d = Math.hypot(p.x - px[i], p.y - py[i]) * m;
       px[i] = p.x; py[i] = p.y;
       path[f.index] += d;
+      if (f.state === 'ROUTING') pRout[f.index] += d;
+      else if (crowdIn.hot[f.index] && Math.floor(p.slot / f.files) < crowdIn.frontRanks[f.index]) pContact[f.index] += d;
       cnt[f.index]++;
       const a = acc[w][f.index];
       a.dotFrames++;
@@ -272,6 +281,9 @@ export const runAccount = (o: AccountOptions) => {
       if (!cnt[f.index]) continue;
       acc[w][f.index].place.reslotKill += kill[f.index] / cnt[f.index];
       acc[w][f.index].dotPath += path[f.index] / cnt[f.index];
+      acc[w][f.index].pathContact += pContact[f.index] / cnt[f.index];
+      acc[w][f.index].pathRout += pRout[f.index] / cnt[f.index];
+      acc[w][f.index].pathPlace += (path[f.index] - pContact[f.index] - pRout[f.index]) / cnt[f.index];
     }
   }
 
@@ -288,7 +300,7 @@ export const runAccount = (o: AccountOptions) => {
         turnDeg: +a.turnDeg.toFixed(1), turnTail: +a.src.turnTail.toFixed(1), turnFlank: +a.src.turnFlank.toFixed(1),
         place_translate: +a.place.translate.toFixed(1), place_rotate: +a.place.rotate.toFixed(1), place_files: +a.place.files.toFixed(1), place_spacing: +a.place.spacing.toFixed(1),
         place_reslotTick: +a.place.reslotTick.toFixed(1), place_reslotKill: +a.place.reslotKill.toFixed(1), placeSum: +placeSum.toFixed(1), placeJumpMax: +a.placeJumpMax.toFixed(0),
-        dotPath: +a.dotPath.toFixed(1), fastPct: a.dotFrames ? +(100 * a.fast / a.dotFrames).toFixed(1) : 0, onWallPct: a.dotFrames ? +(100 * a.onWall / a.dotFrames).toFixed(1) : 0,
+        dotPath: +a.dotPath.toFixed(1), pathPlace: +a.pathPlace.toFixed(1), pathContact: +a.pathContact.toFixed(1), pathRout: +a.pathRout.toFixed(1), fastPct: a.dotFrames ? +(100 * a.fast / a.dotFrames).toFixed(1) : 0, onWallPct: a.dotFrames ? +(100 * a.onWall / a.dotFrames).toFixed(1) : 0,
         filesChanges: a.filesChanges, filesReversals: a.filesReversals, stateFlips: a.stateFlips, targetSwitches: a.targetSwitches,
       };
     }),
