@@ -464,11 +464,11 @@ export const MapBattlePage = () => {
           Field {fmt(field.place.widthM)} × {fmt(field.place.depthM)} m · undead {fmt(men(player))} vs {fmt(men(enemy))} · seed {seed}{manual ? ' · manual clock' : ''}
         </div>
         <div className="text-gray-400">
-          {fmt(stats.dots)} dots drawn · frame {stats.frameMs.toFixed(1)} ms (worst {stats.maxFrameMs.toFixed(0)}) · battle tick {stats.tickMs.toFixed(1)} ms (worst {stats.maxTickMs.toFixed(0)})
+          {fmt(stats.dots)} dots drawn{!MOTION.swarm && stats.dots > 0 && stats.dots < men(player) + men(enemy) ? ` (1 per ${Math.round((men(player) + men(enemy)) / stats.dots)} men; every man drawn only with ?motion=swarm)` : ''} · frame {stats.frameMs.toFixed(1)} ms (worst {stats.maxFrameMs.toFixed(0)}) · battle tick {stats.tickMs.toFixed(1)} ms (worst {stats.maxTickMs.toFixed(0)})
         </div>
         {ground && <div className="text-gray-400">Ground: {fmt(ground.buildings.length)} buildings, {fmt(ground.cols * ground.rows)} cells of {(ground.cell * geometryOf(field).mPerPx).toFixed(1)} m · fallen {b?.ruins?.fallen.length ?? 0}</div>}
         <div className="text-gray-400">
-          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
+          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.swarm ? 'mass free walk, every man one dot (trial, ?motion=swarm)' : MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
           {MOTION.ownCount ? ' · own count' : ''}{MOTION.streetFix ? ' · street fix' : ''}
         </div>
         {MOTION.swarm && (() => {
