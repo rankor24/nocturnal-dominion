@@ -90,7 +90,7 @@ const men = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count
 export const dotRatio = (player: ArmyStack[], enemy: ArmyStack[], quality: GraphicsQuality) =>
   // Mass free walk (trial, `motion=swarm`): every man is one dot, whatever the graphics setting (Boris 2026-12-06: "no
   // reduction in amount of drawn units allowed, must be working on 500k versus 500k").
-  MOTION.swarm ? 1 : Math.min(1, BATTLE_QUALITY[quality].maxVisiblePerSide / Math.max(1, men(player), men(enemy)));
+  MOTION.swarm || MOTION.allDots ? 1 : Math.min(1, BATTLE_QUALITY[quality].maxVisiblePerSide / Math.max(1, men(player), men(enemy)));
 
 /** Metres of open ground between the two front lines when the game sets a host out by itself. */
 export const START_GAP_M = 100;

@@ -38,5 +38,8 @@ export const MOTION = {
   /** Far men step every 4th tick (swarm only). URL `far=4`. */
   far4: url?.get('far') === '4',
   ownCount: lines || flow || (url?.has('owncount') ?? false),
+  /** Every man one dot, whatever the graphics setting. Set by the test bench (components/dev/MapBattlePage.tsx) for
+   *  real-size battles; never in the game. */
+  allDots: false,
   streetFix: STREET_FIX_DEFAULT || (url?.has('streetfix') ?? false),
 };

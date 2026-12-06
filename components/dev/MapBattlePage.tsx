@@ -12,11 +12,25 @@ import { FieldMapping } from '../../lib/battle/mapBattleLayer';
 import { MotionCheck, MotionLog, type FrameMetrics } from '../../lib/battle/motionCheck';
 import { MOTION } from '../../lib/battle/motion';
 import { SwarmCrowd } from '../../lib/battle/swarm';
+
+/** The movement switches as the address set them (the bench changes MOTION per battle, below). */
+const URL_MOTION = { ...MOTION };
+/** Real-size battles with more men than this (both sides) run on the mass free walk on the bench. */
+const SWARM_FROM = 20000;
 import { buildArmies, CompositionId, EnemySpec, makeScenario } from '../../lib/battle/stress';
 import type { GroundData } from '../../lib/battle/ground';
 import type { BattleParticle, Engagement } from '../../lib/battle/types';
 import type { BattleSim } from '../../lib/battle/battleSim';
 import type * as maplibregl from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
+
+// Every CPU core on the bench needs a cross-origin-isolated page (vite.config.ts isolateSwarmBench). An isolated page
+// can only start workers whose script came with the isolation header, and a browser that opened the game before keeps
+// MapLibre's tile worker cached for a year without it (the map stayed black, 2026-12-06). So the bench asks for the
+// worker at its own address, which the dev server serves with the header. The game keeps the normal address.
+if (typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) {
+  setWorkerUrl(`${location.origin}/node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs?iso=1`);
+}
 
 /**
  * Dev only: http://localhost:3021/?mapbattle=1
@@ -172,6 +186,14 @@ export const MapBattlePage = () => {
   /** The ground has been read from the map (after FIGHT): the battle starts on it. */
   const onGround = useCallback((g: GroundData) => {
     setGround(g);
+    // The bench draws every man (Boris, 2026-12-06: "draw 500k and 500k dots"): no graphics cap on real-size battles,
+    // and a battle bigger than the free walk's own engine can carry (SWARM_FROM men) runs on the mass free walk
+    // (lib/battle/swarm.ts), whatever the address says. The panel says which.
+    const total = men(armies.player) + men(armies.enemy);
+    MOTION.allDots = engineKind === 'real';
+    MOTION.swarm = URL_MOTION.swarm || (engineKind === 'real' && total > SWARM_FROM);
+    MOTION.flow = URL_MOTION.flow || MOTION.swarm;
+    MOTION.ownCount = URL_MOTION.ownCount || MOTION.flow;
     const battle = new LiveBattle({
       player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed,
       quality: useGameStore.getState().settings.graphics, playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
@@ -194,7 +216,7 @@ export const MapBattlePage = () => {
       });
       fetch(`/__nd/save-ground?name=${name}`, { method: 'POST', body }).then(r => r.text()).then(t => console.info('ground fixture', name, t));
     }
-  }, [armies, engine, field, seed, spot, disorder]);
+  }, [armies, engine, engineKind, field, seed, spot, disorder]);
 
   const fight = useCallback(() => setEditing(false), []);
 
@@ -468,7 +490,7 @@ export const MapBattlePage = () => {
         </div>
         {ground && <div className="text-gray-400">Ground: {fmt(ground.buildings.length)} buildings, {fmt(ground.cols * ground.rows)} cells of {(ground.cell * geometryOf(field).mPerPx).toFixed(1)} m · fallen {b?.ruins?.fallen.length ?? 0}</div>}
         <div className="text-gray-400">
-          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.swarm ? 'mass free walk, every man one dot (trial, ?motion=swarm)' : MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
+          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.swarm ? (URL_MOTION.swarm ? 'mass free walk, every man one dot (trial, ?motion=swarm)' : `mass free walk, every man one dot (over ${fmt(SWARM_FROM)} men the bench always uses it)`) : MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
           {MOTION.ownCount ? ' · own count' : ''}{MOTION.streetFix ? ' · street fix' : ''}
         </div>
         {MOTION.swarm && (() => {
