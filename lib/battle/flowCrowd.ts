@@ -88,6 +88,16 @@ export class FlowCrowd {
   private shownY = new Float64Array(0);
   private hasTrue = false;
   private snapShown = false;
+  /**
+   * Drawing between rules steps: each drawn dot glides from where it was shown when the last batch of ticks began
+   * (fromX/Y) to its man's true position after them, over the battle time those ticks covered (one batch behind), so a
+   * steady walk is drawn at a steady speed (two ticks landing in one frame at 2x no longer give surge-and-coast).
+   */
+  private fromX = new Float64Array(0);
+  private fromY = new Float64Array(0);
+  private batchMs = 0;
+  private sinceBatch = 0;
+  private frameSeen = true;
 
   configure(width: number, height: number, formations: Formation[], particleCount: number) {
     let gap = 0;
@@ -111,6 +121,9 @@ export class FlowCrowd {
     this.ry = new Float64Array(particleCount);
     this.shownX = new Float64Array(particleCount);
     this.shownY = new Float64Array(particleCount);
+    this.fromX = new Float64Array(particleCount);
+    this.fromY = new Float64Array(particleCount);
+    this.batchMs = 0; this.sinceBatch = 0; this.frameSeen = true;
     this.hasTrue = false;
     this.snapShown = false;
     this.everMeasured = false;
@@ -133,27 +146,24 @@ export class FlowCrowd {
       if (p.dead) continue;
       this.rx[i] = p.x; this.ry[i] = p.y;
       if (!this.snapShown) { p.x = this.shownX[i]; p.y = this.shownY[i]; }
+      else { this.fromX[i] = p.x; this.fromY[i] = p.y; }
     }
     this.snapShown = false;
   }
 
-  /**
-   * Every display frame: each drawn dot follows its man's true position, closing the gap over about one rules tick
-   * (100 battle ms) and never faster than 1.5x his top speed. `ms` = battle ms of this frame.
-   */
+  /** Every display frame (`ms` battle ms): move each drawn dot along its glide from the batch's start to its man. */
   present(ps: BattleParticle[], forms: Formation[], ms: number) {
     if (!this.hasTrue || ms <= 0) return;
-    const k = Math.min(1, ms / 100);
+    this.frameSeen = true;
+    this.sinceBatch += ms;
+    const a = this.batchMs > 0 ? Math.min(1, this.sinceBatch / this.batchMs) : 1;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       if (p.dead) continue;
-      const ex = this.rx[i] - p.x, ey = this.ry[i] - p.y;
-      const d = Math.hypot(ex, ey);
-      if (d < 1e-9) continue;
-      const cap = forms[p.stackIndex].speed * MAX_PACE * 1.5 * ms;
-      const m = Math.min(d, Math.max(d * k, Math.min(d, cap * 0.25)), cap);
-      p.x += (ex / d) * m; p.y += (ey / d) * m;
+      p.x = this.fromX[i] + (this.rx[i] - this.fromX[i]) * a;
+      p.y = this.fromY[i] + (this.ry[i] - this.fromY[i]) * a;
     }
+    void forms;
   }
 
   private cellOf(x: number, y: number) {
@@ -238,6 +248,12 @@ export class FlowCrowd {
 
   step(ps: BattleParticle[], forms: Formation[], ms: number, nav: Nav | null) {
     if (ms <= 0) return;
+    if (this.frameSeen) {
+      // A new batch of ticks: glide from where the dots are drawn right now.
+      for (let i = 0; i < ps.length; i++) { this.fromX[i] = ps[i].x; this.fromY[i] = ps[i].y; }
+      this.batchMs = 0; this.sinceBatch = 0; this.frameSeen = false;
+    }
+    this.batchMs += ms;
     this.swapIn(ps);
     if (nav && !this.snapped) {
       for (let t = 0; t < 2; t++) { this.buildField(t, ps, nav); this.sinceField[t] = t === 0 ? 0 : FIELD_MS / 2; }
@@ -388,8 +404,8 @@ export class FlowCrowd {
 
   /**
    * Measure each real block on foot from its men, for the rules (lib/battle/live.ts): facing toward its target block,
-   * width and depth from the middle 90% of its men across and along that facing, front edge at the front of them. The
-   * block's `gap` / `gapY` are set so formations.ts widthOf / depthOf give the same outline.
+   * width and depth from the middle 90% of its men across and along that facing, front edge at the front of them
+   * (shapeW / shapeD, read by lib/battle/live.ts rect).
    */
   syncBlocks(ps: BattleParticle[], forms: Formation[], targets: Int32Array) {
     if (!this.hasTrue) return;
@@ -400,8 +416,51 @@ export class FlowCrowd {
     this.swapOut(ps);
   }
 
+  /**
+   * Gap between two measured blocks, px: the distance between their nearest men (true positions), cached until the men
+   * next move. A box round a crowd spread through streets reaches far beyond its men (Skeleton Warriors on Esplanade:
+   * box 54 m from the Witch Hunters, nearest men 187 m), so range and contact are measured on the men themselves.
+   * Searched among each block's 96 men nearest the other block's middle: it can only say "farther" than the truth, never
+   * "nearer", so nobody strikes from out of reach. Also gives the midpoint of that nearest pair (for the fighting's
+   * damage to buildings).
+   */
+  menGap(ps: BattleParticle[], i: number, j: number, mid?: { x: number; y: number }): number {
+    const key = i < j ? i * 4096 + j : j * 4096 + i;
+    let c = this.gapCache.get(key);
+    if (!c) {
+      const a = this.nearestTo(ps, i, this.cx[j], this.cy[j]), b = this.nearestTo(ps, j, this.cx[i], this.cy[i]);
+      let best = Infinity, bi = -1, bj = -1;
+      for (const p of a) for (const q of b) {
+        const d = (this.rx[p] - this.rx[q]) ** 2 + (this.ry[p] - this.ry[q]) ** 2;
+        if (d < best) { best = d; bi = p; bj = q; }
+      }
+      c = bi < 0 ? { d: Infinity, x: 0, y: 0 } : { d: Math.sqrt(best), x: (this.rx[bi] + this.rx[bj]) / 2, y: (this.ry[bi] + this.ry[bj]) / 2 };
+      this.gapCache.set(key, c);
+    }
+    if (mid) { mid.x = c.x; mid.y = c.y; }
+    return c.d;
+  }
+
+  /** Indices of block `i`'s (up to) 96 living men nearest to (x, y). */
+  private nearestTo(ps: BattleParticle[], i: number, x: number, y: number): number[] {
+    const idx: number[] = [], d: number[] = [];
+    for (let k = 0; k < ps.length; k++) {
+      const p = ps[k];
+      if (p.dead || p.stackIndex !== i) continue;
+      idx.push(k); d.push((this.rx[k] - x) ** 2 + (this.ry[k] - y) ** 2);
+    }
+    if (idx.length <= 96) return idx;
+    const order = Float64Array.from(d).sort();
+    const cut = order[95];
+    return idx.filter((_, k) => d[k] <= cut).slice(0, 96);
+  }
+  private gapCache = new Map<number, { d: number; x: number; y: number }>();
+  private cx = new Float64Array(0);
+  private cy = new Float64Array(0);
+
   private measure(ps: BattleParticle[], forms: Formation[], targets: Int32Array) {
     const n = forms.length;
+    this.gapCache.clear();
     const sx = new Float64Array(n), sy = new Float64Array(n), cnt = new Int32Array(n);
     for (const p of ps) {
       if (p.dead) continue;
@@ -409,6 +468,7 @@ export class FlowCrowd {
     }
     const cx = new Float64Array(n), cy = new Float64Array(n);
     for (let i = 0; i < n; i++) if (cnt[i]) { cx[i] = sx[i] / cnt[i]; cy[i] = sy[i] / cnt[i]; }
+    this.cx = cx; this.cy = cy;
     // Each block's men along and across its facing, in typed arrays (sorted much faster than plain ones).
     const fwd = Array.from(cnt, c => new Float64Array(c)), side = Array.from(cnt, c => new Float64Array(c));
     const fill = new Int32Array(n);
@@ -450,8 +510,8 @@ export class FlowCrowd {
       const mid = (s5 + s95) / 2;
       f.x = cx[i] + f.fx * (a95 + f.gapY0 / 2) - f.fy * mid;
       f.y = cy[i] + f.fy * (a95 + f.gapY0 / 2) + f.fx * mid;
-      f.gap = w / Math.max(1, f.files);
-      f.gapY = d / Math.max(1, Math.ceil(Math.max(1, f.live) / Math.max(1, f.files)));
+      // The block's own spacing (f.gap / f.gapY) is left alone: the dots are drawn sized by it (mapBattleLayer.ts), and
+      // a crowd spreading through the streets must not make its men look bigger. The outline lives in shapeW / shapeD.
       this.shapeW[i] = w;
       this.shapeD[i] = d;
     }

@@ -214,7 +214,8 @@ export class LiveBattle {
 
   /** The ground a regiment covers. Its depth follows its real head-count, so a shrinking block lets the enemy in. */
   private rect(f: Formation): Rect {
-    const w = widthOf(f);
+    const flowShape = this.sim.crowd.mode === 'flow' && this.sim.crowd.flow.measured[f.index];
+    const w = flowShape ? this.sim.crowd.flow.shapeW[f.index] : widthOf(f);
     const s = this.stackOf[f.index];
     let d: number;
     const flow = this.sim.crowd.mode === 'flow' ? this.sim.crowd.flow : null;
@@ -255,6 +256,23 @@ export class LiveBattle {
   }
 
   /** Metres of open ground between two blocks (0 when they touch or overlap). */
+  /** Gap in metres between pieces i and j: between their nearest men when either walks free (lib/battle/flowCrowd.ts), else between their outlines. */
+  private gapIJ(rects: Rect[], i: number, j: number) {
+    const flow = this.sim.crowd.mode === 'flow' ? this.sim.crowd.flow : null;
+    if (flow && flow.everMeasured && (flow.measured[i] || flow.measured[j])) return flow.menGap(this.sim.particles, i, j) * this.mx;
+    return this.gapM(rects[i], rects[j]);
+  }
+
+  /** Free walk: the ground where two pieces' nearest men meet (a square a quarter of the narrower front wide), for the walls the fighting shakes. */
+  private meleeZone(rects: Rect[], i: number, j: number) {
+    const flow = this.sim.crowd.mode === 'flow' ? this.sim.crowd.flow : null;
+    if (!flow || !flow.measured[i] || !flow.measured[j]) return null;
+    const mid = { x: 0, y: 0 };
+    if (!Number.isFinite(flow.menGap(this.sim.particles, i, j, mid))) return null;
+    const h = Math.max(this.sim.formations[i].gap0, Math.min(rects[i].w, rects[j].w) / 8);
+    return { l: mid.x - h, r: mid.x + h, t: mid.y - h, b: mid.y + h };
+  }
+
   private gapM(a: Rect, b: Rect) {
     if (!a.aligned || !b.aligned) return obbGap(a, b) * this.mx;
     const dx = Math.max(0, a.l - b.r, b.l - a.r);
@@ -359,7 +377,7 @@ export class LiveBattle {
       let bestGap = Infinity;
       for (let j = 0; j < n; j++) {
         if (forms[j].team === f.team || !this.alive(j)) continue;
-        let g = this.gapM(rects[i], rects[j]);
+        let g = this.gapIJ(rects, i, j);
         // Shooters prefer whoever they can already hit; everyone sticks to his foe unless another is clearly closer.
         if (shooter && g > reachM) g += 10_000;
         if (j === this.target[i]) g *= 0.75;
@@ -384,7 +402,7 @@ export class LiveBattle {
         if (!flow.measured[i] || f.state === 'ROUTING') continue;
         const t = this.target[i];
         if (!this.alive(i) || t < 0) { f.state = 'HOLDING'; f.contact = Infinity; continue; }
-        const g = this.gapM(rects[i], rects[t]);
+        const g = this.gapIJ(rects, i, t);
         const shooter = getUnitRole(f.defId) !== 'MELEE';
         const reach = shooter ? reachOf(f.defId) * REACH_BASE_M : meleeReachM;
         f.state = g <= reach ? (shooter ? 'HOLDING' : 'ENGAGED') : 'ADVANCING';
@@ -410,13 +428,16 @@ export class LiveBattle {
       const touching: { j: number; share: number }[] = [];
       for (let j = 0; j < n; j++) {
         if (forms[j].team === f.team || !this.alive(j)) continue;
-        if (this.gapM(rects[i], rects[j]) > meleeReachM) continue;
+        if (this.gapIJ(rects, i, j) > meleeReachM) continue;
         touching.push({ j, share: this.contactShare(rects[i], rects[j]) });
       }
       // Fighting this close shakes the walls round it.
       if (this.ruins && touching.length > 0 && !f.isFlying) {
         const men = this.fighters(f, rects[i]) / touching.length;
-        for (const c of touching) this.ruins.melee(rects[i], rects[c.j], men, f.defId, dt, RULES.meleePerSecond);
+        for (const c of touching) {
+          const zone = this.meleeZone(rects, i, c.j);
+          this.ruins.melee(zone ?? rects[i], zone ?? rects[c.j], men, f.defId, dt, RULES.meleePerSecond);
+        }
       }
       // Blows per second and the damage of one blow (one man's damage with all bonuses).
       const blows: { t: number; perSec: number }[] = [];
@@ -435,7 +456,7 @@ export class LiveBattle {
           if (role === 'MELEE' && c.share > best) { best = c.share; this.mainFoe[i] = c.j; }
         }
       } else if (role !== 'MELEE' && this.target[i] >= 0) {
-        const g = this.gapM(rects[i], rects[this.target[i]]);
+        const g = this.gapIJ(rects, i, this.target[i]);
         const reachM = reachOf(f.defId) * REACH_BASE_M;
         if (g <= reachM) {
           if (this.ruins && isSiege(f.defId)) this.ruins.siege(rects[this.target[i]], s.count, dt);
