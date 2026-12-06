@@ -98,7 +98,7 @@ export class BattleSim {
     let t1 = performance.now(); t.kills += t1 - t0; t0 = t1;
     if (this.driveFormations) stepFormations(this.formations, this.engaged, routingTeam, ms);
     t1 = performance.now(); t.forms += t1 - t0; t0 = t1;
-    this.crowd.step(this.particles, this.formations, ms);
+    this.crowd.step(this.particles, this.formations, ms, this.visuals);
     t1 = performance.now(); t.dots += t1 - t0; t0 = t1;
     emitVolleys(this.formations, this.particles, this.visuals, this.engaged, this.fx, this.inbound, ms);
     t.volleys += performance.now() - t0;

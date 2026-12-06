@@ -10,6 +10,7 @@ import { RULES } from '../../lib/battle/rules';
 import { depthOf } from '../../lib/battle/formations';
 import { FieldMapping } from '../../lib/battle/mapBattleLayer';
 import { MotionCheck, MotionLog, type FrameMetrics } from '../../lib/battle/motionCheck';
+import { MOTION } from '../../lib/battle/motion';
 import { buildArmies, CompositionId, EnemySpec, makeScenario } from '../../lib/battle/stress';
 import type { GroundData } from '../../lib/battle/ground';
 import type { BattleParticle, Engagement } from '../../lib/battle/types';
@@ -126,6 +127,7 @@ export const MapBattlePage = () => {
   const [now, setNow] = useState<{ player: ArmyStack[]; enemy: ArmyStack[]; engagements: Engagement[]; ruins: number[] } | null>(null);
   const [stats, setStats] = useState({ tickMs: 0, maxTickMs: 0, frameMs: 0, maxFrameMs: 0, dots: 0 });
   const [lastCheck, setLastCheck] = useState<FrameMetrics | null>(null);
+  const [disorder, setDisorder] = useState(0.06);
   const liveRef = useRef<LiveBattle | null>(null);
   const trailsCanvas = useRef<HTMLCanvasElement>(null);
 
@@ -175,6 +177,7 @@ export const MapBattlePage = () => {
       field: geometryOf(field), ground: g,
     });
     liveRef.current = battle;
+    battle.sim.crowd.lines.disorder = disorder;
     const mPerPx = field.place.widthM / field.place.fieldWidth;
     check.current = { motion: new MotionCheck(mPerPx, battle.nav?.g ?? null), log: new MotionLog(), win: new MotionLog(), trails: new Trails(), tickAcc: 0, simMs: 0, flushed: false };
     setLive(battle);
@@ -190,7 +193,7 @@ export const MapBattlePage = () => {
       });
       fetch(`/__nd/save-ground?name=${name}`, { method: 'POST', body }).then(r => r.text()).then(t => console.info('ground fixture', name, t));
     }
-  }, [armies, engine, field, seed, spot]);
+  }, [armies, engine, field, seed, spot, disorder]);
 
   const fight = useCallback(() => setEditing(false), []);
 
@@ -376,7 +379,7 @@ export const MapBattlePage = () => {
     const win = c?.win.summary() ?? null;
     if (c) c.win = new MotionLog();
     return {
-      engine: engineKind, preset: PRESETS[preset].label, spot: SPOTS[spot].name, seed, phase, manual,
+      engine: engineKind, motion: MOTION, disorder, preset: PRESETS[preset].label, spot: SPOTS[spot].name, seed, phase, manual,
       field: `${field.place.widthM} x ${field.place.depthM} m`, quality: useGameStore.getState().settings.graphics,
       ground: ground ? { cells: ground.cols * ground.rows, cellM: +(ground.cell * geometryOf(field).mPerPx).toFixed(2), buildings: ground.buildings.length } : null,
       seconds: b ? +(b.elapsedMs / 1000).toFixed(1) : 0, ended: b?.ended ?? false, winner: b?.winner, reason: b?.reason,
@@ -384,7 +387,7 @@ export const MapBattlePage = () => {
       blocks: b ? b.sim.formations.filter(f => f.live > 0).map(f => `${f.team[0]}:${f.defId}:${f.state}:${f.live}`) : [],
       frame: lastCheck, sinceLastSnapshot: win, wholeRun: c?.log.summary() ?? null,
     };
-  }, [engineKind, preset, spot, seed, phase, manual, field, ground, armies, lastCheck]);
+  }, [engineKind, preset, spot, seed, phase, manual, field, ground, armies, lastCheck, disorder]);
 
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>;
@@ -463,6 +466,17 @@ export const MapBattlePage = () => {
           {fmt(stats.dots)} dots drawn · frame {stats.frameMs.toFixed(1)} ms (worst {stats.maxFrameMs.toFixed(0)}) · battle tick {stats.tickMs.toFixed(1)} ms (worst {stats.maxTickMs.toFixed(0)})
         </div>
         {ground && <div className="text-gray-400">Ground: {fmt(ground.buildings.length)} buildings, {fmt(ground.cols * ground.rows)} cells of {(ground.cell * geometryOf(field).mPerPx).toFixed(1)} m · fallen {b?.ruins?.fallen.length ?? 0}</div>}
+        <div className="text-gray-400">
+          Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.flow ? 'free walk (trial, ?motion=flow)' : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
+          {MOTION.ownCount ? ' · own count' : ''}{MOTION.streetFix ? ' · street fix' : ''}
+        </div>
+        {MOTION.lines && (
+          <label className="flex items-center gap-2 text-gray-400">
+            Disorder {disorder.toFixed(2)}
+            <input data-testid="disorder" type="range" min={0} max={0.5} step={0.01} value={disorder} className="flex-1"
+              onChange={e => { const v = +e.target.value; setDisorder(v); if (live) live.sim.crowd.lines.disorder = v; }} />
+          </label>
+        )}
         {lastCheck && (
           <div className="text-gray-300 font-mono leading-tight">
             jumps {lastCheck.teleports} (fastest {lastCheck.maxMps} m/s) · zig-zag {lastCheck.jitterPct}% · overlap {lastCheck.overlapPct}% · in buildings {lastCheck.inWall}

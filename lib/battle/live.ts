@@ -4,6 +4,7 @@ import { BATTLE_QUALITY } from '../battleQuality';
 import { BattleSim } from './battleSim';
 import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
+import { MOTION } from './motion';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
@@ -175,6 +176,7 @@ export class LiveBattle {
       playerColor: o.playerColor, enemyColor: o.enemyColor, shapes: o.shapes,
     }, q.maxEffects);
     this.sim.driveFormations = false;
+    if (this.sim.crowd.mode === 'flow') this.sim.crowd.flow.driven = true; // free walk: the men walk in the rules' ticks
     // The battle's own copy of the ground: falling buildings turn it to rubble.
     const ground = hasObstacles(o.ground) ? { ...o.ground, kind: o.ground.kind.slice(), owner: o.ground.owner.slice() } : null;
     this.nav = ground ? new Nav(ground) : null;
@@ -215,7 +217,11 @@ export class LiveBattle {
     const w = widthOf(f);
     const s = this.stackOf[f.index];
     let d: number;
-    if (f.real) {
+    const flow = this.sim.crowd.mode === 'flow' ? this.sim.crowd.flow : null;
+    if (flow && flow.measured[f.index]) {
+      // Free walk: the ground its men actually cover (lib/battle/flowCrowd.ts syncBlocks).
+      d = flow.shapeD[f.index];
+    } else if (f.real) {
       // Real men: as many abreast as the front holds at its spacing now, the rest in ranks behind.
       const files = Math.max(1, Math.round(w / (f.acrossPx * f.kx)));
       d = Math.max(1, Math.ceil(Math.max(1, s.count) / files)) * f.deepPx * f.ky;
@@ -325,6 +331,23 @@ export class LiveBattle {
     const log: CombatLogEntry[] = [];
     const meleeReachM = RULES.meleeReach * REACH_BASE_M + 0.5;
 
+    // Own count (trial, lib/battle/motion.ts): between ticks the drawn soldiers die one by one and lower f.live, so the
+    // march and blocking below would follow the picture (frame rate, arrows in the air) instead of the rules' own
+    // head-count. Reset it from the counts, as the end of every tick does, so a watched battle equals its auto-resolve.
+    if (MOTION.ownCount) {
+      for (let i = 0; i < n; i++) {
+        const v = this.sim.stacks.get(forms[i].uid);
+        const c = this.stackOf[i].count;
+        if (v && v.initialCount > 0) forms[i].live = c > 0 ? Math.max(1, Math.round((v.total * c) / v.initialCount)) : 0;
+      }
+    }
+
+    // Free walk (trial, `motion=flow`): each real block on foot is where its men are.
+    const flow = this.sim.crowd.mode === 'flow' ? this.sim.crowd.flow : null;
+    // Men only move inside the tick (below), so the outline measured after last tick's walk is still true; measure only
+    // the first time.
+    if (flow && !flow.everMeasured) flow.syncBlocks(this.sim.particles, forms, this.target);
+
     // 1. Targets from the ground as it is.
     let rects = forms.map(f => this.rect(f));
     for (let i = 0; i < n; i++) {
@@ -348,7 +371,26 @@ export class LiveBattle {
     // 2. March, in fixed sub-steps.
     if (this.nav) this.nav.tick = this.tick;
     for (let k = 0; k < SUBSTEPS; k++) stepFormations(forms, this.target, null, RULES.tickMs / SUBSTEPS, this.nav);
+    // Free walk: the men walk this tick's 100 ms, then each block is measured again from where they now stand.
+    if (flow) {
+      flow.step(this.sim.particles, forms, RULES.tickMs, this.nav);
+      flow.syncBlocks(this.sim.particles, forms, this.target);
+    }
     rects = forms.map(f => this.rect(f));
+    // Free walk: a measured block's state comes from the real gap to its target (its men decide where it goes).
+    if (flow) {
+      for (let i = 0; i < n; i++) {
+        const f = forms[i];
+        if (!flow.measured[i] || f.state === 'ROUTING') continue;
+        const t = this.target[i];
+        if (!this.alive(i) || t < 0) { f.state = 'HOLDING'; f.contact = Infinity; continue; }
+        const g = this.gapM(rects[i], rects[t]);
+        const shooter = getUnitRole(f.defId) !== 'MELEE';
+        const reach = shooter ? reachOf(f.defId) * REACH_BASE_M : meleeReachM;
+        f.state = g <= reach ? (shooter ? 'HOLDING' : 'ENGAGED') : 'ADVANCING';
+        f.contact = Math.max(0, g) / this.mx;
+      }
+    }
 
     // 3. Blows and arrows, all worked out from the same moment, then applied together.
     const dt = RULES.tickMs / 1000;
@@ -556,6 +598,7 @@ export class LiveBattle {
     for (let i = 0; i < n; i++) {
       const j = this.mainFoe[i];
       if (j < 0 || !this.alive(i) || !this.alive(j) || forms[i].isFlying || forms[j].isFlying) continue;
+      if (this.sim.crowd.mode === 'flow' && this.sim.crowd.flow.measured[i]) continue; // free walk: men are not shoved by the rules
       const pi = pressure(i), pj = pressure(j);
       if (pj <= pi) continue;
       const give = (RULES.pushMps * Math.min(1, ((pj - pi) / (pi + pj)) * 2) * dt) / this.mx;
@@ -601,6 +644,7 @@ export class LiveBattle {
     this.reason = reason;
     this.ended = true;
     this.sim.driveFormations = true; // a routed host runs on its own now
+    this.sim.crowd.flow.driven = false;
   }
 
   /** Auto-resolve: the same rules, to the end, without drawing. */

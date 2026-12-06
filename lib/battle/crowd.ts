@@ -1,6 +1,10 @@
 import { Formation, slotPosition } from './formations';
 import type { Nav } from './nav';
 import type { BattleParticle } from './types';
+import type { StackVisual } from './deaths';
+import { LinesCrowd } from './lines';
+import { MOTION } from './motion';
+import { FlowCrowd } from './flowCrowd';
 
 /**
  * The picture of a regiment is a crowd of soldiers, not a plank.
@@ -32,6 +36,11 @@ export class Crowd {
   private frontRanks = new Int32Array(0);
   /** The battlefield's ground, if any: soldiers on foot are kept out of buildings and water. */
   nav: Nav | null = null;
+  /** 'lines': soldiers keep their place in the line (lib/battle/lines.ts, trial behind lib/battle/motion.ts). */
+  mode: 'crowd' | 'lines' | 'flow' = MOTION.flow ? 'flow' : MOTION.lines ? 'lines' : 'crowd';
+  readonly lines = new LinesCrowd();
+  /** 'flow': free walk (lib/battle/flowCrowd.ts, trial behind `motion=flow`). */
+  readonly flow = new FlowCrowd();
 
   /** Size the grid for this field and spacing. */
   configure(width: number, height: number, formations: Formation[], particleCount: number) {
@@ -48,6 +57,8 @@ export class Crowd {
     this.frontRanks = new Int32Array(formations.length);
     this.clock = 0;
     this.sinceRebuild = REBUILD_MS;
+    this.lines.configure(width, height);
+    this.flow.configure(width, height, formations, particleCount);
   }
 
   private cellOf(x: number, y: number): number {
@@ -119,8 +130,14 @@ export class Crowd {
     }
   }
 
-  step(particles: BattleParticle[], formations: Formation[], ms: number) {
+  step(particles: BattleParticle[], formations: Formation[], ms: number, visuals: StackVisual[] | null = null) {
     if (ms <= 0) return;
+    if (this.mode === 'lines') { this.lines.step(particles, formations, ms, visuals, this.nav); return; }
+    if (this.mode === 'flow') {
+      if (!this.flow.driven) this.flow.step(particles, formations, ms, this.nav);
+      this.flow.present(particles, formations, ms);
+      return;
+    }
     this.clock += ms;
     this.sinceRebuild += ms;
     if (this.sinceRebuild >= REBUILD_MS) { this.rebuild(particles); this.sinceRebuild = 0; }

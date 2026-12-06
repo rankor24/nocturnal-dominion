@@ -87,11 +87,12 @@ const { runTrace, runAccount, HUNTERS_285K } = createRequire(import.meta.url)(ou
 const ground = groundFile === 'none' ? null : JSON.parse(readFileSync(path.join(root, 'docs', 'perf', 'ground', groundFile), 'utf8'));
 if (args.includes('--account')) {
   const t0 = Date.now();
-  const r = runAccount({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, burst: args.includes('--burst'), baseMs: args.includes('--baseMs') ? Number(arg('baseMs', 16.7)) : undefined, logBlocks: arg('log', '') ? arg('log', '').split(',') : [], logFrom: Number(arg('logFrom', 0)), logTo: Number(arg('logTo', 0)) });
+  const r = runAccount({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, burst: args.includes('--burst'), flow: args.includes('--flow'), baseMs: args.includes('--baseMs') ? Number(arg('baseMs', 16.7)) : undefined, logBlocks: arg('log', '') ? arg('log', '').split(',') : [], logFrom: Number(arg('logFrom', 0)), logTo: Number(arg('logTo', 0)) });
   console.log(`${r.field} · ${r.dots} dots · ${r.battleSeconds.toFixed(1)} battle s · ended ${r.ended} · ${Date.now() - t0} ms · switches: ${args.filter(a => a.startsWith('--no') || a === '--calm' || a === '--burst').join(' ') || 'none'}`);
   if (!args.includes('--quiet')) { console.table(r.depths); console.table(r.standOffM); }
   for (const w of r.windows) { console.log(w.window); console.table(w.blocks); }
   if (r.log.length) console.table(r.log);
+  if (r.flowDiag?.length) { console.log('free walk, end of run'); console.table(r.flowDiag); }
   if (args.includes('--fitlog')) {
     const want = Number(arg('fitBlock', 6)), m = r.mPerPx;
     const rows = (globalThis.__fit ?? []).filter(x => x.i === want && x.tick <= Number(arg('fitTicks', 30)));
@@ -126,7 +127,7 @@ if (args.includes('--account')) {
   process.exit(0);
 }
 const t0 = Date.now();
-const r = runTrace({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, lines: args.includes('--lines'), baseMs: args.includes('--baseMs') ? Number(arg('baseMs', 16.7)) : undefined, hitch: args.includes('--hitch') ? { every: Number(arg('hitchEvery', 40)), ms: Number(arg('hitchMs', 33.3)) } : undefined, videoAt: args.includes('--video') ? [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8] : [] });
+const r = runTrace({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, lines: args.includes('--lines'), flow: args.includes('--flow'), baseMs: args.includes('--baseMs') ? Number(arg('baseMs', 16.7)) : undefined, hitch: args.includes('--hitch') ? { every: Number(arg('hitchEvery', 40)), ms: Number(arg('hitchMs', 33.3)) } : undefined, videoAt: args.includes('--video') ? [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8] : [] });
 console.log(`${r.field} · ${r.dots} dots · ${r.battleSeconds.toFixed(1)} battle s · ${Date.now() - t0} ms`);
 console.table(r.open);
 if (args.includes('--video')) {

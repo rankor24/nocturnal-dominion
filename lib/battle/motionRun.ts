@@ -4,6 +4,7 @@ import { autoDeploy } from './deploy';
 import { fieldGeometry } from './movement';
 import { suggestFieldSize } from './battlefield';
 import { MotionCheck, MotionLog } from './motionCheck';
+import { MOTION } from './motion';
 import { buildArmies, CompositionId, makeScenario } from './stress';
 import type { GroundData } from './ground';
 import type { GraphicsQuality } from '../../types';
@@ -53,6 +54,14 @@ export interface MotionRunOptions {
   speed?: number;
   /** Size of the human army relative to the undead one (default 1). */
   enemyScale?: number;
+  /** Soldiers keep their place in the line (lib/battle/lines.ts). */
+  lines?: boolean;
+  /** The rules re-read their own head-count every tick (on with `lines`; lib/battle/motion.ts). */
+  ownCount?: boolean;
+  /** Old blocks keep their shape moving sideways past buildings (rules change, lib/battle/motion.ts). */
+  streetFix?: boolean;
+  /** Personal offset of the men in lines mode (share of spacing). */
+  disorder?: number;
 }
 
 export const runMotion = (o: MotionRunOptions) => {
@@ -65,11 +74,16 @@ export const runMotion = (o: MotionRunOptions) => {
   const field = fieldGeometry(size.widthM, size.depthM);
   const positions = { ...autoDeploy(armies.player, 'PLAYER', size), ...autoDeploy(armies.enemy, 'ENEMY', size) };
   const ground = o.ground ? groundOf(o.ground) : null;
+  MOTION.lines = !!o.lines;
+  MOTION.ownCount = !!o.lines || !!o.ownCount;
+  MOTION.streetFix = !!o.streetFix;
   const battle = new LiveBattle({
     player: armies.player, enemy: armies.enemy, positions, seed: o.seed, quality: o.quality,
     playerColor: '#ef4444', enemyColor: '#d4a017', field, ground,
   });
   const sim = battle.sim;
+  sim.crowd.mode = o.lines ? 'lines' : 'crowd';
+  if (o.disorder !== undefined) sim.crowd.lines.disorder = o.disorder;
   const check = new MotionCheck(field.mPerPx, battle.nav?.g ?? null);
   const whole = new MotionLog();
   // Windows: before any block is in contact, the first 5 s of contact, after that.

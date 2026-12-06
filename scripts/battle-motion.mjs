@@ -15,6 +15,10 @@ const size = Number(arg('size', 3000));
 const seconds = Number(arg('seconds', 240));
 const speed = Number(arg('speed', 1));
 const enemyScale = Number(arg('enemy', 1));
+const lines = args.includes('--lines');
+const streetFix = args.includes('--streetfix');
+const ownCount = args.includes('--owncount');
+const disorder = args.includes('--disorder') ? Number(arg('disorder', 0.06)) : undefined;
 const seed = Number(arg('seed', 1));
 const quality = arg('quality', 'MEDIUM');
 const composition = arg('composition', 'mixed');
@@ -41,14 +45,14 @@ const results = [];
 for (const f of files) {
   const ground = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
   const t0 = Date.now();
-  const r = runMotion({ composition, size, ground, seed, quality, seconds, speed, enemyScale });
+  const r = runMotion({ composition, size, ground, seed, quality, seconds, speed, enemyScale, lines, streetFix, disorder, ownCount });
   results.push({ file: f, ms: Date.now() - t0, ...r });
   const row = w => ({ frames: w.frames, jumps: w.teleports, fastest: w.maxMps, zigzag: w.jitterAvgPct, overlap: w.overlapAvgPct, inWall: w.inWallMax, ranks: w.rankRmsMax, spread: w.speedCvMax, slot: JSON.stringify(w.slotP95Max) });
-  console.log(`\n${r.ground} · ${r.field} · ${r.dots} dots · contact at ${r.contactAt}s · ${r.ended ? `ended at ${r.endedAt}s, ${r.winner} (${r.reason}), men left ${r.men.player} vs ${r.men.enemy}` : 'still fighting'} · speed ${speed}x · ${Date.now() - t0} ms`);
+  console.log(`\n${r.ground} · ${r.field} · ${r.dots} dots · contact at ${r.contactAt}s · ${r.ended ? `ended at ${r.endedAt}s, ${r.winner} (${r.reason}), men left ${r.men.player} vs ${r.men.enemy}` : 'still fighting'} · speed ${speed}x${lines ? ' · LINES' : ''}${ownCount || lines ? ' · OWNCOUNT' : ''}${streetFix ? ' · STREETFIX' : ''} · ${Date.now() - t0} ms`);
   console.table({ march: row(r.march), contact: row(r.contact), fight: row(r.fight), after: row(r.after), whole: row(r.whole) });
   console.log('worst jumps:', r.whole.worstJumps.map(j => `${j.t}s ${j.what}`).join(' | '));
 }
 mkdirSync(path.join(root, 'docs', 'perf'), { recursive: true });
 const file = path.join(root, 'docs', 'perf', `motion-${label}.json`);
-writeFileSync(file, JSON.stringify({ size, seconds, seed, quality, composition, speed, enemyScale, results }, null, 2));
+writeFileSync(file, JSON.stringify({ size, seconds, seed, quality, composition, speed, enemyScale, lines, streetFix, disorder, results }, null, 2));
 console.log('\nsaved', path.relative(root, file));

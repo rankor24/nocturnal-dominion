@@ -1,5 +1,6 @@
 import type { Nav } from './nav';
 import { RULES } from './rules';
+import { MOTION } from './motion';
 import type { CombatRole, Team } from './types';
 
 export type FormationState = 'ADVANCING' | 'HOLDING' | 'ENGAGED' | 'ROUTING';
@@ -102,10 +103,10 @@ const blockedAt = (f: Formation, x: number, y: number, formations: Formation[], 
 const separateFriendly = (formations: Formation[]) => {
   for (let i = 0; i < formations.length; i++) {
     const a = formations[i];
-    if (a.live <= 0 || a.isFlying) continue;
+    if (a.live <= 0 || a.isFlying || (MOTION.flow && a.real)) continue;
     for (let j = i + 1; j < formations.length; j++) {
       const b = formations[j];
-      if (b.live <= 0 || b.isFlying || b.team !== a.team) continue;
+      if (b.live <= 0 || b.isFlying || b.team !== a.team || (MOTION.flow && b.real)) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const along = dx * a.fx + dy * a.fy;
@@ -150,6 +151,10 @@ const fitToGround = (f: Formation, nav: Nav, ux: number, uy: number, moving: boo
     if (f.files === f.baseFiles) return;
     // Standing: a column widens only as far as the ground here allows; a block spread wide settles back to its shape.
     if (f.files < f.baseFiles) want = Math.max(f.files, Math.min(f.baseFiles, Math.floor(free / f.gap)));
+  } else if (MOTION.streetFix && !along) {
+    // Street fix (trial, lib/battle/motion.ts): moving sideways a block keeps the shape it marched with. Spreading its
+    // depth to fit the gap turned a 1,200-man block in a 2 m gap into one rank a kilometre wide.
+    want = f.baseFiles;
   } else if (free < reach * 2 - nav.g.cell) {
     // A gap: centre on it and take the shape that fits.
     const off = (pos - neg) / 2;
@@ -220,7 +225,7 @@ const heldBehind = (f: Formation, formations: Formation[], step: number): boolea
 const breathe = (formations: Formation[], ms: number, nav: Nav | null) => {
   const k = Math.min(1, ms / 2000);
   for (const f of formations) {
-    if (!f.real || f.live <= 0) continue;
+    if (!f.real || f.live <= 0 || (MOTION.flow && !f.isFlying)) continue;
     const tight = f.state === 'ENGAGED' || (f.state === 'ADVANCING' && f.contact < f.chargePx * 0.25);
     f.ky += ((tight ? f.kyMin : 1) - f.ky) * k;
     f.gapY = f.gapY0 * f.ky;
@@ -252,6 +257,13 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
   if (ms <= 0) return;
   for (const f of formations) {
     if (f.live <= 0) continue;
+
+    // Free walk (trial, `motion=flow`): a real piece on foot is where its men are (lib/battle/flowCrowd.ts syncBlocks);
+    // only whether it runs is decided here, the rest by lib/battle/live.ts.
+    if (MOTION.flow && f.real && !f.isFlying) {
+      if (f.routing || f.team === routingTeam) { f.state = 'ROUTING'; f.contact = Infinity; }
+      continue;
+    }
 
     // A real piece that broke on its own runs straight back the way it came (lib/battle/live.ts, per-piece morale).
     if (f.routing) {

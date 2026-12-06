@@ -14,12 +14,18 @@ const NEIGHBOURS: [number, number, number][] = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
   [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
 ];
+const DIR_X = NEIGHBOURS.map(n => n[0]);
+const DIR_Y = NEIGHBOURS.map(n => n[1]);
+const DIR_INV_LEN2 = NEIGHBOURS.map(n => 1 / (n[2] * n[2]));
 const REFRESH_TICKS = 20;
 const LOOKAHEAD = 6;
 
 export interface GoalRect { l: number; r: number; t: number; b: number }
 
 interface Field { dist: Float32Array; gx: number; gy: number; tick: number }
+
+/** A field grown from many seed cells: cost per cell and the unit walking direction per cell (0, 0 at a seed or cut off). */
+export interface SeededField { dist: Float32Array; dx: Float32Array; dy: Float32Array }
 
 /** A min-heap of cell indices keyed by cost. */
 class Heap {
@@ -119,6 +125,7 @@ export class Nav {
       }
     }
     this.fields.clear();
+    this.dialCost = null;
   }
 
   private cellIndex(x: number, y: number): number {
@@ -176,6 +183,142 @@ export class Nav {
     };
     return { neg: look(-1), pos: look(1) };
   }
+
+  /**
+   * Free walk (trial, `motion=flow`): one cost field grown from many seed cells at once (every enemy soldier's cell, as
+   * the pursuit field of a zombie game grows from every civilian), plus a smooth walking direction per cell, so every
+   * soldier can read his own way where he stands instead of following one point of his block.
+   * `into` is reused when given (same size), so a field rebuilt every second allocates nothing.
+   */
+  seededField(seeds: ArrayLike<number>, count: number, into?: SeededField): SeededField {
+    const { cols, rows, kind } = this.g;
+    const n = cols * rows;
+    const f = into && into.dist.length === n ? into : { dist: new Float32Array(n), dx: new Float32Array(n), dy: new Float32Array(n) };
+    const dist = f.dist;
+    this.dial(seeds, count, dist);
+    // Walking direction: down the slope of the field, averaged over the 8 neighbours so it turns smoothly. A step is
+    // allowed where `dial` allowed it (open, on the grid, no corner cut), and the pull toward a neighbour is
+    // weighted by how much lower it lies.
+    const cost = this.dialCost!, step = this.dialStep;
+    const ndx = DIR_X, ndy = DIR_Y, inv = DIR_INV_LEN2;
+    for (let i = 0; i < n; i++) {
+      f.dx[i] = 0; f.dy[i] = 0;
+      const di = dist[i];
+      if (di === 0 || di === Infinity) continue;
+      let gx = 0, gy = 0;
+      const base = i * 8;
+      for (let e = 0; e < 8; e++) {
+        if (cost[base + e] === 0) continue;
+        const dj = dist[i + step[e]];
+        if (!(dj < di)) continue;
+        const w = (di - dj) * inv[e];
+        gx += ndx[e] * w; gy += ndy[e] * w;
+      }
+      const l = Math.sqrt(gx * gx + gy * gy);
+      if (l > 1e-9) { f.dx[i] = gx / l; f.dy[i] = gy / l; }
+    }
+    void kind; void rows;
+    return f;
+  }
+
+  /**
+   * The walking direction of `f` at field px (x, y), blended between the four nearest cell centres (closed cells and
+   * cells without a way left out), written into `out`. Returns the field's cost there (Infinity: no way from here).
+   */
+  flowAt(f: SeededField, x: number, y: number, out: { x: number; y: number }): number {
+    const { cols, rows, cell } = this.g;
+    const fx = x / cell - 0.5, fy = y / cell - 0.5;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const tx = fx - x0, ty = fy - y0;
+    let sx = 0, sy = 0, sd = 0, sw = 0;
+    for (let k = 0; k < 4; k++) {
+      const cx = x0 + (k & 1), cy = y0 + (k >> 1);
+      if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
+      const i = cy * cols + cx;
+      const d = f.dist[i];
+      if (!Number.isFinite(d) || isBlocked(this.g.kind[i])) continue;
+      const w = ((k & 1) ? tx : 1 - tx) * ((k >> 1) ? ty : 1 - ty) + 1e-6;
+      sx += f.dx[i] * w; sy += f.dy[i] * w; sd += d * w; sw += w;
+    }
+    if (sw === 0) { out.x = 0; out.y = 0; return Infinity; }
+    const l = Math.hypot(sx, sy);
+    out.x = l > 1e-9 ? sx / l : 0;
+    out.y = l > 1e-9 ? sy / l : 0;
+    return sd / sw;
+  }
+
+  /** Cell index of the nearest open cell to field px (x, y) (itself when open), or -1. */
+  openCellNear(x: number, y: number): number {
+    const c = this.cellIndex(Math.min(Math.max(x, 0), this.g.cols * this.g.cell - 1), Math.min(Math.max(y, 0), this.g.rows * this.g.cell - 1));
+    return c < 0 ? -1 : this.nearestOpen[c];
+  }
+
+  /**
+   * Cheapest way from the nearest seed to every open cell, as Dijkstra with a bucket queue (Dial's algorithm): step costs
+   * are rounded to eighths of a cell, so every cell is handled in constant time instead of through a heap (137 ms -> a few
+   * ms for this field, measured on the Esplanade ground). Same costs as `spread`: roads cheap, rubble dear, walls avoided.
+   * `dist` gets the cost in cells (Infinity: no way).
+   */
+  private dial(seeds: ArrayLike<number>, count: number, dist: Float32Array) {
+    const { cols, rows, kind } = this.g;
+    const n = cols * rows;
+    if (!this.dialCost || this.dialCost.length !== n * 8) {
+      // Integer step cost (eighths) out of every cell in each of the 8 directions; 0 = no step (closed, off the grid, corner).
+      this.dialCost = new Uint8Array(n * 8);
+      for (let i = 0; i < n; i++) {
+        const x = i % cols, y = (i / cols) | 0;
+        for (let d = 0; d < 8; d++) {
+          const [dx, dy, len] = NEIGHBOURS[d];
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const j = ny * cols + nx;
+          if (isBlocked(kind[j])) continue;
+          if (dx !== 0 && dy !== 0 && (isBlocked(kind[y * cols + nx]) || isBlocked(kind[ny * cols + x]))) continue;
+          const wall = 0.6 / (1 + this.clearance[j]);
+          this.dialCost[i * 8 + d] = Math.max(1, Math.round(len * ((ROUTE_COST[kind[j]] ?? 1) + wall) * 8));
+        }
+      }
+      this.dialStep = NEIGHBOURS.map(([dx, dy]) => dy * cols + dx);
+      this.dialDist = new Int32Array(n);
+    }
+    const cost = this.dialCost, step = this.dialStep, idist = this.dialDist;
+    idist.fill(0x7fffffff);
+    const B = 64; // more than the largest step cost (about 27)
+    const buckets: number[][] = this.dialBuckets.length === B ? this.dialBuckets : (this.dialBuckets = Array.from({ length: B }, () => []));
+    for (const b of buckets) b.length = 0;
+    let pending = 0;
+    for (let s = 0; s < count; s++) {
+      let c = seeds[s];
+      if (c < 0 || c >= n) continue;
+      if (isBlocked(kind[c])) { c = this.nearestOpen[c]; if (c < 0) continue; }
+      if (idist[c] === 0) continue;
+      idist[c] = 0;
+      buckets[0].push(c);
+      pending++;
+    }
+    for (let d = 0; pending > 0; d++) {
+      const b = buckets[d % B];
+      for (let k = 0; k < b.length; k++) {
+        const i = b[k];
+        pending--;
+        if (idist[i] !== d) continue; // a cheaper way already found
+        const base = i * 8;
+        for (let e = 0; e < 8; e++) {
+          const w = cost[base + e];
+          if (w === 0) continue;
+          const j = i + step[e];
+          const nd = d + w;
+          if (nd < idist[j]) { idist[j] = nd; buckets[nd % B].push(j); pending++; }
+        }
+      }
+      b.length = 0;
+    }
+    for (let i = 0; i < n; i++) dist[i] = idist[i] === 0x7fffffff ? Infinity : idist[i] / 8;
+  }
+  private dialCost: Uint8Array | null = null;
+  private dialStep: number[] = [];
+  private dialDist = new Int32Array(0);
+  private dialBuckets: number[][] = [];
 
   /** The cost field toward a target's ground, cached per target. */
   private fieldFor(key: number, goal: GoalRect): Field | null {

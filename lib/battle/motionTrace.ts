@@ -33,6 +33,8 @@ export interface TraceOptions {
   every?: number;
   /** Soldiers keep their place in the line (lib/battle/lines.ts, the trial behind `motion=lines`). */
   lines?: boolean;
+  /** Free walk (lib/battle/flowCrowd.ts, the trial behind `motion=flow`). */
+  flow?: boolean;
   /** Battle times (s) at which to compare the dots with where they stood one video frame (1/30 s at 2x = 66.7 ms of battle) later. */
   videoAt?: number[];
   /** Every `every`-th display frame lasts `ms` instead of 16.7 ms (a hitch), as the live game's frames do. */
@@ -82,13 +84,14 @@ export const runTrace = (o: TraceOptions) => {
   const eng = toEngine(places, size);
   const ground = o.ground ? groundOf(o.ground) : null;
   MOTION.lines = !!o.lines;
-  MOTION.ownCount = !!o.lines;
+  MOTION.flow = !!o.flow;
+  MOTION.ownCount = !!o.lines || !!o.flow;
   const battle = new LiveBattle({
     player: armies.player, enemy: armies.enemy, positions: eng.positions, shapes: eng.shapes, seed: o.seed, quality: o.quality,
     playerColor: '#ef4444', enemyColor: '#d4a017', field, ground,
   });
   const sim = battle.sim;
-  sim.crowd.mode = o.lines ? 'lines' : 'crowd';
+  sim.crowd.mode = o.flow ? 'flow' : o.lines ? 'lines' : 'crowd';
   const m = field.mPerPx;
   const FRAME = o.baseMs ?? 1000 / 60;
   const first = o.firstFrames ?? 60;

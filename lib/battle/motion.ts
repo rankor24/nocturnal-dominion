@@ -1,0 +1,31 @@
+/**
+ * Switches for the battle-movement trial of 2026-12-05 (docs/perf/2026-12-05-battle-motion-test.md). Both are off in the
+ * game until Boris has seen them on screen.
+ *
+ *  - `lines`: soldiers keep their place in the line (lib/battle/lines.ts). Picture only: same battle, same result.
+ *    URL `?motion=lines`.
+ *  - `ownCount`: the rules re-read their own head-count at the start of every tick. Today the drawn soldiers dying
+ *    between ticks lower the count the march and blocking use, so a watched battle depends on the frame rate and on
+ *    the picture's dice and can end differently from its auto-resolve. On with `lines` (without it the new soldiers
+ *    would change results through that leak). URL `?owncount`.
+ *  - `streetFix`: an old fixed-size block moving sideways past a building keeps its shape instead of spreading into one
+ *    rank up to a kilometre wide (lib/battle/formations.ts fitToGround). This changes the ground the rules fight with,
+ *    so street battles can end differently. URL `?streetfix`.
+ *
+ * The test bench and `npm run battle:motion` set these directly.
+ */
+const url = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
+export const LINES_DEFAULT = false;
+export const STREET_FIX_DEFAULT = false;
+
+const lines = LINES_DEFAULT || url?.get('motion') === 'lines';
+/** `flow`: free walk (lib/battle/flowCrowd.ts): every soldier on foot walks the streets by himself and the rules measure
+ *  each block from its men. URL `?motion=flow`. Off in the game. */
+const flow = url?.get('motion') === 'flow';
+export const MOTION = {
+  lines,
+  flow,
+  ownCount: lines || flow || (url?.has('owncount') ?? false),
+  streetFix: STREET_FIX_DEFAULT || (url?.has('streetfix') ?? false),
+};

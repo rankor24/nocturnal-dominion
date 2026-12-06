@@ -35,6 +35,8 @@ export interface AccountOptions {
   baseMs?: number;
   /** The bench's clock (components/dev/MapBattlePage.tsx:219): every 100 ms of real time, `speed` ticks back to back. */
   burst?: boolean;
+  /** Free walk (lib/battle/flowCrowd.ts). */
+  flow?: boolean;
   /** Blocks (by defId substring) to log tick by tick between `logFrom` and `logTo` s. */
   logBlocks?: string[];
   logFrom?: number;
@@ -101,13 +103,14 @@ export const runAccount = (o: AccountOptions) => {
   const eng = toEngine(places, size);
   const ground = o.ground ? groundOf(o.ground) : null;
   MOTION.lines = false;
-  MOTION.ownCount = false;
+  MOTION.flow = !!o.flow;
+  MOTION.ownCount = !!o.flow;
   const battle = new LiveBattle({
     player: armies.player, enemy: armies.enemy, positions: eng.positions, shapes: eng.shapes, seed: o.seed, quality: o.quality,
     playerColor: '#ef4444', enemyColor: '#d4a017', field, ground,
   });
   const sim = battle.sim;
-  sim.crowd.mode = 'crowd';
+  sim.crowd.mode = o.flow ? 'flow' : 'crowd';
   const m = field.mPerPx;
   const forms = sim.formations;
   const names = forms.map(f => `${f.team[0]}:${f.defId}#${f.index}`);
@@ -305,6 +308,42 @@ export const runAccount = (o: AccountOptions) => {
       };
     }),
   }));
+  // Free walk: per block, how many men have no way to the enemy (route field cost Infinity where they stand) and how
+  // many stand still (slower than 0.1 m/s), at the end of the run.
+  const flowDiag: Record<string, unknown>[] = [];
+  const fc = sim.crowd.flow as unknown as { fields: ({ dist: Float32Array; dx: Float32Array; dy: Float32Array } | undefined)[] };
+  if (o.flow && battle.nav) {
+    const dir = { x: 0, y: 0 };
+    for (const f of forms) {
+      let men = 0, noWay = 0, still = 0, stillWithWay = 0, offGrid = 0, onClosed = 0, ownCellNoWay = 0;
+      for (const p of sim.particles) {
+        if (p.dead || p.stackIndex !== f.index || p.isFlying) continue;
+        men++;
+        const fl = fc.fields[p.team === 'PLAYER' ? 0 : 1];
+        const d = fl ? battle.nav.flowAt(fl, p.x, p.y, dir) : Infinity;
+        const v = Math.hypot(p.vx, p.vy) * m * 1000;
+        if (!Number.isFinite(d)) {
+          noWay++;
+          const g2 = battle.nav.g, cx = Math.floor(p.x / g2.cell), cy = Math.floor(p.y / g2.cell);
+          const c = cy * g2.cols + cx;
+          if (cx < 0 || cy < 0 || cx >= g2.cols || cy >= g2.rows) offGrid++;
+          else if (g2.kind[c] >= 3) onClosed++;
+          else if (fl && !Number.isFinite(fl.dist[c])) ownCellNoWay++;
+        }
+        if (v < 0.1) { still++; if (Number.isFinite(d)) stillWithWay++; }
+      }
+      if (men) flowDiag.push({ block: names[f.index], state: f.state, men, noWay, offGrid, onClosed, ownCellNoWay, still, stillWithWay });
+    }
+  }
+  if (o.flow && battle.nav) {
+    for (let t = 0; t < 2; t++) {
+      const fl = fc.fields[t];
+      if (!fl) { flowDiag.push({ block: `field ${t}`, state: 'none' }); continue; }
+      let reached = 0, open = 0;
+      for (let i = 0; i < fl.dist.length; i++) { if (battle.nav.g.kind[i] < 3) open++; if (Number.isFinite(fl.dist[i])) reached++; }
+      flowDiag.push({ block: `field ${t === 0 ? 'undead' : 'hunters'}`, state: `reaches ${reached} of ${open} open cells` });
+    }
+  }
   delete g.__acc;
-  return { field: `${size.widthM} x ${size.depthM} m`, mPerPx: m, dots: n, battleSeconds: simMs / 1000, ended: battle.ended, depths, standOffM, windows, log, timeline };
+  return { field: `${size.widthM} x ${size.depthM} m`, mPerPx: m, dots: n, battleSeconds: simMs / 1000, ended: battle.ended, depths, standOffM, windows, log, timeline, flowDiag };
 };
