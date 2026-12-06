@@ -1,0 +1,2102 @@
+{
+  "size": 3000,
+  "seconds": 240,
+  "seed": 1,
+  "quality": "MEDIUM",
+  "composition": "mixed",
+  "speed": 1,
+  "enemyScale": 1,
+  "lines": false,
+  "streetFix": false,
+  "results": [
+    {
+      "file": "dome-square-doma-laukums-150x94.json",
+      "ms": 14166,
+      "field": "150 x 94 m",
+      "ground": "Dome Square (Doma laukums)",
+      "dots": 5852,
+      "contactAt": 1.7,
+      "seconds": 82.6,
+      "ended": true,
+      "endedAt": 72.6,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "men": {
+        "player": 0,
+        "enemy": 2205
+      },
+      "whole": {
+        "frames": 4955,
+        "teleportFrames": 4954,
+        "teleports": 3549119,
+        "maxMps": 16295.79,
+        "jitterAvgPct": 8.33,
+        "jitterMaxPct": 64.1,
+        "overlapAvgPct": 55.62,
+        "overlapMaxPct": 73.4,
+        "inWallMax": 2357,
+        "rankRmsMax": 20.22,
+        "speedCvMax": 7.69,
+        "slotP95Max": {
+          "HOLDING": 564.38,
+          "ADVANCING": 452.26,
+          "ENGAGED": 123.68
+        },
+        "worstJumps": [
+          {
+            "t": 54.6,
+            "mps": 16295.79,
+            "what": "jump 16295.8 m/s E:crossbowman ADVANCING rank 0 files 1199/77 800 m from slot"
+          },
+          {
+            "t": 54.5,
+            "mps": 15902.93,
+            "what": "jump 15902.9 m/s E:crossbowman ADVANCING rank 0 files 1195/77 794 m from slot"
+          },
+          {
+            "t": 54.3,
+            "mps": 14766.4,
+            "what": "jump 14766.4 m/s E:crossbowman ADVANCING rank 0 files 1170/77 715 m from slot"
+          },
+          {
+            "t": 54.4,
+            "mps": 13922.64,
+            "what": "jump 13922.6 m/s E:crossbowman ADVANCING rank 0 files 1188/77 790 m from slot"
+          },
+          {
+            "t": 54.7,
+            "mps": 13891.59,
+            "what": "jump 13891.6 m/s E:crossbowman ADVANCING rank 0 files 1200/77 844 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 373.9 m/s P:skeleton_warrior HOLDING rank 10 files 67/67 18 m from slot",
+            "x": 394,
+            "y": 335
+          },
+          {
+            "t": 0.05,
+            "what": "jump 218.0 m/s P:skeleton_archer HOLDING rank 2 files 58/58 8 m from slot",
+            "x": 367,
+            "y": 508
+          },
+          {
+            "t": 0.07,
+            "what": "jump 230.9 m/s P:skeleton_archer HOLDING rank 0 files 58/58 10 m from slot",
+            "x": 367,
+            "y": 508
+          },
+          {
+            "t": 0.08,
+            "what": "jump 157.2 m/s P:skeleton_archer HOLDING rank 0 files 58/58 10 m from slot",
+            "x": 363,
+            "y": 491
+          },
+          {
+            "t": 0.1,
+            "what": "jump 2473.5 m/s E:town_guard ADVANCING rank 5 files 228/96 116 m from slot",
+            "x": 410,
+            "y": 165
+          },
+          {
+            "t": 0.12,
+            "what": "jump 1829.5 m/s E:town_guard ADVANCING rank 5 files 228/96 89 m from slot",
+            "x": 173,
+            "y": 181
+          }
+        ]
+      },
+      "march": {
+        "frames": 101,
+        "teleportFrames": 100,
+        "teleports": 184846,
+        "maxMps": 2473.51,
+        "jitterAvgPct": 8.51,
+        "jitterMaxPct": 35.7,
+        "overlapAvgPct": 59.72,
+        "overlapMaxPct": 68.9,
+        "inWallMax": 2357,
+        "rankRmsMax": 7.71,
+        "speedCvMax": 5.26,
+        "slotP95Max": {
+          "HOLDING": 19.97,
+          "ADVANCING": 101.21
+        },
+        "worstJumps": [
+          {
+            "t": 0.1,
+            "mps": 2473.51,
+            "what": "jump 2473.5 m/s E:town_guard ADVANCING rank 5 files 228/96 116 m from slot"
+          },
+          {
+            "t": 0.2,
+            "mps": 2098.25,
+            "what": "jump 2098.3 m/s E:town_guard ADVANCING rank 3 files 148/96 103 m from slot"
+          },
+          {
+            "t": 0.12,
+            "mps": 1829.47,
+            "what": "jump 1829.5 m/s E:town_guard ADVANCING rank 5 files 228/96 89 m from slot"
+          },
+          {
+            "t": 0.22,
+            "mps": 1564.66,
+            "what": "jump 1564.7 m/s E:town_guard ADVANCING rank 3 files 148/96 76 m from slot"
+          },
+          {
+            "t": 0.3,
+            "mps": 1442.25,
+            "what": "jump 1442.2 m/s E:town_guard ADVANCING rank 9 files 114/96 72 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 373.9 m/s P:skeleton_warrior HOLDING rank 10 files 67/67 18 m from slot",
+            "x": 394,
+            "y": 335
+          },
+          {
+            "t": 0.05,
+            "what": "jump 218.0 m/s P:skeleton_archer HOLDING rank 2 files 58/58 8 m from slot",
+            "x": 367,
+            "y": 508
+          },
+          {
+            "t": 0.07,
+            "what": "jump 230.9 m/s P:skeleton_archer HOLDING rank 0 files 58/58 10 m from slot",
+            "x": 367,
+            "y": 508
+          },
+          {
+            "t": 0.08,
+            "what": "jump 157.2 m/s P:skeleton_archer HOLDING rank 0 files 58/58 10 m from slot",
+            "x": 363,
+            "y": 491
+          },
+          {
+            "t": 0.1,
+            "what": "jump 2473.5 m/s E:town_guard ADVANCING rank 5 files 228/96 116 m from slot",
+            "x": 410,
+            "y": 165
+          },
+          {
+            "t": 0.12,
+            "what": "jump 1829.5 m/s E:town_guard ADVANCING rank 5 files 228/96 89 m from slot",
+            "x": 173,
+            "y": 181
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 300,
+        "teleports": 294192,
+        "maxMps": 1229.63,
+        "jitterAvgPct": 8.77,
+        "jitterMaxPct": 33.7,
+        "overlapAvgPct": 55.66,
+        "overlapMaxPct": 66.7,
+        "inWallMax": 742,
+        "rankRmsMax": 8.7,
+        "speedCvMax": 7.69,
+        "slotP95Max": {
+          "ADVANCING": 72.82,
+          "HOLDING": 20.03,
+          "ENGAGED": 25.1
+        },
+        "worstJumps": [
+          {
+            "t": 2.6,
+            "mps": 1229.63,
+            "what": "jump 1229.6 m/s E:town_guard ADVANCING rank 6 files 95/96 60 m from slot"
+          },
+          {
+            "t": 3.5,
+            "mps": 1135.17,
+            "what": "jump 1135.2 m/s E:town_guard ADVANCING rank 6 files 96/96 55 m from slot"
+          },
+          {
+            "t": 3.3,
+            "mps": 1080.88,
+            "what": "jump 1080.9 m/s E:town_guard ADVANCING rank 2 files 91/96 54 m from slot"
+          },
+          {
+            "t": 2.7,
+            "mps": 1020.39,
+            "what": "jump 1020.4 m/s E:town_guard ADVANCING rank 5 files 96/96 50 m from slot"
+          },
+          {
+            "t": 3.27,
+            "mps": 977.6,
+            "what": "jump 977.6 m/s P:zombie ADVANCING rank 3 files 180/48 45 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 1.7,
+            "what": "jump 467.7 m/s E:crusader ENGAGED rank 5 files 28/23 5 m from slot",
+            "x": 916,
+            "y": 279
+          },
+          {
+            "t": 1.72,
+            "what": "jump 549.3 m/s E:crusader ENGAGED rank 6 files 28/23 9 m from slot",
+            "x": 917,
+            "y": 213
+          },
+          {
+            "t": 1.73,
+            "what": "jump 209.4 m/s E:crusader ENGAGED rank 6 files 28/23 12 m from slot",
+            "x": 901,
+            "y": 198
+          },
+          {
+            "t": 1.75,
+            "what": "jump 435.2 m/s E:crusader ENGAGED rank 4 files 28/23 6 m from slot",
+            "x": 917,
+            "y": 284
+          },
+          {
+            "t": 1.77,
+            "what": "jump 416.5 m/s E:crusader ENGAGED rank 2 files 28/23 5 m from slot",
+            "x": 916,
+            "y": 289
+          },
+          {
+            "t": 1.78,
+            "what": "jump 167.4 m/s E:crusader ENGAGED rank 2 files 28/23 8 m from slot",
+            "x": 899,
+            "y": 294
+          }
+        ]
+      },
+      "fight": {
+        "frames": 3954,
+        "teleportFrames": 3954,
+        "teleports": 3000972,
+        "maxMps": 16295.79,
+        "jitterAvgPct": 8.67,
+        "jitterMaxPct": 64.1,
+        "overlapAvgPct": 56.63,
+        "overlapMaxPct": 73.4,
+        "inWallMax": 982,
+        "rankRmsMax": 20.22,
+        "speedCvMax": 7.35,
+        "slotP95Max": {
+          "ADVANCING": 452.26,
+          "HOLDING": 564.38,
+          "ENGAGED": 123.68
+        },
+        "worstJumps": [
+          {
+            "t": 54.6,
+            "mps": 16295.79,
+            "what": "jump 16295.8 m/s E:crossbowman ADVANCING rank 0 files 1199/77 800 m from slot"
+          },
+          {
+            "t": 54.5,
+            "mps": 15902.93,
+            "what": "jump 15902.9 m/s E:crossbowman ADVANCING rank 0 files 1195/77 794 m from slot"
+          },
+          {
+            "t": 54.3,
+            "mps": 14766.4,
+            "what": "jump 14766.4 m/s E:crossbowman ADVANCING rank 0 files 1170/77 715 m from slot"
+          },
+          {
+            "t": 54.4,
+            "mps": 13922.64,
+            "what": "jump 13922.6 m/s E:crossbowman ADVANCING rank 0 files 1188/77 790 m from slot"
+          },
+          {
+            "t": 54.7,
+            "mps": 13891.59,
+            "what": "jump 13891.6 m/s E:crossbowman ADVANCING rank 0 files 1200/77 844 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 6.7,
+            "what": "jump 75.2 m/s P:zombie ADVANCING rank 4 files 48/48 1 m from slot",
+            "x": 642,
+            "y": 347
+          },
+          {
+            "t": 6.72,
+            "what": "jump 88.9 m/s E:crusader ENGAGED rank 1 files 23/23 1 m from slot",
+            "x": 921,
+            "y": 293
+          },
+          {
+            "t": 6.73,
+            "what": "jump 70.3 m/s E:crossbowman HOLDING rank 1 files 77/77 2 m from slot",
+            "x": 444,
+            "y": 103
+          },
+          {
+            "t": 6.75,
+            "what": "jump 91.4 m/s P:skeleton_archer HOLDING rank 3 files 58/58 3 m from slot",
+            "x": 355,
+            "y": 476
+          },
+          {
+            "t": 6.77,
+            "what": "jump 77.5 m/s P:zombie ADVANCING rank 7 files 48/48 2 m from slot",
+            "x": 642,
+            "y": 361
+          },
+          {
+            "t": 6.78,
+            "what": "jump 99.4 m/s E:crusader ENGAGED rank 1 files 23/23 2 m from slot",
+            "x": 930,
+            "y": 295
+          }
+        ]
+      },
+      "after": {
+        "frames": 600,
+        "teleportFrames": 600,
+        "teleports": 69109,
+        "maxMps": 94.76,
+        "jitterAvgPct": 5.84,
+        "jitterMaxPct": 12.3,
+        "overlapAvgPct": 48.26,
+        "overlapMaxPct": 49.1,
+        "inWallMax": 420,
+        "rankRmsMax": 6.6,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 20.73
+        },
+        "worstJumps": [
+          {
+            "t": 76.3,
+            "mps": 94.76,
+            "what": "jump 94.8 m/s E:crossbowman HOLDING rank 8 files 77/77 2 m from slot"
+          },
+          {
+            "t": 76.8,
+            "mps": 94.54,
+            "what": "jump 94.5 m/s E:crossbowman HOLDING rank 6 files 77/77 2 m from slot"
+          },
+          {
+            "t": 82.03,
+            "mps": 94.52,
+            "what": "jump 94.5 m/s E:crossbowman HOLDING rank 6 files 77/77 2 m from slot"
+          },
+          {
+            "t": 77.43,
+            "mps": 93.79,
+            "what": "jump 93.8 m/s E:town_guard HOLDING rank 14 files 96/96 2 m from slot"
+          },
+          {
+            "t": 77.42,
+            "mps": 92.26,
+            "what": "jump 92.3 m/s E:town_guard HOLDING rank 3 files 96/96 2 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 72.6,
+            "what": "jump 65.2 m/s E:crossbowman HOLDING rank 3 files 77/77 2 m from slot",
+            "x": 588,
+            "y": 86
+          },
+          {
+            "t": 72.62,
+            "what": "jump 90.8 m/s E:town_guard HOLDING rank 3 files 96/96 2 m from slot",
+            "x": 355,
+            "y": 437
+          },
+          {
+            "t": 72.63,
+            "what": "jump 89.8 m/s E:crossbowman HOLDING rank 0 files 77/77 1 m from slot",
+            "x": 444,
+            "y": 105
+          },
+          {
+            "t": 72.65,
+            "what": "jump 84.9 m/s E:crossbowman HOLDING rank 6 files 77/77 2 m from slot",
+            "x": 489,
+            "y": 74
+          },
+          {
+            "t": 72.67,
+            "what": "jump 57.6 m/s E:crossbowman HOLDING rank 1 files 77/77 2 m from slot",
+            "x": 537,
+            "y": 99
+          },
+          {
+            "t": 72.68,
+            "what": "jump 67.4 m/s E:town_guard HOLDING rank 1 files 96/96 4 m from slot",
+            "x": 355,
+            "y": 438
+          }
+        ]
+      }
+    },
+    {
+      "file": "esplanade-park-150x94.json",
+      "ms": 12977,
+      "field": "150 x 94 m",
+      "ground": "Esplanāde park",
+      "dots": 5852,
+      "contactAt": 1.5,
+      "seconds": 84.2,
+      "ended": true,
+      "endedAt": 74.2,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "men": {
+        "player": 0,
+        "enemy": 2441
+      },
+      "whole": {
+        "frames": 5051,
+        "teleportFrames": 2668,
+        "teleports": 93563,
+        "maxMps": 446.79,
+        "jitterAvgPct": 0.24,
+        "jitterMaxPct": 12.9,
+        "overlapAvgPct": 30.81,
+        "overlapMaxPct": 37.6,
+        "inWallMax": 0,
+        "rankRmsMax": 2.28,
+        "speedCvMax": 3.22,
+        "slotP95Max": {
+          "HOLDING": 2.98,
+          "ADVANCING": 5.13,
+          "ENGAGED": 20.29
+        },
+        "worstJumps": [
+          {
+            "t": 6.9,
+            "mps": 446.79,
+            "what": "jump 446.8 m/s E:crusader ENGAGED rank 0 files 23/23 14 m from slot"
+          },
+          {
+            "t": 16.4,
+            "mps": 393.05,
+            "what": "jump 393.1 m/s E:crusader ENGAGED rank 0 files 23/23 30 m from slot"
+          },
+          {
+            "t": 14.8,
+            "mps": 366.92,
+            "what": "jump 366.9 m/s E:crusader ENGAGED rank 0 files 23/23 28 m from slot"
+          },
+          {
+            "t": 16.42,
+            "mps": 321.68,
+            "what": "jump 321.7 m/s E:crusader ENGAGED rank 0 files 23/23 24 m from slot"
+          },
+          {
+            "t": 6.92,
+            "mps": 290.58,
+            "what": "jump 290.6 m/s E:crusader ENGAGED rank 0 files 23/23 9 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 28.7 m/s E:town_guard HOLDING rank 6 files 96/96 1 m from slot",
+            "x": 141,
+            "y": 205
+          },
+          {
+            "t": 0.05,
+            "what": "jump 21.6 m/s E:town_guard HOLDING rank 6 files 96/96 1 m from slot",
+            "x": 143,
+            "y": 206
+          },
+          {
+            "t": 0.07,
+            "what": "jump 16.2 m/s E:town_guard HOLDING rank 6 files 96/96 2 m from slot",
+            "x": 144,
+            "y": 206
+          },
+          {
+            "t": 0.08,
+            "what": "jump 12.2 m/s E:town_guard HOLDING rank 6 files 96/96 2 m from slot",
+            "x": 146,
+            "y": 206
+          },
+          {
+            "t": 0.1,
+            "what": "jump 16.8 m/s E:crusader ADVANCING rank 9 files 23/23 0 m from slot",
+            "x": 795,
+            "y": 184
+          },
+          {
+            "t": 0.12,
+            "what": "jump 12.1 m/s P:skeleton_warrior ADVANCING rank 6 files 67/67 1 m from slot",
+            "x": 478,
+            "y": 390
+          }
+        ]
+      },
+      "march": {
+        "frames": 89,
+        "teleportFrames": 53,
+        "teleports": 5132,
+        "maxMps": 85.08,
+        "jitterAvgPct": 0.09,
+        "jitterMaxPct": 5.6,
+        "overlapAvgPct": 31.68,
+        "overlapMaxPct": 36.3,
+        "inWallMax": 0,
+        "rankRmsMax": 0.97,
+        "speedCvMax": 2.11,
+        "slotP95Max": {
+          "HOLDING": 1.5,
+          "ADVANCING": 1.83
+        },
+        "worstJumps": [
+          {
+            "t": 1.48,
+            "mps": 85.08,
+            "what": "jump 85.1 m/s E:crusader ADVANCING rank 2 files 23/23 1 m from slot"
+          },
+          {
+            "t": 1.4,
+            "mps": 55.6,
+            "what": "jump 55.6 m/s E:crusader ADVANCING rank 0 files 23/23 1 m from slot"
+          },
+          {
+            "t": 1.42,
+            "mps": 43.44,
+            "what": "jump 43.4 m/s P:bone_dragon ADVANCING rank 0 files 2/2 1 m from slot flying"
+          },
+          {
+            "t": 0.9,
+            "mps": 31.43,
+            "what": "jump 31.4 m/s E:crusader ADVANCING rank 1 files 23/23 1 m from slot"
+          },
+          {
+            "t": 0.03,
+            "mps": 28.66,
+            "what": "jump 28.7 m/s E:town_guard HOLDING rank 6 files 96/96 1 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 28.7 m/s E:town_guard HOLDING rank 6 files 96/96 1 m from slot",
+            "x": 141,
+            "y": 205
+          },
+          {
+            "t": 0.05,
+            "what": "jump 21.6 m/s E:town_guard HOLDING rank 6 files 96/96 1 m from slot",
+            "x": 143,
+            "y": 206
+          },
+          {
+            "t": 0.07,
+            "what": "jump 16.2 m/s E:town_guard HOLDING rank 6 files 96/96 2 m from slot",
+            "x": 144,
+            "y": 206
+          },
+          {
+            "t": 0.08,
+            "what": "jump 12.2 m/s E:town_guard HOLDING rank 6 files 96/96 2 m from slot",
+            "x": 146,
+            "y": 206
+          },
+          {
+            "t": 0.1,
+            "what": "jump 16.8 m/s E:crusader ADVANCING rank 9 files 23/23 0 m from slot",
+            "x": 795,
+            "y": 184
+          },
+          {
+            "t": 0.12,
+            "what": "jump 12.1 m/s P:skeleton_warrior ADVANCING rank 6 files 67/67 1 m from slot",
+            "x": 478,
+            "y": 390
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 300,
+        "teleports": 27368,
+        "maxMps": 106.03,
+        "jitterAvgPct": 0.59,
+        "jitterMaxPct": 2.7,
+        "overlapAvgPct": 36.02,
+        "overlapMaxPct": 37.6,
+        "inWallMax": 0,
+        "rankRmsMax": 1.65,
+        "speedCvMax": 2.22,
+        "slotP95Max": {
+          "ADVANCING": 3.28,
+          "HOLDING": 1.55,
+          "ENGAGED": 15.85
+        },
+        "worstJumps": [
+          {
+            "t": 4.07,
+            "mps": 106.03,
+            "what": "jump 106.0 m/s E:town_guard ADVANCING rank 1 files 96/96 1 m from slot"
+          },
+          {
+            "t": 4.13,
+            "mps": 103.76,
+            "what": "jump 103.8 m/s E:town_guard ADVANCING rank 2 files 96/96 2 m from slot"
+          },
+          {
+            "t": 3.63,
+            "mps": 98.27,
+            "what": "jump 98.3 m/s P:skeleton_warrior ADVANCING rank 1 files 67/67 2 m from slot"
+          },
+          {
+            "t": 3.82,
+            "mps": 98.16,
+            "what": "jump 98.2 m/s E:town_guard ADVANCING rank 0 files 96/96 2 m from slot"
+          },
+          {
+            "t": 5.83,
+            "mps": 97.38,
+            "what": "jump 97.4 m/s E:town_guard ENGAGED rank 3 files 96/96 1 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 1.5,
+            "what": "jump 51.2 m/s E:crusader ENGAGED rank 2 files 23/23 2 m from slot",
+            "x": 828,
+            "y": 281
+          },
+          {
+            "t": 1.52,
+            "what": "jump 81.7 m/s E:crusader ENGAGED rank 2 files 23/23 1 m from slot",
+            "x": 824,
+            "y": 276
+          },
+          {
+            "t": 1.53,
+            "what": "jump 77.0 m/s E:crusader ENGAGED rank 0 files 23/23 2 m from slot",
+            "x": 810,
+            "y": 287
+          },
+          {
+            "t": 1.55,
+            "what": "jump 81.6 m/s E:crusader ENGAGED rank 0 files 23/23 1 m from slot",
+            "x": 818,
+            "y": 282
+          },
+          {
+            "t": 1.57,
+            "what": "jump 43.9 m/s E:crusader ENGAGED rank 0 files 23/23 1 m from slot",
+            "x": 821,
+            "y": 286
+          },
+          {
+            "t": 1.58,
+            "what": "jump 29.3 m/s E:crusader ENGAGED rank 0 files 23/23 2 m from slot",
+            "x": 822,
+            "y": 289
+          }
+        ]
+      },
+      "fight": {
+        "frames": 4062,
+        "teleportFrames": 2302,
+        "teleports": 61007,
+        "maxMps": 446.79,
+        "jitterAvgPct": 0.25,
+        "jitterMaxPct": 12.9,
+        "overlapAvgPct": 30.99,
+        "overlapMaxPct": 37.3,
+        "inWallMax": 0,
+        "rankRmsMax": 2.28,
+        "speedCvMax": 3.22,
+        "slotP95Max": {
+          "ADVANCING": 5.13,
+          "HOLDING": 2.98,
+          "ENGAGED": 20.29
+        },
+        "worstJumps": [
+          {
+            "t": 6.9,
+            "mps": 446.79,
+            "what": "jump 446.8 m/s E:crusader ENGAGED rank 0 files 23/23 14 m from slot"
+          },
+          {
+            "t": 16.4,
+            "mps": 393.05,
+            "what": "jump 393.1 m/s E:crusader ENGAGED rank 0 files 23/23 30 m from slot"
+          },
+          {
+            "t": 14.8,
+            "mps": 366.92,
+            "what": "jump 366.9 m/s E:crusader ENGAGED rank 0 files 23/23 28 m from slot"
+          },
+          {
+            "t": 16.42,
+            "mps": 321.68,
+            "what": "jump 321.7 m/s E:crusader ENGAGED rank 0 files 23/23 24 m from slot"
+          },
+          {
+            "t": 6.92,
+            "mps": 290.58,
+            "what": "jump 290.6 m/s E:crusader ENGAGED rank 0 files 23/23 9 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 6.5,
+            "what": "jump 57.5 m/s E:crusader ENGAGED rank 0 files 23/23 3 m from slot",
+            "x": 897,
+            "y": 295
+          },
+          {
+            "t": 6.52,
+            "what": "jump 44.7 m/s E:town_guard ENGAGED rank 3 files 96/96 0 m from slot",
+            "x": 150,
+            "y": 284
+          },
+          {
+            "t": 6.53,
+            "what": "jump 51.3 m/s E:town_guard ENGAGED rank 3 files 96/96 1 m from slot",
+            "x": 496,
+            "y": 285
+          },
+          {
+            "t": 6.55,
+            "what": "jump 32.3 m/s E:crusader ENGAGED rank 0 files 23/23 12 m from slot",
+            "x": 905,
+            "y": 299
+          },
+          {
+            "t": 6.57,
+            "what": "jump 31.0 m/s E:crusader ENGAGED rank 0 files 23/23 6 m from slot",
+            "x": 909,
+            "y": 296
+          },
+          {
+            "t": 6.58,
+            "what": "jump 32.6 m/s E:crusader ENGAGED rank 0 files 23/23 16 m from slot",
+            "x": 912,
+            "y": 298
+          }
+        ]
+      },
+      "after": {
+        "frames": 600,
+        "teleportFrames": 13,
+        "teleports": 56,
+        "maxMps": 115.1,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.4,
+        "overlapAvgPct": 26.81,
+        "overlapMaxPct": 28.6,
+        "inWallMax": 0,
+        "rankRmsMax": 0.82,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 1.2
+        },
+        "worstJumps": [
+          {
+            "t": 74.2,
+            "mps": 115.1,
+            "what": "jump 115.1 m/s E:crusader HOLDING rank 0 files 23/23 5 m from slot"
+          },
+          {
+            "t": 74.22,
+            "mps": 83.64,
+            "what": "jump 83.6 m/s E:crusader HOLDING rank 0 files 23/23 3 m from slot"
+          },
+          {
+            "t": 74.23,
+            "mps": 61.27,
+            "what": "jump 61.3 m/s E:crusader HOLDING rank 0 files 23/23 6 m from slot"
+          },
+          {
+            "t": 74.25,
+            "mps": 51.77,
+            "what": "jump 51.8 m/s E:crusader HOLDING rank 0 files 23/23 6 m from slot"
+          },
+          {
+            "t": 74.27,
+            "mps": 43.74,
+            "what": "jump 43.7 m/s E:crusader HOLDING rank 0 files 23/23 5 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 74.2,
+            "what": "jump 115.1 m/s E:crusader HOLDING rank 0 files 23/23 5 m from slot",
+            "x": 842,
+            "y": 487
+          },
+          {
+            "t": 74.22,
+            "what": "jump 83.6 m/s E:crusader HOLDING rank 0 files 23/23 3 m from slot",
+            "x": 851,
+            "y": 486
+          },
+          {
+            "t": 74.23,
+            "what": "jump 61.3 m/s E:crusader HOLDING rank 0 files 23/23 6 m from slot",
+            "x": 800,
+            "y": 488
+          },
+          {
+            "t": 74.25,
+            "what": "jump 51.8 m/s E:crusader HOLDING rank 0 files 23/23 6 m from slot",
+            "x": 795,
+            "y": 487
+          },
+          {
+            "t": 74.27,
+            "what": "jump 43.7 m/s E:crusader HOLDING rank 0 files 23/23 5 m from slot",
+            "x": 790,
+            "y": 487
+          },
+          {
+            "t": 74.28,
+            "what": "jump 37.0 m/s E:crusader HOLDING rank 0 files 23/23 4 m from slot",
+            "x": 786,
+            "y": 486
+          }
+        ]
+      }
+    },
+    {
+      "file": "esplanade-park-420x263.json",
+      "ms": 13019,
+      "field": "420 x 263 m",
+      "ground": "Esplanāde park",
+      "dots": 5852,
+      "contactAt": 2.5,
+      "seconds": 77.8,
+      "ended": true,
+      "endedAt": 67.8,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "men": {
+        "player": 0,
+        "enemy": 2308
+      },
+      "whole": {
+        "frames": 4667,
+        "teleportFrames": 3464,
+        "teleports": 145009,
+        "maxMps": 648.04,
+        "jitterAvgPct": 0.46,
+        "jitterMaxPct": 16.3,
+        "overlapAvgPct": 32.78,
+        "overlapMaxPct": 38,
+        "inWallMax": 0,
+        "rankRmsMax": 1.97,
+        "speedCvMax": 3.71,
+        "slotP95Max": {
+          "HOLDING": 2.06,
+          "ADVANCING": 5.57,
+          "ENGAGED": 19.6
+        },
+        "worstJumps": [
+          {
+            "t": 19.5,
+            "mps": 648.04,
+            "what": "jump 648.0 m/s P:bone_dragon ENGAGED rank 0 files 2/2 50 m from slot flying"
+          },
+          {
+            "t": 19.52,
+            "mps": 529.91,
+            "what": "jump 529.9 m/s P:bone_dragon ENGAGED rank 0 files 2/2 41 m from slot flying"
+          },
+          {
+            "t": 6.53,
+            "mps": 505.16,
+            "what": "jump 505.2 m/s E:crusader ENGAGED rank 0 files 29/29 21 m from slot"
+          },
+          {
+            "t": 28.7,
+            "mps": 441.69,
+            "what": "jump 441.7 m/s E:crusader ADVANCING rank 0 files 29/29 16 m from slot"
+          },
+          {
+            "t": 19.53,
+            "mps": 433.34,
+            "what": "jump 433.3 m/s P:bone_dragon ENGAGED rank 0 files 2/2 34 m from slot flying"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 32.3 m/s E:crusader HOLDING rank 0 files 29/29 1 m from slot",
+            "x": 670,
+            "y": 257
+          },
+          {
+            "t": 0.05,
+            "what": "jump 22.1 m/s E:crossbowman HOLDING rank 19 files 60/60 1 m from slot",
+            "x": 517,
+            "y": 152
+          },
+          {
+            "t": 0.07,
+            "what": "jump 16.7 m/s E:crossbowman HOLDING rank 19 files 60/60 2 m from slot",
+            "x": 517,
+            "y": 152
+          },
+          {
+            "t": 0.08,
+            "what": "jump 13.3 m/s P:lich HOLDING rank 0 files 22/22 1 m from slot",
+            "x": 668,
+            "y": 421
+          },
+          {
+            "t": 0.1,
+            "what": "jump 13.3 m/s E:crusader ADVANCING rank 0 files 29/29 2 m from slot",
+            "x": 670,
+            "y": 259
+          },
+          {
+            "t": 0.12,
+            "what": "jump 11.5 m/s P:zombie ADVANCING rank 14 files 48/48 1 m from slot",
+            "x": 544,
+            "y": 373
+          }
+        ]
+      },
+      "march": {
+        "frames": 149,
+        "teleportFrames": 50,
+        "teleports": 6346,
+        "maxMps": 32.66,
+        "jitterAvgPct": 0.44,
+        "jitterMaxPct": 4.3,
+        "overlapAvgPct": 34.3,
+        "overlapMaxPct": 36.9,
+        "inWallMax": 0,
+        "rankRmsMax": 0.99,
+        "speedCvMax": 0.71,
+        "slotP95Max": {
+          "HOLDING": 1.66,
+          "ADVANCING": 1.69
+        },
+        "worstJumps": [
+          {
+            "t": 2.3,
+            "mps": 32.66,
+            "what": "jump 32.7 m/s E:crusader ADVANCING rank 3 files 29/29 1 m from slot"
+          },
+          {
+            "t": 0.03,
+            "mps": 32.32,
+            "what": "jump 32.3 m/s E:crusader HOLDING rank 0 files 29/29 1 m from slot"
+          },
+          {
+            "t": 0.5,
+            "mps": 23.39,
+            "what": "jump 9.5 m/s P:skeleton_warrior ADVANCING rank 14 files 57/57 1 m from slot"
+          },
+          {
+            "t": 0.8,
+            "mps": 23.29,
+            "what": "jump 9.5 m/s P:skeleton_warrior ADVANCING rank 11 files 57/57 1 m from slot"
+          },
+          {
+            "t": 0.4,
+            "mps": 23.25,
+            "what": "jump 10.5 m/s E:crusader ADVANCING rank 8 files 29/29 0 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 32.3 m/s E:crusader HOLDING rank 0 files 29/29 1 m from slot",
+            "x": 670,
+            "y": 257
+          },
+          {
+            "t": 0.05,
+            "what": "jump 22.1 m/s E:crossbowman HOLDING rank 19 files 60/60 1 m from slot",
+            "x": 517,
+            "y": 152
+          },
+          {
+            "t": 0.07,
+            "what": "jump 16.7 m/s E:crossbowman HOLDING rank 19 files 60/60 2 m from slot",
+            "x": 517,
+            "y": 152
+          },
+          {
+            "t": 0.08,
+            "what": "jump 13.3 m/s P:lich HOLDING rank 0 files 22/22 1 m from slot",
+            "x": 668,
+            "y": 421
+          },
+          {
+            "t": 0.1,
+            "what": "jump 13.3 m/s E:crusader ADVANCING rank 0 files 29/29 2 m from slot",
+            "x": 670,
+            "y": 259
+          },
+          {
+            "t": 0.12,
+            "what": "jump 11.5 m/s P:zombie ADVANCING rank 14 files 48/48 1 m from slot",
+            "x": 544,
+            "y": 373
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 275,
+        "teleports": 3279,
+        "maxMps": 505.16,
+        "jitterAvgPct": 0.07,
+        "jitterMaxPct": 3.7,
+        "overlapAvgPct": 35.97,
+        "overlapMaxPct": 36.9,
+        "inWallMax": 0,
+        "rankRmsMax": 1.08,
+        "speedCvMax": 0.51,
+        "slotP95Max": {
+          "ADVANCING": 1.93,
+          "HOLDING": 1.64,
+          "ENGAGED": 15.46
+        },
+        "worstJumps": [
+          {
+            "t": 6.53,
+            "mps": 505.16,
+            "what": "jump 505.2 m/s E:crusader ENGAGED rank 0 files 29/29 21 m from slot"
+          },
+          {
+            "t": 6.55,
+            "mps": 357.05,
+            "what": "jump 357.0 m/s E:crusader ENGAGED rank 0 files 29/29 15 m from slot"
+          },
+          {
+            "t": 5.8,
+            "mps": 295.3,
+            "what": "jump 295.3 m/s P:bone_dragon ENGAGED rank 0 files 2/2 21 m from slot flying"
+          },
+          {
+            "t": 6.57,
+            "mps": 252.38,
+            "what": "jump 252.4 m/s E:crusader ENGAGED rank 0 files 29/29 11 m from slot"
+          },
+          {
+            "t": 5.82,
+            "mps": 237,
+            "what": "jump 237.0 m/s P:bone_dragon ENGAGED rank 0 files 2/2 17 m from slot flying"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 2.5,
+            "what": "jump 37.6 m/s E:crusader ENGAGED rank 5 files 29/29 1 m from slot",
+            "x": 670,
+            "y": 265
+          },
+          {
+            "t": 2.52,
+            "what": "jump 25.1 m/s E:crusader ENGAGED rank 5 files 29/29 1 m from slot",
+            "x": 671,
+            "y": 266
+          },
+          {
+            "t": 2.53,
+            "what": "jump 81.2 m/s E:crusader ENGAGED rank 0 files 29/29 2 m from slot",
+            "x": 679,
+            "y": 284
+          },
+          {
+            "t": 2.55,
+            "what": "jump 58.4 m/s E:crusader ENGAGED rank 0 files 29/29 0 m from slot",
+            "x": 679,
+            "y": 282
+          },
+          {
+            "t": 2.57,
+            "what": "jump 38.4 m/s E:crusader ENGAGED rank 0 files 29/29 1 m from slot",
+            "x": 680,
+            "y": 283
+          },
+          {
+            "t": 2.58,
+            "what": "jump 32.0 m/s E:crusader ENGAGED rank 0 files 29/29 1 m from slot",
+            "x": 681,
+            "y": 284
+          }
+        ]
+      },
+      "fight": {
+        "frames": 3618,
+        "teleportFrames": 3123,
+        "teleports": 134225,
+        "maxMps": 648.04,
+        "jitterAvgPct": 0.56,
+        "jitterMaxPct": 16.3,
+        "overlapAvgPct": 33.32,
+        "overlapMaxPct": 38,
+        "inWallMax": 0,
+        "rankRmsMax": 1.97,
+        "speedCvMax": 3.71,
+        "slotP95Max": {
+          "ADVANCING": 5.57,
+          "HOLDING": 1.79,
+          "ENGAGED": 19.6
+        },
+        "worstJumps": [
+          {
+            "t": 19.5,
+            "mps": 648.04,
+            "what": "jump 648.0 m/s P:bone_dragon ENGAGED rank 0 files 2/2 50 m from slot flying"
+          },
+          {
+            "t": 19.52,
+            "mps": 529.91,
+            "what": "jump 529.9 m/s P:bone_dragon ENGAGED rank 0 files 2/2 41 m from slot flying"
+          },
+          {
+            "t": 28.7,
+            "mps": 441.69,
+            "what": "jump 441.7 m/s E:crusader ADVANCING rank 0 files 29/29 16 m from slot"
+          },
+          {
+            "t": 19.53,
+            "mps": 433.34,
+            "what": "jump 433.3 m/s P:bone_dragon ENGAGED rank 0 files 2/2 34 m from slot flying"
+          },
+          {
+            "t": 7.7,
+            "mps": 389.55,
+            "what": "jump 389.6 m/s E:crusader ENGAGED rank 2 files 29/29 17 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 7.5,
+            "what": "jump 270.4 m/s P:bone_dragon ENGAGED rank 0 files 2/2 21 m from slot flying",
+            "x": 678,
+            "y": 331
+          },
+          {
+            "t": 7.52,
+            "what": "jump 220.7 m/s P:bone_dragon ENGAGED rank 0 files 2/2 17 m from slot flying",
+            "x": 679,
+            "y": 322
+          },
+          {
+            "t": 7.53,
+            "what": "jump 180.1 m/s P:bone_dragon ENGAGED rank 0 files 2/2 14 m from slot flying",
+            "x": 680,
+            "y": 316
+          },
+          {
+            "t": 7.55,
+            "what": "jump 146.9 m/s P:bone_dragon ENGAGED rank 0 files 2/2 11 m from slot flying",
+            "x": 681,
+            "y": 310
+          },
+          {
+            "t": 7.57,
+            "what": "jump 119.8 m/s P:bone_dragon ENGAGED rank 0 files 2/2 9 m from slot flying",
+            "x": 681,
+            "y": 306
+          },
+          {
+            "t": 7.58,
+            "what": "jump 97.6 m/s P:bone_dragon ENGAGED rank 0 files 2/2 8 m from slot flying",
+            "x": 681,
+            "y": 302
+          }
+        ]
+      },
+      "after": {
+        "frames": 600,
+        "teleportFrames": 16,
+        "teleports": 1159,
+        "maxMps": 86.37,
+        "jitterAvgPct": 0.02,
+        "jitterMaxPct": 10.8,
+        "overlapAvgPct": 27.57,
+        "overlapMaxPct": 30.7,
+        "inWallMax": 0,
+        "rankRmsMax": 0.89,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 2.06
+        },
+        "worstJumps": [
+          {
+            "t": 67.8,
+            "mps": 86.37,
+            "what": "jump 86.4 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot"
+          },
+          {
+            "t": 67.82,
+            "mps": 68.65,
+            "what": "jump 68.6 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot"
+          },
+          {
+            "t": 67.83,
+            "mps": 55.86,
+            "what": "jump 55.9 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot"
+          },
+          {
+            "t": 67.85,
+            "mps": 45.46,
+            "what": "jump 45.5 m/s E:town_guard HOLDING rank 3 files 68/68 3 m from slot"
+          },
+          {
+            "t": 67.87,
+            "mps": 37,
+            "what": "jump 37.0 m/s E:town_guard HOLDING rank 3 files 68/68 2 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 67.8,
+            "what": "jump 86.4 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot",
+            "x": 454,
+            "y": 409
+          },
+          {
+            "t": 67.82,
+            "what": "jump 68.6 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot",
+            "x": 460,
+            "y": 409
+          },
+          {
+            "t": 67.83,
+            "what": "jump 55.9 m/s E:town_guard HOLDING rank 3 files 68/68 4 m from slot",
+            "x": 461,
+            "y": 407
+          },
+          {
+            "t": 67.85,
+            "what": "jump 45.5 m/s E:town_guard HOLDING rank 3 files 68/68 3 m from slot",
+            "x": 462,
+            "y": 405
+          },
+          {
+            "t": 67.87,
+            "what": "jump 37.0 m/s E:town_guard HOLDING rank 3 files 68/68 2 m from slot",
+            "x": 463,
+            "y": 404
+          },
+          {
+            "t": 67.88,
+            "what": "jump 30.1 m/s E:town_guard HOLDING rank 3 files 68/68 2 m from slot",
+            "x": 463,
+            "y": 403
+          }
+        ]
+      }
+    },
+    {
+      "file": "old-town-streets-150x94.json",
+      "ms": 17469,
+      "field": "150 x 94 m",
+      "ground": "Old Town streets",
+      "dots": 5852,
+      "contactAt": 8.8,
+      "seconds": 121.3,
+      "ended": true,
+      "endedAt": 111.3,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "men": {
+        "player": 0,
+        "enemy": 1951
+      },
+      "whole": {
+        "frames": 7277,
+        "teleportFrames": 7276,
+        "teleports": 2988189,
+        "maxMps": 15943.34,
+        "jitterAvgPct": 7.95,
+        "jitterMaxPct": 46.6,
+        "overlapAvgPct": 51.51,
+        "overlapMaxPct": 73,
+        "inWallMax": 2706,
+        "rankRmsMax": 17.87,
+        "speedCvMax": 27.93,
+        "slotP95Max": {
+          "HOLDING": 17.34,
+          "ADVANCING": 683.57,
+          "ENGAGED": 33.86
+        },
+        "worstJumps": [
+          {
+            "t": 62.8,
+            "mps": 15943.34,
+            "what": "jump 15943.3 m/s E:town_guard ADVANCING rank 1 files 1231/96 842 m from slot"
+          },
+          {
+            "t": 60,
+            "mps": 15838.54,
+            "what": "jump 15838.5 m/s E:town_guard ADVANCING rank 0 files 1235/96 837 m from slot"
+          },
+          {
+            "t": 49.7,
+            "mps": 15786.34,
+            "what": "jump 15786.3 m/s E:town_guard ADVANCING rank 0 files 1226/96 783 m from slot"
+          },
+          {
+            "t": 59.8,
+            "mps": 15671.83,
+            "what": "jump 15671.8 m/s E:town_guard ADVANCING rank 0 files 1220/96 777 m from slot"
+          },
+          {
+            "t": 49.8,
+            "mps": 15639.85,
+            "what": "jump 15639.9 m/s E:town_guard ADVANCING rank 0 files 1237/96 826 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 203.1 m/s P:skeleton_warrior HOLDING rank 11 files 67/67 5 m from slot",
+            "x": 285,
+            "y": 430
+          },
+          {
+            "t": 0.05,
+            "what": "jump 130.0 m/s E:town_guard HOLDING rank 1 files 96/96 3 m from slot",
+            "x": 355,
+            "y": 232
+          },
+          {
+            "t": 0.07,
+            "what": "jump 182.6 m/s E:crossbowman HOLDING rank 13 files 77/77 7 m from slot",
+            "x": 413,
+            "y": 67
+          },
+          {
+            "t": 0.08,
+            "what": "jump 133.4 m/s E:town_guard HOLDING rank 3 files 96/96 4 m from slot",
+            "x": 259,
+            "y": 195
+          },
+          {
+            "t": 0.1,
+            "what": "jump 3811.0 m/s E:crossbowman ADVANCING rank 2 files 482/77 188 m from slot",
+            "x": 703,
+            "y": 41
+          },
+          {
+            "t": 0.12,
+            "what": "jump 2847.1 m/s E:crossbowman ADVANCING rank 2 files 482/77 140 m from slot",
+            "x": 1006,
+            "y": 59
+          }
+        ]
+      },
+      "march": {
+        "frames": 527,
+        "teleportFrames": 526,
+        "teleports": 493471,
+        "maxMps": 3810.98,
+        "jitterAvgPct": 6.44,
+        "jitterMaxPct": 46.6,
+        "overlapAvgPct": 52.86,
+        "overlapMaxPct": 73,
+        "inWallMax": 2706,
+        "rankRmsMax": 6.3,
+        "speedCvMax": 5.83,
+        "slotP95Max": {
+          "HOLDING": 11.4,
+          "ADVANCING": 223.31
+        },
+        "worstJumps": [
+          {
+            "t": 0.1,
+            "mps": 3810.98,
+            "what": "jump 3811.0 m/s E:crossbowman ADVANCING rank 2 files 482/77 188 m from slot"
+          },
+          {
+            "t": 0.2,
+            "mps": 3581.11,
+            "what": "jump 3581.1 m/s E:crossbowman ADVANCING rank 2 files 239/77 215 m from slot"
+          },
+          {
+            "t": 0.3,
+            "mps": 3558.23,
+            "what": "jump 3558.2 m/s E:town_guard ADVANCING rank 1 files 226/96 173 m from slot"
+          },
+          {
+            "t": 0.22,
+            "mps": 2863.33,
+            "what": "jump 2863.3 m/s E:crossbowman ADVANCING rank 2 files 239/77 167 m from slot"
+          },
+          {
+            "t": 0.12,
+            "mps": 2847.11,
+            "what": "jump 2847.1 m/s E:crossbowman ADVANCING rank 2 files 482/77 140 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 203.1 m/s P:skeleton_warrior HOLDING rank 11 files 67/67 5 m from slot",
+            "x": 285,
+            "y": 430
+          },
+          {
+            "t": 0.05,
+            "what": "jump 130.0 m/s E:town_guard HOLDING rank 1 files 96/96 3 m from slot",
+            "x": 355,
+            "y": 232
+          },
+          {
+            "t": 0.07,
+            "what": "jump 182.6 m/s E:crossbowman HOLDING rank 13 files 77/77 7 m from slot",
+            "x": 413,
+            "y": 67
+          },
+          {
+            "t": 0.08,
+            "what": "jump 133.4 m/s E:town_guard HOLDING rank 3 files 96/96 4 m from slot",
+            "x": 259,
+            "y": 195
+          },
+          {
+            "t": 0.1,
+            "what": "jump 3811.0 m/s E:crossbowman ADVANCING rank 2 files 482/77 188 m from slot",
+            "x": 703,
+            "y": 41
+          },
+          {
+            "t": 0.12,
+            "what": "jump 2847.1 m/s E:crossbowman ADVANCING rank 2 files 482/77 140 m from slot",
+            "x": 1006,
+            "y": 59
+          }
+        ]
+      },
+      "contact": {
+        "frames": 301,
+        "teleportFrames": 301,
+        "teleports": 143143,
+        "maxMps": 502.47,
+        "jitterAvgPct": 7.2,
+        "jitterMaxPct": 9.1,
+        "overlapAvgPct": 47.53,
+        "overlapMaxPct": 50.7,
+        "inWallMax": 306,
+        "rankRmsMax": 3.72,
+        "speedCvMax": 4.25,
+        "slotP95Max": {
+          "ENGAGED": 10.34,
+          "ADVANCING": 10.31,
+          "HOLDING": 9.33
+        },
+        "worstJumps": [
+          {
+            "t": 12.22,
+            "mps": 502.47,
+            "what": "jump 502.5 m/s E:crusader ADVANCING rank 1 files 23/23 18 m from slot"
+          },
+          {
+            "t": 11.75,
+            "mps": 424.37,
+            "what": "jump 424.4 m/s E:town_guard ENGAGED rank 10 files 96/96 7 m from slot"
+          },
+          {
+            "t": 13.62,
+            "mps": 386.14,
+            "what": "jump 386.1 m/s E:town_guard ENGAGED rank 9 files 96/96 7 m from slot"
+          },
+          {
+            "t": 13.33,
+            "mps": 385.03,
+            "what": "jump 385.0 m/s E:town_guard ENGAGED rank 10 files 96/96 5 m from slot"
+          },
+          {
+            "t": 11.22,
+            "mps": 384.25,
+            "what": "jump 384.3 m/s E:town_guard ENGAGED rank 9 files 96/96 8 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 8.8,
+            "what": "jump 77.5 m/s P:lich HOLDING rank 4 files 15/15 2 m from slot",
+            "x": 854,
+            "y": 502
+          },
+          {
+            "t": 8.82,
+            "what": "jump 87.3 m/s E:town_guard ENGAGED rank 5 files 96/96 3 m from slot",
+            "x": 54,
+            "y": 266
+          },
+          {
+            "t": 8.83,
+            "what": "jump 85.1 m/s P:skeleton_archer HOLDING rank 5 files 58/58 3 m from slot",
+            "x": 540,
+            "y": 496
+          },
+          {
+            "t": 8.85,
+            "what": "jump 149.7 m/s P:skeleton_warrior ENGAGED rank 3 files 67/67 3 m from slot",
+            "x": 3,
+            "y": 336
+          },
+          {
+            "t": 8.87,
+            "what": "jump 78.5 m/s P:lich HOLDING rank 4 files 15/15 2 m from slot",
+            "x": 854,
+            "y": 502
+          },
+          {
+            "t": 8.88,
+            "what": "jump 88.3 m/s E:town_guard ENGAGED rank 2 files 96/96 2 m from slot",
+            "x": 105,
+            "y": 278
+          }
+        ]
+      },
+      "fight": {
+        "frames": 5849,
+        "teleportFrames": 5849,
+        "teleports": 2298727,
+        "maxMps": 15943.34,
+        "jitterAvgPct": 8.43,
+        "jitterMaxPct": 43.1,
+        "overlapAvgPct": 52.31,
+        "overlapMaxPct": 64.5,
+        "inWallMax": 981,
+        "rankRmsMax": 17.87,
+        "speedCvMax": 27.93,
+        "slotP95Max": {
+          "ENGAGED": 33.86,
+          "ADVANCING": 683.57,
+          "HOLDING": 9.08
+        },
+        "worstJumps": [
+          {
+            "t": 62.8,
+            "mps": 15943.34,
+            "what": "jump 15943.3 m/s E:town_guard ADVANCING rank 1 files 1231/96 842 m from slot"
+          },
+          {
+            "t": 60,
+            "mps": 15838.54,
+            "what": "jump 15838.5 m/s E:town_guard ADVANCING rank 0 files 1235/96 837 m from slot"
+          },
+          {
+            "t": 49.7,
+            "mps": 15786.34,
+            "what": "jump 15786.3 m/s E:town_guard ADVANCING rank 0 files 1226/96 783 m from slot"
+          },
+          {
+            "t": 59.8,
+            "mps": 15671.83,
+            "what": "jump 15671.8 m/s E:town_guard ADVANCING rank 0 files 1220/96 777 m from slot"
+          },
+          {
+            "t": 49.8,
+            "mps": 15639.85,
+            "what": "jump 15639.9 m/s E:town_guard ADVANCING rank 0 files 1237/96 826 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 13.82,
+            "what": "jump 73.9 m/s E:crossbowman ADVANCING rank 12 files 77/77 4 m from slot",
+            "x": 550,
+            "y": 46
+          },
+          {
+            "t": 13.83,
+            "what": "jump 350.0 m/s E:town_guard ENGAGED rank 8 files 96/96 4 m from slot",
+            "x": 111,
+            "y": 221
+          },
+          {
+            "t": 13.85,
+            "what": "jump 130.8 m/s E:town_guard ENGAGED rank 8 files 96/96 3 m from slot",
+            "x": 104,
+            "y": 233
+          },
+          {
+            "t": 13.87,
+            "what": "jump 82.0 m/s E:crossbowman ADVANCING rank 0 files 77/77 2 m from slot",
+            "x": 488,
+            "y": 144
+          },
+          {
+            "t": 13.88,
+            "what": "jump 269.1 m/s P:zombie ADVANCING rank 3 files 48/48 5 m from slot",
+            "x": 937,
+            "y": 305
+          },
+          {
+            "t": 13.9,
+            "what": "jump 285.3 m/s P:zombie ADVANCING rank 7 files 48/48 5 m from slot",
+            "x": 937,
+            "y": 321
+          }
+        ]
+      },
+      "after": {
+        "frames": 600,
+        "teleportFrames": 600,
+        "teleports": 52848,
+        "maxMps": 323.16,
+        "jitterAvgPct": 4.93,
+        "jitterMaxPct": 6,
+        "overlapAvgPct": 44.47,
+        "overlapMaxPct": 45.6,
+        "inWallMax": 318,
+        "rankRmsMax": 8.47,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 17.34
+        },
+        "worstJumps": [
+          {
+            "t": 114.32,
+            "mps": 323.16,
+            "what": "jump 323.2 m/s E:town_guard HOLDING rank 4 files 96/96 5 m from slot"
+          },
+          {
+            "t": 113.68,
+            "mps": 124.83,
+            "what": "jump 124.8 m/s E:town_guard HOLDING rank 3 files 96/96 2 m from slot"
+          },
+          {
+            "t": 114.33,
+            "mps": 121.01,
+            "what": "jump 121.0 m/s E:town_guard HOLDING rank 4 files 96/96 4 m from slot"
+          },
+          {
+            "t": 120.1,
+            "mps": 99.8,
+            "what": "jump 99.8 m/s E:town_guard HOLDING rank 5 files 96/96 2 m from slot"
+          },
+          {
+            "t": 114.87,
+            "mps": 99.76,
+            "what": "jump 99.8 m/s E:town_guard HOLDING rank 5 files 96/96 2 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 111.3,
+            "what": "jump 84.6 m/s E:crossbowman HOLDING rank 0 files 77/77 2 m from slot",
+            "x": 540,
+            "y": 163
+          },
+          {
+            "t": 111.32,
+            "what": "jump 80.3 m/s E:town_guard HOLDING rank 2 files 96/96 10 m from slot",
+            "x": 345,
+            "y": 406
+          },
+          {
+            "t": 111.33,
+            "what": "jump 86.7 m/s E:town_guard HOLDING rank 12 files 96/96 23 m from slot",
+            "x": 387,
+            "y": 292
+          },
+          {
+            "t": 111.35,
+            "what": "jump 72.1 m/s E:town_guard HOLDING rank 0 files 96/96 1 m from slot",
+            "x": 284,
+            "y": 474
+          },
+          {
+            "t": 111.37,
+            "what": "jump 77.3 m/s E:town_guard HOLDING rank 12 files 96/96 21 m from slot",
+            "x": 387,
+            "y": 304
+          },
+          {
+            "t": 111.38,
+            "what": "jump 86.3 m/s E:crossbowman HOLDING rank 3 files 77/77 2 m from slot",
+            "x": 572,
+            "y": 144
+          }
+        ]
+      }
+    },
+    {
+      "file": "vermanes-darzs-150x94.json",
+      "ms": 15215,
+      "field": "150 x 94 m",
+      "ground": "Vērmanes dārzs",
+      "dots": 5852,
+      "contactAt": 1.5,
+      "seconds": 105.4,
+      "ended": true,
+      "endedAt": 95.4,
+      "winner": "ENEMY",
+      "reason": "ANNIHILATED",
+      "men": {
+        "player": 0,
+        "enemy": 2371
+      },
+      "whole": {
+        "frames": 6323,
+        "teleportFrames": 2793,
+        "teleports": 91196,
+        "maxMps": 1021.82,
+        "jitterAvgPct": 0.2,
+        "jitterMaxPct": 15.2,
+        "overlapAvgPct": 31.07,
+        "overlapMaxPct": 37.6,
+        "inWallMax": 0,
+        "rankRmsMax": 2.7,
+        "speedCvMax": 3.52,
+        "slotP95Max": {
+          "HOLDING": 1.64,
+          "ADVANCING": 5.26,
+          "ENGAGED": 17.48
+        },
+        "worstJumps": [
+          {
+            "t": 7,
+            "mps": 1021.82,
+            "what": "jump 1021.8 m/s E:crusader ENGAGED rank 0 files 23/23 37 m from slot"
+          },
+          {
+            "t": 16.5,
+            "mps": 323.66,
+            "what": "jump 323.7 m/s E:crusader ADVANCING rank 0 files 23/23 30 m from slot"
+          },
+          {
+            "t": 16.52,
+            "mps": 273.68,
+            "what": "jump 273.7 m/s E:crusader ADVANCING rank 0 files 23/23 25 m from slot"
+          },
+          {
+            "t": 16.53,
+            "mps": 231.42,
+            "what": "jump 231.4 m/s E:crusader ADVANCING rank 0 files 23/23 21 m from slot"
+          },
+          {
+            "t": 16.55,
+            "mps": 195.68,
+            "what": "jump 195.7 m/s E:crusader ADVANCING rank 0 files 23/23 18 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 25.1 m/s E:town_guard HOLDING rank 1 files 96/96 1 m from slot",
+            "x": 675,
+            "y": 231
+          },
+          {
+            "t": 0.05,
+            "what": "jump 19.5 m/s E:town_guard HOLDING rank 1 files 96/96 1 m from slot",
+            "x": 673,
+            "y": 231
+          },
+          {
+            "t": 0.07,
+            "what": "jump 15.2 m/s E:town_guard HOLDING rank 1 files 96/96 2 m from slot",
+            "x": 671,
+            "y": 230
+          },
+          {
+            "t": 0.08,
+            "what": "jump 12.7 m/s P:zombie HOLDING rank 1 files 48/48 1 m from slot",
+            "x": 823,
+            "y": 366
+          },
+          {
+            "t": 0.1,
+            "what": "jump 17.4 m/s E:crusader ADVANCING rank 7 files 23/23 0 m from slot",
+            "x": 814,
+            "y": 196
+          },
+          {
+            "t": 0.12,
+            "what": "jump 11.4 m/s E:crusader ADVANCING rank 7 files 23/23 0 m from slot",
+            "x": 813,
+            "y": 197
+          }
+        ]
+      },
+      "march": {
+        "frames": 89,
+        "teleportFrames": 49,
+        "teleports": 4980,
+        "maxMps": 75.94,
+        "jitterAvgPct": 0.09,
+        "jitterMaxPct": 5.2,
+        "overlapAvgPct": 31.8,
+        "overlapMaxPct": 36.4,
+        "inWallMax": 0,
+        "rankRmsMax": 0.98,
+        "speedCvMax": 1.89,
+        "slotP95Max": {
+          "HOLDING": 1.51,
+          "ADVANCING": 1.82
+        },
+        "worstJumps": [
+          {
+            "t": 1.48,
+            "mps": 75.94,
+            "what": "jump 75.9 m/s E:crusader ADVANCING rank 2 files 23/23 1 m from slot"
+          },
+          {
+            "t": 1.45,
+            "mps": 72.61,
+            "what": "jump 72.6 m/s E:crusader ADVANCING rank 0 files 23/23 1 m from slot"
+          },
+          {
+            "t": 1.42,
+            "mps": 44.57,
+            "what": "jump 44.6 m/s P:bone_dragon ADVANCING rank 0 files 2/2 1 m from slot flying"
+          },
+          {
+            "t": 1.47,
+            "mps": 42.7,
+            "what": "jump 42.7 m/s E:crusader ADVANCING rank 0 files 23/23 2 m from slot"
+          },
+          {
+            "t": 1.4,
+            "mps": 33.47,
+            "what": "jump 33.5 m/s E:crusader ADVANCING rank 5 files 23/23 1 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 25.1 m/s E:town_guard HOLDING rank 1 files 96/96 1 m from slot",
+            "x": 675,
+            "y": 231
+          },
+          {
+            "t": 0.05,
+            "what": "jump 19.5 m/s E:town_guard HOLDING rank 1 files 96/96 1 m from slot",
+            "x": 673,
+            "y": 231
+          },
+          {
+            "t": 0.07,
+            "what": "jump 15.2 m/s E:town_guard HOLDING rank 1 files 96/96 2 m from slot",
+            "x": 671,
+            "y": 230
+          },
+          {
+            "t": 0.08,
+            "what": "jump 12.7 m/s P:zombie HOLDING rank 1 files 48/48 1 m from slot",
+            "x": 823,
+            "y": 366
+          },
+          {
+            "t": 0.1,
+            "what": "jump 17.4 m/s E:crusader ADVANCING rank 7 files 23/23 0 m from slot",
+            "x": 814,
+            "y": 196
+          },
+          {
+            "t": 0.12,
+            "what": "jump 11.4 m/s E:crusader ADVANCING rank 7 files 23/23 0 m from slot",
+            "x": 813,
+            "y": 197
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 299,
+        "teleports": 27955,
+        "maxMps": 138.05,
+        "jitterAvgPct": 0.65,
+        "jitterMaxPct": 3.4,
+        "overlapAvgPct": 35.77,
+        "overlapMaxPct": 37.6,
+        "inWallMax": 0,
+        "rankRmsMax": 1.8,
+        "speedCvMax": 2.54,
+        "slotP95Max": {
+          "ADVANCING": 3.88,
+          "HOLDING": 1.54,
+          "ENGAGED": 17.48
+        },
+        "worstJumps": [
+          {
+            "t": 5.72,
+            "mps": 138.05,
+            "what": "jump 138.1 m/s E:town_guard ENGAGED rank 3 files 96/96 6 m from slot"
+          },
+          {
+            "t": 4.15,
+            "mps": 104.17,
+            "what": "jump 104.2 m/s P:skeleton_warrior ADVANCING rank 3 files 67/67 0 m from slot"
+          },
+          {
+            "t": 5.73,
+            "mps": 102.69,
+            "what": "jump 102.7 m/s E:town_guard ENGAGED rank 3 files 96/96 5 m from slot"
+          },
+          {
+            "t": 4.3,
+            "mps": 102.56,
+            "what": "jump 102.6 m/s P:skeleton_warrior ADVANCING rank 2 files 67/67 1 m from slot"
+          },
+          {
+            "t": 3.58,
+            "mps": 102.06,
+            "what": "jump 102.1 m/s P:skeleton_warrior ADVANCING rank 2 files 67/67 3 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 1.5,
+            "what": "jump 42.0 m/s E:crusader ENGAGED rank 0 files 23/23 0 m from slot",
+            "x": 815,
+            "y": 279
+          },
+          {
+            "t": 1.52,
+            "what": "jump 76.6 m/s E:crusader ENGAGED rank 0 files 23/23 2 m from slot",
+            "x": 807,
+            "y": 284
+          },
+          {
+            "t": 1.53,
+            "what": "jump 93.2 m/s E:crusader ENGAGED rank 2 files 23/23 1 m from slot",
+            "x": 829,
+            "y": 276
+          },
+          {
+            "t": 1.55,
+            "what": "jump 53.1 m/s E:crusader ENGAGED rank 2 files 23/23 2 m from slot",
+            "x": 827,
+            "y": 281
+          },
+          {
+            "t": 1.57,
+            "what": "jump 37.5 m/s E:crusader ENGAGED rank 0 files 23/23 1 m from slot",
+            "x": 811,
+            "y": 280
+          },
+          {
+            "t": 1.58,
+            "what": "jump 41.1 m/s E:crusader ENGAGED rank 2 files 23/23 1 m from slot",
+            "x": 824,
+            "y": 271
+          }
+        ]
+      },
+      "fight": {
+        "frames": 5334,
+        "teleportFrames": 2445,
+        "teleports": 58261,
+        "maxMps": 1021.82,
+        "jitterAvgPct": 0.2,
+        "jitterMaxPct": 15.2,
+        "overlapAvgPct": 31.14,
+        "overlapMaxPct": 35.9,
+        "inWallMax": 0,
+        "rankRmsMax": 2.7,
+        "speedCvMax": 3.52,
+        "slotP95Max": {
+          "ADVANCING": 5.26,
+          "HOLDING": 1.64,
+          "ENGAGED": 6.25
+        },
+        "worstJumps": [
+          {
+            "t": 7,
+            "mps": 1021.82,
+            "what": "jump 1021.8 m/s E:crusader ENGAGED rank 0 files 23/23 37 m from slot"
+          },
+          {
+            "t": 16.5,
+            "mps": 323.66,
+            "what": "jump 323.7 m/s E:crusader ADVANCING rank 0 files 23/23 30 m from slot"
+          },
+          {
+            "t": 16.52,
+            "mps": 273.68,
+            "what": "jump 273.7 m/s E:crusader ADVANCING rank 0 files 23/23 25 m from slot"
+          },
+          {
+            "t": 16.53,
+            "mps": 231.42,
+            "what": "jump 231.4 m/s E:crusader ADVANCING rank 0 files 23/23 21 m from slot"
+          },
+          {
+            "t": 16.55,
+            "mps": 195.68,
+            "what": "jump 195.7 m/s E:crusader ADVANCING rank 0 files 23/23 18 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 6.5,
+            "what": "jump 34.3 m/s P:skeleton_warrior ADVANCING rank 2 files 67/67 2 m from slot",
+            "x": 324,
+            "y": 321
+          },
+          {
+            "t": 6.52,
+            "what": "jump 24.0 m/s E:town_guard ADVANCING rank 2 files 96/96 8 m from slot",
+            "x": 448,
+            "y": 315
+          },
+          {
+            "t": 6.53,
+            "what": "jump 28.9 m/s E:town_guard ADVANCING rank 2 files 96/96 4 m from slot",
+            "x": 444,
+            "y": 314
+          },
+          {
+            "t": 6.55,
+            "what": "jump 44.4 m/s E:town_guard ADVANCING rank 3 files 96/96 3 m from slot",
+            "x": 499,
+            "y": 298
+          },
+          {
+            "t": 6.57,
+            "what": "jump 28.4 m/s E:town_guard ADVANCING rank 2 files 96/96 5 m from slot",
+            "x": 430,
+            "y": 310
+          },
+          {
+            "t": 6.58,
+            "what": "jump 40.0 m/s E:town_guard ADVANCING rank 2 files 96/96 1 m from slot",
+            "x": 206,
+            "y": 285
+          }
+        ]
+      },
+      "after": {
+        "frames": 600,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 5.88,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.1,
+        "overlapAvgPct": 27.93,
+        "overlapMaxPct": 29.6,
+        "inWallMax": 0,
+        "rankRmsMax": 0.85,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 1.23
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 95.4,
+            "what": "zig-zag",
+            "x": 501,
+            "y": 459
+          }
+        ]
+      }
+    }
+  ]
+}

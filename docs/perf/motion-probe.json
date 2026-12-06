@@ -1,0 +1,151 @@
+{
+  "size": 3000,
+  "seconds": 240,
+  "seed": 1,
+  "quality": "MEDIUM",
+  "composition": "mixed",
+  "speed": 1,
+  "enemyScale": 1,
+  "lines": true,
+  "streetFix": true,
+  "results": [
+    {
+      "file": "old-town-streets-150x94.json",
+      "ms": 81634,
+      "field": "150 x 94 m",
+      "ground": "Old Town streets",
+      "dots": 5852,
+      "contactAt": 1.3,
+      "seconds": 240,
+      "ended": false,
+      "endedAt": null,
+      "winner": "NONE",
+      "reason": null,
+      "men": {
+        "player": 47,
+        "enemy": 1707
+      },
+      "whole": {
+        "frames": 14400,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 49.55,
+        "overlapMaxPct": 66,
+        "inWallMax": 0,
+        "rankRmsMax": 22.44,
+        "speedCvMax": 3.13,
+        "slotP95Max": {
+          "HOLDING": 67.68,
+          "ADVANCING": 390.24,
+          "ENGAGED": 4.02
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.68,
+            "what": "zig-zag",
+            "x": 835,
+            "y": 287
+          },
+          {
+            "t": 1.9,
+            "what": "zig-zag",
+            "x": 792,
+            "y": 281
+          }
+        ]
+      },
+      "march": {
+        "frames": 77,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 35.45,
+        "overlapMaxPct": 40.8,
+        "inWallMax": 0,
+        "rankRmsMax": 15.23,
+        "speedCvMax": 0.66,
+        "slotP95Max": {
+          "HOLDING": 39.03,
+          "ADVANCING": 388.94
+        },
+        "worstJumps": [],
+        "flagged": []
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 13.94,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 44.73,
+        "overlapMaxPct": 48.9,
+        "inWallMax": 0,
+        "rankRmsMax": 15.38,
+        "speedCvMax": 0.9,
+        "slotP95Max": {
+          "ADVANCING": 390.24,
+          "HOLDING": 25.6,
+          "ENGAGED": 3.09
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.68,
+            "what": "zig-zag",
+            "x": 835,
+            "y": 287
+          },
+          {
+            "t": 1.9,
+            "what": "zig-zag",
+            "x": 792,
+            "y": 281
+          }
+        ]
+      },
+      "fight": {
+        "frames": 14023,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 8.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 49.73,
+        "overlapMaxPct": 66,
+        "inWallMax": 0,
+        "rankRmsMax": 22.44,
+        "speedCvMax": 3.13,
+        "slotP95Max": {
+          "ADVANCING": 342.41,
+          "HOLDING": 67.68,
+          "ENGAGED": 4.02
+        },
+        "worstJumps": [],
+        "flagged": []
+      },
+      "after": {
+        "frames": 0,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 0,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0,
+        "speedCvMax": 0,
+        "slotP95Max": {},
+        "worstJumps": [],
+        "flagged": []
+      }
+    }
+  ]
+}

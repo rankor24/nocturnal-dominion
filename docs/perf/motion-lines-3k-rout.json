@@ -1,0 +1,1553 @@
+{
+  "size": 3000,
+  "seconds": 240,
+  "seed": 1,
+  "quality": "MEDIUM",
+  "composition": "mixed",
+  "speed": 1,
+  "enemyScale": 0.5,
+  "lines": true,
+  "streetFix": false,
+  "results": [
+    {
+      "file": "dome-square-doma-laukums-150x94.json",
+      "ms": 10422,
+      "field": "150 x 94 m",
+      "ground": "Dome Square (Doma laukums)",
+      "dots": 4352,
+      "contactAt": 3.2,
+      "seconds": 65.2,
+      "ended": true,
+      "endedAt": 55.2,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "men": {
+        "player": 535,
+        "enemy": 448
+      },
+      "whole": {
+        "frames": 3912,
+        "teleportFrames": 3231,
+        "teleports": 402974,
+        "maxMps": 69.23,
+        "jitterAvgPct": 7.42,
+        "jitterMaxPct": 72.4,
+        "overlapAvgPct": 9.91,
+        "overlapMaxPct": 29.9,
+        "inWallMax": 0,
+        "rankRmsMax": 21.12,
+        "speedCvMax": 4.09,
+        "slotP95Max": {
+          "HOLDING": 44.08,
+          "ADVANCING": 313.64,
+          "ENGAGED": 112.9
+        },
+        "worstJumps": [
+          {
+            "t": 0.28,
+            "mps": 69.23,
+            "what": "jump 69.2 m/s E:town_guard ADVANCING rank 8 files 72/48 41 m from slot"
+          },
+          {
+            "t": 0.32,
+            "mps": 65.54,
+            "what": "jump 65.5 m/s E:town_guard ADVANCING rank 10 files 58/48 35 m from slot"
+          },
+          {
+            "t": 0.27,
+            "mps": 64.81,
+            "what": "jump 64.8 m/s E:town_guard ADVANCING rank 3 files 72/48 9 m from slot"
+          },
+          {
+            "t": 0.33,
+            "mps": 63.73,
+            "what": "jump 63.7 m/s E:town_guard ADVANCING rank 8 files 58/48 24 m from slot"
+          },
+          {
+            "t": 0.3,
+            "mps": 63.39,
+            "what": "jump 63.4 m/s E:town_guard ADVANCING rank 11 files 58/48 31 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.05,
+            "what": "zig-zag",
+            "x": 372,
+            "y": 616
+          },
+          {
+            "t": 0.07,
+            "what": "zig-zag",
+            "x": 373,
+            "y": 616
+          },
+          {
+            "t": 0.08,
+            "what": "zig-zag",
+            "x": 372,
+            "y": 616
+          },
+          {
+            "t": 0.1,
+            "what": "jump 10.1 m/s E:town_guard ADVANCING rank 3 files 113/48 22 m from slot",
+            "x": 415,
+            "y": 100
+          },
+          {
+            "t": 0.12,
+            "what": "jump 18.9 m/s E:town_guard ADVANCING rank 3 files 113/48 28 m from slot",
+            "x": 461,
+            "y": 99
+          },
+          {
+            "t": 0.13,
+            "what": "jump 25.9 m/s E:town_guard ADVANCING rank 4 files 113/48 21 m from slot",
+            "x": 519,
+            "y": 70
+          }
+        ]
+      },
+      "march": {
+        "frames": 191,
+        "teleportFrames": 186,
+        "teleports": 225091,
+        "maxMps": 69.23,
+        "jitterAvgPct": 2.65,
+        "jitterMaxPct": 72.4,
+        "overlapAvgPct": 10.8,
+        "overlapMaxPct": 29.9,
+        "inWallMax": 0,
+        "rankRmsMax": 21,
+        "speedCvMax": 1.13,
+        "slotP95Max": {
+          "HOLDING": 44.08,
+          "ADVANCING": 86.62
+        },
+        "worstJumps": [
+          {
+            "t": 0.28,
+            "mps": 69.23,
+            "what": "jump 69.2 m/s E:town_guard ADVANCING rank 8 files 72/48 41 m from slot"
+          },
+          {
+            "t": 0.32,
+            "mps": 65.54,
+            "what": "jump 65.5 m/s E:town_guard ADVANCING rank 10 files 58/48 35 m from slot"
+          },
+          {
+            "t": 0.27,
+            "mps": 64.81,
+            "what": "jump 64.8 m/s E:town_guard ADVANCING rank 3 files 72/48 9 m from slot"
+          },
+          {
+            "t": 0.33,
+            "mps": 63.73,
+            "what": "jump 63.7 m/s E:town_guard ADVANCING rank 8 files 58/48 24 m from slot"
+          },
+          {
+            "t": 0.3,
+            "mps": 63.39,
+            "what": "jump 63.4 m/s E:town_guard ADVANCING rank 11 files 58/48 31 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.05,
+            "what": "zig-zag",
+            "x": 372,
+            "y": 616
+          },
+          {
+            "t": 0.07,
+            "what": "zig-zag",
+            "x": 373,
+            "y": 616
+          },
+          {
+            "t": 0.08,
+            "what": "zig-zag",
+            "x": 372,
+            "y": 616
+          },
+          {
+            "t": 0.1,
+            "what": "jump 10.1 m/s E:town_guard ADVANCING rank 3 files 113/48 22 m from slot",
+            "x": 415,
+            "y": 100
+          },
+          {
+            "t": 0.12,
+            "what": "jump 18.9 m/s E:town_guard ADVANCING rank 3 files 113/48 28 m from slot",
+            "x": 461,
+            "y": 99
+          },
+          {
+            "t": 0.13,
+            "what": "jump 25.9 m/s E:town_guard ADVANCING rank 4 files 113/48 21 m from slot",
+            "x": 519,
+            "y": 70
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 290,
+        "teleports": 48694,
+        "maxMps": 26.55,
+        "jitterAvgPct": 4.41,
+        "jitterMaxPct": 6.3,
+        "overlapAvgPct": 6.13,
+        "overlapMaxPct": 8.1,
+        "inWallMax": 0,
+        "rankRmsMax": 21.12,
+        "speedCvMax": 0.93,
+        "slotP95Max": {
+          "ENGAGED": 112.9,
+          "ADVANCING": 48.77,
+          "HOLDING": 24.05
+        },
+        "worstJumps": [
+          {
+            "t": 3.25,
+            "mps": 26.55,
+            "what": "jump 26.5 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot"
+          },
+          {
+            "t": 3.2,
+            "mps": 26.47,
+            "what": "jump 26.5 m/s E:town_guard ENGAGED rank 2 files 48/48 79 m from slot"
+          },
+          {
+            "t": 3.22,
+            "mps": 26.43,
+            "what": "jump 26.4 m/s E:town_guard ENGAGED rank 2 files 48/48 79 m from slot"
+          },
+          {
+            "t": 3.28,
+            "mps": 26.32,
+            "what": "jump 26.3 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot"
+          },
+          {
+            "t": 3.23,
+            "mps": 25.95,
+            "what": "jump 25.9 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 3.2,
+            "what": "jump 26.5 m/s E:town_guard ENGAGED rank 2 files 48/48 79 m from slot",
+            "x": -393,
+            "y": 203
+          },
+          {
+            "t": 3.22,
+            "what": "jump 26.4 m/s E:town_guard ENGAGED rank 2 files 48/48 79 m from slot",
+            "x": -398,
+            "y": 204
+          },
+          {
+            "t": 3.23,
+            "what": "jump 25.9 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot",
+            "x": -397,
+            "y": 203
+          },
+          {
+            "t": 3.25,
+            "what": "jump 26.5 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot",
+            "x": -402,
+            "y": 204
+          },
+          {
+            "t": 3.27,
+            "what": "jump 25.6 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot",
+            "x": -401,
+            "y": 203
+          },
+          {
+            "t": 3.28,
+            "what": "jump 26.3 m/s E:town_guard ENGAGED rank 2 files 48/48 80 m from slot",
+            "x": -406,
+            "y": 204
+          }
+        ]
+      },
+      "fight": {
+        "frames": 2820,
+        "teleportFrames": 2479,
+        "teleports": 128770,
+        "maxMps": 22.78,
+        "jitterAvgPct": 9.31,
+        "jitterMaxPct": 23.9,
+        "overlapAvgPct": 10.32,
+        "overlapMaxPct": 18.2,
+        "inWallMax": 0,
+        "rankRmsMax": 20.8,
+        "speedCvMax": 4.09,
+        "slotP95Max": {
+          "ENGAGED": 103.72,
+          "ADVANCING": 313.64,
+          "HOLDING": 25.38
+        },
+        "worstJumps": [
+          {
+            "t": 14.83,
+            "mps": 22.78,
+            "what": "jump 22.8 m/s E:crusader ADVANCING rank 3 files 17/18 30 m from slot"
+          },
+          {
+            "t": 14.72,
+            "mps": 21.26,
+            "what": "jump 21.3 m/s E:crusader ADVANCING rank 2 files 16/18 20 m from slot"
+          },
+          {
+            "t": 14.88,
+            "mps": 20.98,
+            "what": "jump 21.0 m/s E:crusader ADVANCING rank 0 files 17/18 12 m from slot"
+          },
+          {
+            "t": 14.77,
+            "mps": 20.86,
+            "what": "jump 20.9 m/s E:crusader ADVANCING rank 2 files 16/18 15 m from slot"
+          },
+          {
+            "t": 14.82,
+            "mps": 20.82,
+            "what": "jump 20.8 m/s E:crusader ADVANCING rank 3 files 17/18 23 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 8.2,
+            "what": "jump 10.8 m/s P:zombie ADVANCING rank 3 files 48/48 38 m from slot",
+            "x": 635,
+            "y": 592
+          },
+          {
+            "t": 8.22,
+            "what": "jump 11.8 m/s P:zombie ADVANCING rank 0 files 48/48 41 m from slot",
+            "x": 652,
+            "y": 590
+          },
+          {
+            "t": 8.23,
+            "what": "jump 10.9 m/s P:zombie ADVANCING rank 4 files 48/48 38 m from slot",
+            "x": 636,
+            "y": 593
+          },
+          {
+            "t": 8.25,
+            "what": "jump 12.2 m/s P:zombie ADVANCING rank 5 files 48/48 37 m from slot",
+            "x": 639,
+            "y": 595
+          },
+          {
+            "t": 8.27,
+            "what": "jump 12.2 m/s P:zombie ADVANCING rank 7 files 48/48 35 m from slot",
+            "x": 644,
+            "y": 593
+          },
+          {
+            "t": 8.28,
+            "what": "jump 12.2 m/s P:zombie ADVANCING rank 3 files 48/48 38 m from slot",
+            "x": 645,
+            "y": 590
+          }
+        ]
+      },
+      "after": {
+        "frames": 601,
+        "teleportFrames": 276,
+        "teleports": 419,
+        "maxMps": 15,
+        "jitterAvgPct": 1.58,
+        "jitterMaxPct": 20.3,
+        "overlapAvgPct": 9.63,
+        "overlapMaxPct": 10.2,
+        "inWallMax": 0,
+        "rankRmsMax": 11.45,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 24.07
+        },
+        "worstJumps": [
+          {
+            "t": 59.75,
+            "mps": 15,
+            "what": "jump 15.0 m/s P:lich HOLDING rank 4 files 15/15 27 m from slot"
+          },
+          {
+            "t": 58.45,
+            "mps": 14.96,
+            "what": "jump 15.0 m/s P:lich HOLDING rank 7 files 15/15 22 m from slot"
+          },
+          {
+            "t": 55.48,
+            "mps": 14.66,
+            "what": "jump 14.7 m/s P:lich HOLDING rank 9 files 15/15 21 m from slot"
+          },
+          {
+            "t": 64.9,
+            "mps": 14.6,
+            "what": "jump 14.6 m/s P:lich HOLDING rank 4 files 15/15 27 m from slot"
+          },
+          {
+            "t": 56.97,
+            "mps": 14.59,
+            "what": "jump 14.6 m/s P:lich HOLDING rank 9 files 15/15 21 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 55.2,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 604
+          },
+          {
+            "t": 55.22,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 604
+          },
+          {
+            "t": 55.23,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 604
+          },
+          {
+            "t": 55.25,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 604
+          },
+          {
+            "t": 55.27,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 603
+          },
+          {
+            "t": 55.28,
+            "what": "zig-zag",
+            "x": 770,
+            "y": 604
+          }
+        ]
+      }
+    },
+    {
+      "file": "esplanade-park-150x94.json",
+      "ms": 8780,
+      "field": "150 x 94 m",
+      "ground": "Esplanāde park",
+      "dots": 4352,
+      "contactAt": 1.6,
+      "seconds": 53.9,
+      "ended": true,
+      "endedAt": 43.9,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "men": {
+        "player": 1566,
+        "enemy": 448
+      },
+      "whole": {
+        "frames": 3234,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.6,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.8,
+        "speedCvMax": 1.63,
+        "slotP95Max": {
+          "HOLDING": 0.93,
+          "ADVANCING": 2.03,
+          "ENGAGED": 2.33
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.93,
+            "what": "zig-zag",
+            "x": 822,
+            "y": 268
+          },
+          {
+            "t": 4.67,
+            "what": "zig-zag",
+            "x": 350,
+            "y": 301
+          },
+          {
+            "t": 4.68,
+            "what": "zig-zag",
+            "x": 344,
+            "y": 301
+          },
+          {
+            "t": 4.7,
+            "what": "zig-zag",
+            "x": 212,
+            "y": 301
+          },
+          {
+            "t": 4.72,
+            "what": "zig-zag",
+            "x": 252,
+            "y": 301
+          },
+          {
+            "t": 4.77,
+            "what": "zig-zag",
+            "x": 333,
+            "y": 301
+          }
+        ]
+      },
+      "march": {
+        "frames": 95,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.23,
+        "speedCvMax": 0.04,
+        "slotP95Max": {
+          "HOLDING": 0.08,
+          "ADVANCING": 1.99
+        },
+        "worstJumps": [],
+        "flagged": []
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 13.39,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.5,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.75,
+        "speedCvMax": 0.93,
+        "slotP95Max": {
+          "ADVANCING": 1.79,
+          "HOLDING": 0.08,
+          "ENGAGED": 1.96
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.93,
+            "what": "zig-zag",
+            "x": 822,
+            "y": 268
+          },
+          {
+            "t": 4.67,
+            "what": "zig-zag",
+            "x": 350,
+            "y": 301
+          },
+          {
+            "t": 4.68,
+            "what": "zig-zag",
+            "x": 344,
+            "y": 301
+          },
+          {
+            "t": 4.7,
+            "what": "zig-zag",
+            "x": 212,
+            "y": 301
+          },
+          {
+            "t": 4.72,
+            "what": "zig-zag",
+            "x": 252,
+            "y": 301
+          },
+          {
+            "t": 4.77,
+            "what": "zig-zag",
+            "x": 333,
+            "y": 301
+          }
+        ]
+      },
+      "fight": {
+        "frames": 2238,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 17.5,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.6,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.8,
+        "speedCvMax": 1.63,
+        "slotP95Max": {
+          "ADVANCING": 2.03,
+          "HOLDING": 0.93,
+          "ENGAGED": 2.33
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 9,
+            "what": "zig-zag",
+            "x": 429,
+            "y": 299
+          },
+          {
+            "t": 10.42,
+            "what": "zig-zag",
+            "x": 412,
+            "y": 299
+          },
+          {
+            "t": 10.78,
+            "what": "zig-zag",
+            "x": 280,
+            "y": 299
+          },
+          {
+            "t": 11.25,
+            "what": "zig-zag",
+            "x": 272,
+            "y": 299
+          },
+          {
+            "t": 11.32,
+            "what": "zig-zag",
+            "x": 272,
+            "y": 299
+          },
+          {
+            "t": 11.97,
+            "what": "zig-zag",
+            "x": 289,
+            "y": 299
+          }
+        ]
+      },
+      "after": {
+        "frames": 601,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 2.75,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.1,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.12,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 0.71
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 44.52,
+            "what": "zig-zag",
+            "x": 578,
+            "y": 113
+          }
+        ]
+      }
+    },
+    {
+      "file": "esplanade-park-420x263.json",
+      "ms": 11742,
+      "field": "420 x 263 m",
+      "ground": "Esplanāde park",
+      "dots": 4352,
+      "contactAt": 9.6,
+      "seconds": 64.1,
+      "ended": true,
+      "endedAt": 54.1,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "men": {
+        "player": 1399,
+        "enemy": 425
+      },
+      "whole": {
+        "frames": 3846,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.1,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0.3,
+        "inWallMax": 0,
+        "rankRmsMax": 1.1,
+        "speedCvMax": 2.89,
+        "slotP95Max": {
+          "HOLDING": 1.74,
+          "ADVANCING": 1.15,
+          "ENGAGED": 2.17
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 9.82,
+            "what": "zig-zag",
+            "x": 364,
+            "y": 299
+          },
+          {
+            "t": 9.83,
+            "what": "zig-zag",
+            "x": 444,
+            "y": 299
+          },
+          {
+            "t": 9.85,
+            "what": "zig-zag",
+            "x": 417,
+            "y": 298
+          },
+          {
+            "t": 9.87,
+            "what": "zig-zag",
+            "x": 438,
+            "y": 299
+          },
+          {
+            "t": 9.97,
+            "what": "zig-zag",
+            "x": 420,
+            "y": 299
+          },
+          {
+            "t": 10,
+            "what": "zig-zag",
+            "x": 446,
+            "y": 297
+          }
+        ]
+      },
+      "march": {
+        "frames": 575,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.61,
+        "speedCvMax": 2.07,
+        "slotP95Max": {
+          "HOLDING": 0.25,
+          "ADVANCING": 1.15
+        },
+        "worstJumps": [],
+        "flagged": []
+      },
+      "contact": {
+        "frames": 301,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 4.79,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.1,
+        "overlapAvgPct": 0.01,
+        "overlapMaxPct": 0.3,
+        "inWallMax": 0,
+        "rankRmsMax": 0.9,
+        "speedCvMax": 2.89,
+        "slotP95Max": {
+          "ENGAGED": 2.17,
+          "ADVANCING": 0.31,
+          "HOLDING": 0.08
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 9.82,
+            "what": "zig-zag",
+            "x": 364,
+            "y": 299
+          },
+          {
+            "t": 9.83,
+            "what": "zig-zag",
+            "x": 444,
+            "y": 299
+          },
+          {
+            "t": 9.85,
+            "what": "zig-zag",
+            "x": 417,
+            "y": 298
+          },
+          {
+            "t": 9.87,
+            "what": "zig-zag",
+            "x": 438,
+            "y": 299
+          },
+          {
+            "t": 9.97,
+            "what": "zig-zag",
+            "x": 420,
+            "y": 299
+          },
+          {
+            "t": 10,
+            "what": "zig-zag",
+            "x": 446,
+            "y": 297
+          }
+        ]
+      },
+      "fight": {
+        "frames": 2369,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 17.5,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.1,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 1.1,
+        "speedCvMax": 2.17,
+        "slotP95Max": {
+          "ENGAGED": 1.86,
+          "ADVANCING": 1.12,
+          "HOLDING": 1.74
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 36.9,
+            "what": "zig-zag",
+            "x": 497,
+            "y": 213
+          },
+          {
+            "t": 44.5,
+            "what": "zig-zag",
+            "x": 464,
+            "y": 410
+          },
+          {
+            "t": 44.68,
+            "what": "zig-zag",
+            "x": 451,
+            "y": 409
+          },
+          {
+            "t": 44.7,
+            "what": "zig-zag",
+            "x": 480,
+            "y": 409
+          },
+          {
+            "t": 44.72,
+            "what": "zig-zag",
+            "x": 478,
+            "y": 409
+          },
+          {
+            "t": 44.73,
+            "what": "zig-zag",
+            "x": 396,
+            "y": 409
+          }
+        ]
+      },
+      "after": {
+        "frames": 601,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 3.3,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.55,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 0.81
+        },
+        "worstJumps": [],
+        "flagged": []
+      }
+    },
+    {
+      "file": "old-town-streets-150x94.json",
+      "ms": 10776,
+      "field": "150 x 94 m",
+      "ground": "Old Town streets",
+      "dots": 4352,
+      "contactAt": 3.7,
+      "seconds": 54.7,
+      "ended": true,
+      "endedAt": 44.7,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "men": {
+        "player": 1445,
+        "enemy": 425
+      },
+      "whole": {
+        "frames": 3282,
+        "teleportFrames": 3278,
+        "teleports": 1405664,
+        "maxMps": 235.29,
+        "jitterAvgPct": 20.97,
+        "jitterMaxPct": 58.7,
+        "overlapAvgPct": 45.2,
+        "overlapMaxPct": 60.7,
+        "inWallMax": 0,
+        "rankRmsMax": 533.59,
+        "speedCvMax": 2.49,
+        "slotP95Max": {
+          "HOLDING": 3032.71,
+          "ADVANCING": 5005.17,
+          "ENGAGED": 192.41
+        },
+        "worstJumps": [
+          {
+            "t": 0.3,
+            "mps": 235.29,
+            "what": "jump 235.3 m/s P:zombie ADVANCING rank 6 files 98/48 65 m from slot"
+          },
+          {
+            "t": 0.32,
+            "mps": 234.68,
+            "what": "jump 234.7 m/s P:skeleton_warrior ADVANCING rank 5 files 146/67 43 m from slot"
+          },
+          {
+            "t": 0.27,
+            "mps": 233.37,
+            "what": "jump 233.4 m/s P:zombie ADVANCING rank 3 files 172/48 115 m from slot"
+          },
+          {
+            "t": 0.28,
+            "mps": 233.27,
+            "what": "jump 233.3 m/s P:zombie ADVANCING rank 3 files 172/48 112 m from slot"
+          },
+          {
+            "t": 0.5,
+            "mps": 233.17,
+            "what": "jump 233.2 m/s P:skeleton_warrior ADVANCING rank 8 files 81/67 20 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 10.8 m/s P:skeleton_warrior HOLDING rank 2 files 67/67 2 m from slot",
+            "x": 442,
+            "y": 364
+          },
+          {
+            "t": 0.05,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.07,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.08,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.1,
+            "what": "jump 47.5 m/s P:zombie ADVANCING rank 1 files 350/48 61 m from slot",
+            "x": 561,
+            "y": 626
+          },
+          {
+            "t": 0.12,
+            "what": "jump 84.0 m/s P:zombie ADVANCING rank 1 files 350/48 186 m from slot",
+            "x": 813,
+            "y": 531
+          }
+        ]
+      },
+      "march": {
+        "frames": 221,
+        "teleportFrames": 217,
+        "teleports": 316470,
+        "maxMps": 235.29,
+        "jitterAvgPct": 13.98,
+        "jitterMaxPct": 58.7,
+        "overlapAvgPct": 39.68,
+        "overlapMaxPct": 50.7,
+        "inWallMax": 0,
+        "rankRmsMax": 77.96,
+        "speedCvMax": 2.45,
+        "slotP95Max": {
+          "HOLDING": 41.99,
+          "ADVANCING": 734.99
+        },
+        "worstJumps": [
+          {
+            "t": 0.3,
+            "mps": 235.29,
+            "what": "jump 235.3 m/s P:zombie ADVANCING rank 6 files 98/48 65 m from slot"
+          },
+          {
+            "t": 0.32,
+            "mps": 234.68,
+            "what": "jump 234.7 m/s P:skeleton_warrior ADVANCING rank 5 files 146/67 43 m from slot"
+          },
+          {
+            "t": 0.27,
+            "mps": 233.37,
+            "what": "jump 233.4 m/s P:zombie ADVANCING rank 3 files 172/48 115 m from slot"
+          },
+          {
+            "t": 0.28,
+            "mps": 233.27,
+            "what": "jump 233.3 m/s P:zombie ADVANCING rank 3 files 172/48 112 m from slot"
+          },
+          {
+            "t": 0.5,
+            "mps": 233.17,
+            "what": "jump 233.2 m/s P:skeleton_warrior ADVANCING rank 8 files 81/67 20 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 0.03,
+            "what": "jump 10.8 m/s P:skeleton_warrior HOLDING rank 2 files 67/67 2 m from slot",
+            "x": 442,
+            "y": 364
+          },
+          {
+            "t": 0.05,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.07,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.08,
+            "what": "zig-zag",
+            "x": 263,
+            "y": 581
+          },
+          {
+            "t": 0.1,
+            "what": "jump 47.5 m/s P:zombie ADVANCING rank 1 files 350/48 61 m from slot",
+            "x": 561,
+            "y": 626
+          },
+          {
+            "t": 0.12,
+            "what": "jump 84.0 m/s P:zombie ADVANCING rank 1 files 350/48 186 m from slot",
+            "x": 813,
+            "y": 531
+          }
+        ]
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 300,
+        "teleports": 235240,
+        "maxMps": 213.33,
+        "jitterAvgPct": 18.77,
+        "jitterMaxPct": 21.8,
+        "overlapAvgPct": 40.65,
+        "overlapMaxPct": 42.8,
+        "inWallMax": 0,
+        "rankRmsMax": 185.02,
+        "speedCvMax": 2.49,
+        "slotP95Max": {
+          "ADVANCING": 1733.89,
+          "HOLDING": 20.02,
+          "ENGAGED": 192.41
+        },
+        "worstJumps": [
+          {
+            "t": 3.7,
+            "mps": 213.33,
+            "what": "jump 213.3 m/s P:zombie ADVANCING rank 12 files 48/48 707 m from slot"
+          },
+          {
+            "t": 3.72,
+            "mps": 213.24,
+            "what": "jump 213.2 m/s P:zombie ADVANCING rank 12 files 48/48 711 m from slot"
+          },
+          {
+            "t": 3.73,
+            "mps": 213.15,
+            "what": "jump 213.2 m/s P:zombie ADVANCING rank 12 files 48/48 714 m from slot"
+          },
+          {
+            "t": 3.75,
+            "mps": 213.06,
+            "what": "jump 213.1 m/s P:zombie ADVANCING rank 12 files 48/48 718 m from slot"
+          },
+          {
+            "t": 3.77,
+            "mps": 212.98,
+            "what": "jump 213.0 m/s P:zombie ADVANCING rank 12 files 48/48 721 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 3.7,
+            "what": "jump 213.3 m/s P:zombie ADVANCING rank 12 files 48/48 707 m from slot",
+            "x": 5771,
+            "y": -274
+          },
+          {
+            "t": 3.72,
+            "what": "jump 213.2 m/s P:zombie ADVANCING rank 12 files 48/48 711 m from slot",
+            "x": 5794,
+            "y": -278
+          },
+          {
+            "t": 3.73,
+            "what": "jump 213.2 m/s P:zombie ADVANCING rank 12 files 48/48 714 m from slot",
+            "x": 5816,
+            "y": -282
+          },
+          {
+            "t": 3.75,
+            "what": "jump 213.1 m/s P:zombie ADVANCING rank 12 files 48/48 718 m from slot",
+            "x": 5838,
+            "y": -286
+          },
+          {
+            "t": 3.77,
+            "what": "jump 213.0 m/s P:zombie ADVANCING rank 12 files 48/48 721 m from slot",
+            "x": 5861,
+            "y": -290
+          },
+          {
+            "t": 3.78,
+            "what": "jump 212.9 m/s P:zombie ADVANCING rank 12 files 48/48 725 m from slot",
+            "x": 5883,
+            "y": -294
+          }
+        ]
+      },
+      "fight": {
+        "frames": 2160,
+        "teleportFrames": 2160,
+        "teleports": 801711,
+        "maxMps": 187.91,
+        "jitterAvgPct": 21.05,
+        "jitterMaxPct": 31.9,
+        "overlapAvgPct": 48.07,
+        "overlapMaxPct": 60.7,
+        "inWallMax": 0,
+        "rankRmsMax": 530.97,
+        "speedCvMax": 2.38,
+        "slotP95Max": {
+          "ADVANCING": 5005.17,
+          "HOLDING": 67.36,
+          "ENGAGED": 175.53
+        },
+        "worstJumps": [
+          {
+            "t": 8.7,
+            "mps": 187.91,
+            "what": "jump 187.9 m/s P:zombie ADVANCING rank 9 files 48/48 1716 m from slot"
+          },
+          {
+            "t": 8.72,
+            "mps": 187.85,
+            "what": "jump 187.8 m/s P:zombie ADVANCING rank 9 files 48/48 1719 m from slot"
+          },
+          {
+            "t": 8.73,
+            "mps": 187.77,
+            "what": "jump 187.8 m/s P:zombie ADVANCING rank 9 files 48/48 1722 m from slot"
+          },
+          {
+            "t": 8.75,
+            "mps": 187.71,
+            "what": "jump 187.7 m/s P:zombie ADVANCING rank 9 files 48/48 1725 m from slot"
+          },
+          {
+            "t": 8.77,
+            "mps": 187.63,
+            "what": "jump 187.6 m/s P:zombie ADVANCING rank 9 files 48/48 1729 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 8.7,
+            "what": "jump 187.9 m/s P:zombie ADVANCING rank 9 files 48/48 1716 m from slot",
+            "x": 12080,
+            "y": -1418
+          },
+          {
+            "t": 8.72,
+            "what": "jump 187.8 m/s P:zombie ADVANCING rank 9 files 48/48 1719 m from slot",
+            "x": 12100,
+            "y": -1421
+          },
+          {
+            "t": 8.73,
+            "what": "jump 187.8 m/s P:zombie ADVANCING rank 9 files 48/48 1722 m from slot",
+            "x": 12119,
+            "y": -1425
+          },
+          {
+            "t": 8.75,
+            "what": "jump 187.7 m/s P:zombie ADVANCING rank 9 files 48/48 1725 m from slot",
+            "x": 12139,
+            "y": -1429
+          },
+          {
+            "t": 8.77,
+            "what": "jump 187.6 m/s P:zombie ADVANCING rank 9 files 48/48 1729 m from slot",
+            "x": 12159,
+            "y": -1432
+          },
+          {
+            "t": 8.78,
+            "what": "jump 187.6 m/s P:zombie ADVANCING rank 9 files 48/48 1732 m from slot",
+            "x": 12178,
+            "y": -1436
+          }
+        ]
+      },
+      "after": {
+        "frames": 601,
+        "teleportFrames": 601,
+        "teleports": 52243,
+        "maxMps": 36.31,
+        "jitterAvgPct": 24.36,
+        "jitterMaxPct": 28.7,
+        "overlapAvgPct": 39.19,
+        "overlapMaxPct": 49.7,
+        "inWallMax": 0,
+        "rankRmsMax": 533.59,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 3032.71
+        },
+        "worstJumps": [
+          {
+            "t": 44.7,
+            "mps": 36.31,
+            "what": "jump 36.3 m/s P:zombie HOLDING rank 7 files 48/48 5772 m from slot"
+          },
+          {
+            "t": 44.72,
+            "mps": 36.25,
+            "what": "jump 36.2 m/s P:zombie HOLDING rank 7 files 48/48 5772 m from slot"
+          },
+          {
+            "t": 44.73,
+            "mps": 36.16,
+            "what": "jump 36.2 m/s P:zombie HOLDING rank 7 files 48/48 5773 m from slot"
+          },
+          {
+            "t": 44.75,
+            "mps": 36.11,
+            "what": "jump 36.1 m/s P:zombie HOLDING rank 7 files 48/48 5774 m from slot"
+          },
+          {
+            "t": 44.77,
+            "mps": 36.03,
+            "what": "jump 36.0 m/s P:zombie HOLDING rank 7 files 48/48 5774 m from slot"
+          }
+        ],
+        "flagged": [
+          {
+            "t": 44.7,
+            "what": "jump 36.3 m/s P:zombie HOLDING rank 7 files 48/48 5772 m from slot",
+            "x": 37459,
+            "y": -6024
+          },
+          {
+            "t": 44.72,
+            "what": "jump 36.2 m/s P:zombie HOLDING rank 7 files 48/48 5772 m from slot",
+            "x": 37463,
+            "y": -6025
+          },
+          {
+            "t": 44.73,
+            "what": "jump 36.2 m/s P:zombie HOLDING rank 7 files 48/48 5773 m from slot",
+            "x": 37467,
+            "y": -6025
+          },
+          {
+            "t": 44.75,
+            "what": "jump 36.1 m/s P:zombie HOLDING rank 7 files 48/48 5774 m from slot",
+            "x": 37471,
+            "y": -6026
+          },
+          {
+            "t": 44.77,
+            "what": "jump 36.0 m/s P:zombie HOLDING rank 7 files 48/48 5774 m from slot",
+            "x": 37474,
+            "y": -6027
+          },
+          {
+            "t": 44.78,
+            "what": "jump 36.0 m/s P:zombie HOLDING rank 7 files 48/48 5775 m from slot",
+            "x": 37478,
+            "y": -6027
+          }
+        ]
+      }
+    },
+    {
+      "file": "vermanes-darzs-150x94.json",
+      "ms": 8331,
+      "field": "150 x 94 m",
+      "ground": "Vērmanes dārzs",
+      "dots": 4352,
+      "contactAt": 1.6,
+      "seconds": 53.7,
+      "ended": true,
+      "endedAt": 43.7,
+      "winner": "PLAYER",
+      "reason": "ROUTED",
+      "men": {
+        "player": 1564,
+        "enemy": 448
+      },
+      "whole": {
+        "frames": 3222,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.4,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0.2,
+        "inWallMax": 0,
+        "rankRmsMax": 1.01,
+        "speedCvMax": 1.87,
+        "slotP95Max": {
+          "HOLDING": 1.1,
+          "ADVANCING": 1.99,
+          "ENGAGED": 1.96
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.93,
+            "what": "zig-zag",
+            "x": 822,
+            "y": 268
+          },
+          {
+            "t": 4.6,
+            "what": "zig-zag",
+            "x": 234,
+            "y": 303
+          },
+          {
+            "t": 4.62,
+            "what": "zig-zag",
+            "x": 228,
+            "y": 303
+          },
+          {
+            "t": 4.67,
+            "what": "zig-zag",
+            "x": 349,
+            "y": 302
+          },
+          {
+            "t": 4.7,
+            "what": "zig-zag",
+            "x": 446,
+            "y": 303
+          },
+          {
+            "t": 4.73,
+            "what": "zig-zag",
+            "x": 256,
+            "y": 303
+          }
+        ]
+      },
+      "march": {
+        "frames": 95,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 19.4,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.24,
+        "speedCvMax": 0.04,
+        "slotP95Max": {
+          "HOLDING": 0.08,
+          "ADVANCING": 1.99
+        },
+        "worstJumps": [],
+        "flagged": []
+      },
+      "contact": {
+        "frames": 300,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 13.39,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.2,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 0.71,
+        "speedCvMax": 0.89,
+        "slotP95Max": {
+          "ADVANCING": 1.69,
+          "HOLDING": 0.08,
+          "ENGAGED": 1.96
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 1.93,
+            "what": "zig-zag",
+            "x": 822,
+            "y": 268
+          },
+          {
+            "t": 4.6,
+            "what": "zig-zag",
+            "x": 234,
+            "y": 303
+          },
+          {
+            "t": 4.62,
+            "what": "zig-zag",
+            "x": 228,
+            "y": 303
+          },
+          {
+            "t": 4.67,
+            "what": "zig-zag",
+            "x": 349,
+            "y": 302
+          },
+          {
+            "t": 4.7,
+            "what": "zig-zag",
+            "x": 446,
+            "y": 303
+          },
+          {
+            "t": 4.73,
+            "what": "zig-zag",
+            "x": 256,
+            "y": 303
+          }
+        ]
+      },
+      "fight": {
+        "frames": 2226,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 17.5,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0.4,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0,
+        "inWallMax": 0,
+        "rankRmsMax": 1.01,
+        "speedCvMax": 1.87,
+        "slotP95Max": {
+          "ADVANCING": 1.82,
+          "HOLDING": 0.96,
+          "ENGAGED": 1.96
+        },
+        "worstJumps": [],
+        "flagged": [
+          {
+            "t": 8.72,
+            "what": "zig-zag",
+            "x": 394,
+            "y": 301
+          },
+          {
+            "t": 11.23,
+            "what": "zig-zag",
+            "x": 362,
+            "y": 300
+          },
+          {
+            "t": 11.33,
+            "what": "zig-zag",
+            "x": 236,
+            "y": 300
+          },
+          {
+            "t": 11.7,
+            "what": "zig-zag",
+            "x": 293,
+            "y": 300
+          },
+          {
+            "t": 11.95,
+            "what": "zig-zag",
+            "x": 235,
+            "y": 300
+          },
+          {
+            "t": 13.2,
+            "what": "zig-zag",
+            "x": 363,
+            "y": 300
+          }
+        ]
+      },
+      "after": {
+        "frames": 601,
+        "teleportFrames": 0,
+        "teleports": 0,
+        "maxMps": 4.25,
+        "jitterAvgPct": 0,
+        "jitterMaxPct": 0,
+        "overlapAvgPct": 0,
+        "overlapMaxPct": 0.2,
+        "inWallMax": 0,
+        "rankRmsMax": 0.05,
+        "speedCvMax": 0,
+        "slotP95Max": {
+          "HOLDING": 1.1
+        },
+        "worstJumps": [],
+        "flagged": []
+      }
+    }
+  ]
+}
