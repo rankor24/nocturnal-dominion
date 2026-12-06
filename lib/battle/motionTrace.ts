@@ -30,6 +30,8 @@ export interface TraceOptions {
   /** Frames to keep one row each for (the first ones), then one row every `every` frames. */
   firstFrames?: number;
   every?: number;
+  /** Battle times (s) at which to compare the dots with where they stood one video frame (1/30 s at 2x = 66.7 ms of battle) later. */
+  videoAt?: number[];
 }
 
 export interface BlockRow {
@@ -108,6 +110,20 @@ export const runTrace = (o: TraceOptions) => {
     const rear = along * 1 >= 0 ? depthOf(b) : depthOf(a);
     pairs.push({ a: names[a.index], b: names[b.index], overlapLatM: r1(oLat * m), overlapAlongM: r1(oAlong * m), pushedM: oAlong > 0 ? r1(oLat * 0.1 * m) : 0, realGapM: r1((Math.abs(along) - rear) * m) });
   }
+  // Dot displacement over one video frame and the spacing to the nearest neighbour, the same two things measured on the recording.
+  const videoStep: Record<string, { dispP50M: number[]; dispP90M: number[]; nnM: number[] }> = {};
+  const pending = [...(o.videoAt ?? [])].sort((a, b) => a - b);
+  let snap: { t: number; x: Float32Array; y: Float32Array } | null = null;
+  const nnOf = (idx: number[]) => {
+    const xs = idx.map(i => sim.particles[i].x * m), ys = idx.map(i => sim.particles[i].y * m);
+    const d: number[] = [];
+    for (let a = 0; a < idx.length; a++) {
+      let best = Infinity;
+      for (let b = 0; b < idx.length; b++) { if (a === b) continue; const dd = Math.hypot(xs[a] - xs[b], ys[a] - ys[b]); if (dd < best) best = dd; }
+      d.push(best);
+    }
+    return q(d.sort((x, y) => x - y), 0.5);
+  };
   for (let k = 1; k <= frames; k++) {
     tickAcc += FRAME * o.speed;
     while (tickAcc >= RULES.tickMs - 1e-6 && !battle.ended) { battle.step(true); tickAcc -= RULES.tickMs; }
@@ -116,6 +132,20 @@ export const runTrace = (o: TraceOptions) => {
     sim.step(FRAME * o.speed, Math.min(1, FRAME / (RULES.tickMs * 0.8)), routing, () => {});
     simMs += FRAME * o.speed;
     const dtS = (FRAME * o.speed) / 1000;
+    if (!snap && pending.length && simMs >= pending[0] * 1000) {
+      pending.shift();
+      snap = { t: simMs, x: Float32Array.from(sim.particles, p => p.x), y: Float32Array.from(sim.particles, p => p.y) };
+    } else if (snap && simMs >= snap.t + 66) {
+      const by = new Map<number, number[]>();
+      sim.particles.forEach((p, i) => { if (!p.dead) (by.get(p.stackIndex) ?? by.set(p.stackIndex, []).get(p.stackIndex)!).push(i); });
+      for (const [fi, idx] of by) {
+        const disp = idx.map(i => Math.hypot(sim.particles[i].x - snap!.x[i], sim.particles[i].y - snap!.y[i]) * m).sort((x, y) => x - y);
+        const v = (videoStep[names[fi]] ??= { dispP50M: [], dispP90M: [], nnM: [] });
+        v.dispP50M.push(q(disp, 0.5)); v.dispP90M.push(q(disp, 0.9));
+        if (idx.length <= 1700) v.nnM.push(nnOf(idx));
+      }
+      snap = null;
+    }
     const keep = k <= first || k % every === 0;
     const speeds: number[][] = sim.formations.map(() => []);
     const inWall: number[][] = sim.formations.map(() => []);
@@ -152,7 +182,7 @@ export const runTrace = (o: TraceOptions) => {
       });
     }
   }
-  return { field: `${size.widthM} x ${size.depthM} m`, mPerPx: m, dots: n, open, pairs, rows, battleSeconds: simMs / 1000 };
+  return { field: `${size.widthM} x ${size.depthM} m`, mPerPx: m, dots: n, open, pairs, videoStep, rows, battleSeconds: simMs / 1000 };
 };
 
 /** The recording's set-up: mixed undead 285,000 vs the Vampire Hunters' Dominion garrison. */
