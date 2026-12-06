@@ -1,5 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { dim32, packColor } from './color';
+import { SwarmCrowd } from './swarm';
+import { createSwarmDraw, type SwarmDraw } from './swarmDraw';
 import { compactInPlace, SHELL } from './effects';
 import type { BattleSim } from './battleSim';
 
@@ -230,6 +232,8 @@ export interface MapBattleLayer extends maplibregl.CustomLayerInterface {
   advanceEffects: (timeScale: number, maxEffects: number) => void;
   /** Dots drawn on the last frame, for the page's status line. */
   lastDrawn: () => number;
+  /** Time spent filling the dot buffer on the last frame, ms (test bench readout). */
+  lastFillMs: () => number;
 }
 
 export const createMapBattleLayer = (id: string): MapBattleLayer => {
@@ -245,6 +249,8 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
   const points = new Batch();
   const lines = new Batch();
   let drawn = 0;
+  let fillMs = 0;
+  let swarmDraw: SwarmDraw | null = null;
   let bricks: Brick[] = [];
   let puffs: Puff[] = [];
   let heights: FieldHeights | null = null;
@@ -262,7 +268,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
   const pushP = (x: number, y: number, z: number, color: number, size: number) => points.push(x, y, z + heightAt(x, y), color, size);
   const pushL = (x: number, y: number, z: number, color: number) => lines.push(x, y, z + heightAt(x, y), color);
 
-  const fillPoints = () => {
+  const fillPoints = (menDrawnElsewhere = false) => {
     points.reset();
     if (!sim || !mapping) return;
     const mpp = mapping.metresPerPx;
@@ -270,15 +276,17 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     // A dot covers a bit over half the spacing of its block, so ranks read as men with ground between them, not a solid bar.
     const forms = sim.formations;
     const sizeOf = (d: (typeof sim.particles)[number]) => Math.max(0.35, forms[d.stackIndex].gap * mpp * 0.55, d.radius * 1.6 * mpp);
-    for (const d of sim.particles) {
-      if (!d.dead) continue;
-      pushP(d.x, d.y, 0.08, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
+    if (!menDrawnElsewhere) {
+      for (const d of sim.particles) {
+        if (!d.dead) continue;
+        pushP(d.x, d.y, 0.08, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
+      }
+      for (const d of sim.particles) {
+        if (d.dead) continue;
+        pushP(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sizeOf(d) * (d.isFlying ? 1.6 : 1));
+      }
+      drawn = points.n;
     }
-    for (const d of sim.particles) {
-      if (d.dead) continue;
-      pushP(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sizeOf(d) * (d.isFlying ? 1.6 : 1));
-    }
-    drawn = points.n;
     const gore = sim.fx.gore;
     for (let i = 0; i < gore.cap; i++) {
       if (gore.life[i] <= 0) continue;
@@ -392,6 +400,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     },
 
     lastDrawn: () => drawn,
+    lastFillMs: () => fillMs,
 
     setHeights(h) {
       heights = h;
@@ -473,7 +482,14 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      fillPoints();
+      const f0 = performance.now();
+      // Mass free walk (trial, `motion=swarm`): the men are drawn straight from the engine's arrays (lib/battle/swarmDraw.ts).
+      const sw = sim && sim.crowd.mode === 'flow' && sim.crowd.flow instanceof SwarmCrowd && sim.crowd.flow.drawState ? sim.crowd.flow : null;
+      if (sw && !swarmDraw) swarmDraw = createSwarmDraw(gl);
+      const swarmOn = !!(sw && swarmDraw && sim && swarmDraw.fits(sim.formations));
+      fillPoints(swarmOn);
+      if (swarmOn) drawn = swarmDraw!.draw(sw!, sim!.formations, m32, k, mpp, heights, STAND_M, FLY_M, DEAD_DIM);
+      fillMs = performance.now() - f0;
       gl.useProgram(pointProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(pointProg, 'u_matrix'), false, m32);
       gl.uniform1f(gl.getUniformLocation(pointProg, 'u_k'), k);
@@ -493,6 +509,8 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     },
 
     onRemove(_m, gl) {
+      swarmDraw?.dispose();
+      swarmDraw = null;
       Object.values(bufs).forEach(b => gl.deleteBuffer(b));
       if (pointVao) gl.deleteVertexArray(pointVao);
       if (lineVao) gl.deleteVertexArray(lineVao);

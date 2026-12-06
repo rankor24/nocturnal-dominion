@@ -63,7 +63,7 @@ export class SwarmCrowd {
   driven = false;
   everMeasured = false;
   /** Time spent per part, ms (bench readout). */
-  readonly timing = { walk: 0, book: 0, fields: 0, gaps: 0, deaths: 0, present: 0, ticks: 0 };
+  readonly timing = { walk: 0, book: 0, fields: 0, gaps: 0, deaths: 0, present: 0, frames: 0, ticks: 0 };
 
   private S!: SwarmState;
   private pool: SwarmPool | null = null;
@@ -161,7 +161,7 @@ export class SwarmCrowd {
       team: mk(Uint8Array, n), blk: mk(Uint16Array, n), alive: mk(Uint8Array, n), slotted: mk(Uint8Array, n), flying: mk(Uint8Array, n),
       paceK: mk(Float32Array, n), runK: mk(Float32Array, n), far: mk(Uint8Array, n), front: mk(Uint8Array, n),
       fineAt: mk(Int32Array, n), coarseAt: mk(Int32Array, n),
-      fineCell, fineCols, fineRows, fineN, cnt: mk(Int32Array, 2 * fineN), rep: mk(Int32Array, 2 * fineN),
+      fineCell, fineCols, fineRows, fineN, cnt: mk(Uint16Array, 2 * fineN), rep: mk(Int32Array, 2 * fineN),
       coarseCell, coarseCols, coarseRows, coarseN, occ: mk(Uint8Array, B * coarseN),
       navCell: g.cell, navCols: g.cols, navRows: g.rows, navN, kind: g.kind, navOcc: mk(Uint8Array, 2 * navN),
       fieldOk: mk(Uint8Array, 2),
@@ -196,6 +196,11 @@ export class SwarmCrowd {
       if (!p.dead) members[p.stackIndex].push(i);
     }
     this.slottedList = Int32Array.from(slotted);
+    this.colors = Uint32Array.from(ps, p => p.color32 >>> 0);
+    this.radius = new Float64Array(B);
+    for (let i = n - 1; i >= 0; i--) this.radius[ps[i].stackIndex] = ps[i].radius;
+    this.deadCount = 0;
+    for (let i = 0; i < n; i++) if (ps[i].dead) this.deadCount++;
     this.members = members.map(m => Int32Array.from(m));
     this.memberCount = Int32Array.from(members, m => m.length);
     this.memberPos = new Int32Array(n).fill(-1);
@@ -416,23 +421,42 @@ export class SwarmCrowd {
     }
   }
 
-  /** Every display frame: each dot glides from where its man stood before his last move to where he stands now. */
+  /**
+   * Every display frame. The dots are drawn straight from the arrays (lib/battle/swarmDraw.ts, the glide is worked out
+   * by the graphics card), so only the flyers' soldier records are moved here (the dragons' breath starts from them);
+   * everyone else's record keeps the spot he was spawned at.
+   */
   present(ps: BattleParticle[], forms: Formation[], ms: number) {
     if (!this.inited) return;
     const t0 = performance.now();
     this.sinceTick += ms;
     const S = this.S, X = S.x[S.cur], Y = S.y[S.cur];
     const frac = Math.min(1, this.sinceTick / SUBSTEP_MS);
-    for (let i = 0; i < ps.length; i++) {
+    for (const i of this.slottedList) {
       if (!S.alive[i]) continue;
-      const a = Math.min(1, (this.tick - S.movedAt[i] - 1 + frac) / S.span[i]);
-      const p = ps[i];
-      p.x = S.px[i] + (X[i] - S.px[i]) * a;
-      p.y = S.py[i] + (Y[i] - S.py[i]) * a;
+      const a = Math.min(1, Math.max(0, (this.tick - S.movedAt[i] + frac) / S.span[i]));
+      ps[i].x = S.px[i] + (X[i] - S.px[i]) * a;
+      ps[i].y = S.py[i] + (Y[i] - S.py[i]) * a;
     }
     void forms;
     this.timing.present += performance.now() - t0;
+    this.timing.frames++;
   }
+
+  /** Where man i stands now (field px), for the arrows (lib/battle/simulation.ts emitVolleys). */
+  readonly posOf = (i: number, out: { x: number; y: number }) => {
+    const S = this.S;
+    out.x = S.x[S.cur][i]; out.y = S.y[S.cur][i];
+  };
+
+  /** What lib/battle/swarmDraw.ts draws: the arrays, the step and how far into the next one, colours, the dead. */
+  get drawState() {
+    if (!this.inited) return null;
+    return { S: this.S, tick: this.tick, frac: Math.min(1, this.sinceTick / SUBSTEP_MS), colors: this.colors, radius: this.radius, dead: this.deadCount };
+  }
+  private colors = new Uint32Array(0);
+  private radius = new Float64Array(0);
+  private deadCount = 0;
 
   /** After each tick's walk: turn each block toward its target, measure its outline from its men, rebuild the grids. */
   syncBlocks(ps: BattleParticle[], forms: Formation[], targets: Int32Array) {
@@ -576,6 +600,7 @@ export class SwarmCrowd {
 
   private removeMember(i: number) {
     const S = this.S, k = S.blk[i];
+    if (S.alive[i]) this.deadCount++;
     S.alive[i] = 0;
     const pos = this.memberPos[i];
     if (pos < 0) return;

@@ -10,6 +10,9 @@ export const KILLS_PER_SHELL = 40;
 const isBolt = (defId: string) =>
   defId.includes('crossbow') || defId.includes('arbalest') || defId.includes('marksman') || defId.includes('hunter');
 
+/** Scratch for emitVolleys. */
+const pa = { x: 0, y: 0 }, pb = { x: 0, y: 0 };
+
 export const emitVolleys = (
   formations: Formation[],
   particles: BattleParticle[],
@@ -18,6 +21,8 @@ export const emitVolleys = (
   fx: BattleEffects,
   inbound: Int32Array,
   ms: number,
+  /** Mass free walk (lib/battle/swarm.ts): where a man really stands; his soldier record is not kept up to date. */
+  posOf?: (i: number, out: { x: number; y: number }) => void,
 ) => {
   if (ms <= 0) return;
   for (const f of formations) {
@@ -46,7 +51,8 @@ export const emitVolleys = (
         if (from < 0 || to < 0) break;
         const a = particles[from];
         const b = particles[to];
-        if (fx.arrows.add(kind, team, a.x, a.y, b.x, b.y, ti, b.slot)) inbound[ti]++;
+        if (posOf) { posOf(from, pa); posOf(to, pb); } else { pa.x = a.x; pa.y = a.y; pb.x = b.x; pb.y = b.y; }
+        if (fx.arrows.add(kind, team, pa.x, pa.y, pb.x, pb.y, ti, b.slot)) inbound[ti]++;
       }
       continue;
     }
@@ -58,8 +64,9 @@ export const emitVolleys = (
       if (from < 0 || to < 0) break;
       const a = particles[from];
       const b = particles[to];
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
-      if (dist > 0) emitAttack(fx, a, b.x, b.y, dist);
+      if (posOf) posOf(to, pb); else { pb.x = b.x; pb.y = b.y; }
+      const dist = Math.hypot(pb.x - a.x, pb.y - a.y);
+      if (dist > 0) emitAttack(fx, a, pb.x, pb.y, dist);
     }
   }
 };

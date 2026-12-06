@@ -65,7 +65,8 @@ export interface SwarmState {
   fineCols: number;
   fineRows: number;
   fineN: number;
-  cnt: Int32Array;
+  /** Men per cell (two bytes: men moved out of a building can pile 400 deep on one cell at the start). */
+  cnt: Uint16Array;
   rep: Int32Array;
   // Coarse grid: block b's cells at b * coarseN.
   coarseCell: number;

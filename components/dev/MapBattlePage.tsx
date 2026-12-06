@@ -11,6 +11,7 @@ import { depthOf } from '../../lib/battle/formations';
 import { FieldMapping } from '../../lib/battle/mapBattleLayer';
 import { MotionCheck, MotionLog, type FrameMetrics } from '../../lib/battle/motionCheck';
 import { MOTION } from '../../lib/battle/motion';
+import { SwarmCrowd } from '../../lib/battle/swarm';
 import { buildArmies, CompositionId, EnemySpec, makeScenario } from '../../lib/battle/stress';
 import type { GroundData } from '../../lib/battle/ground';
 import type { BattleParticle, Engagement } from '../../lib/battle/types';
@@ -470,6 +471,19 @@ export const MapBattlePage = () => {
           Soldier movement: <span className={MOTION.lines || MOTION.flow ? 'text-green-400' : 'text-gray-300'}>{MOTION.flow ? (MOTION.formed ? 'formed in the open, free walk in tight places (trial, ?motion=flow; &form=off for free walk only)' : 'free walk (trial, ?motion=flow&form=off)') : MOTION.lines ? 'keep their place (trial, ?motion=lines)' : 'current crowd'}</span>
           {MOTION.ownCount ? ' · own count' : ''}{MOTION.streetFix ? ' · street fix' : ''}
         </div>
+        {MOTION.swarm && (() => {
+          // Mass free walk (lib/battle/swarm.ts): how many threads walk the men and what one rules step costs.
+          const sw = b?.sim.crowd.flow;
+          const iso = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+          const t = sw instanceof SwarmCrowd && sw.timing.ticks > 0 ? sw.timing : null;
+          return (
+            <div data-testid="swarm-info" className="text-gray-400">
+              Mass free walk (?motion=swarm{MOTION.far4 ? '&far=4' : ''}): shared memory <span className={iso ? 'text-green-400' : 'text-red-400'}>{iso ? 'on' : 'off'}</span>
+              {sw instanceof SwarmCrowd ? ` · ${sw.threads} thread${sw.threads > 1 ? 's' : ''} (${sw.workersReady} workers ready)` : ''}
+              {t ? ` · walk ${(t.walk / t.ticks).toFixed(1)} ms, grids ${(t.book / t.ticks).toFixed(1)} ms, route maps ${(t.fields / t.ticks).toFixed(1)} ms per step · per frame: dots ${(t.present / Math.max(1, t.frames)).toFixed(1)} ms, layer fill ${(((view()?.layer as unknown as { lastFillMs?: () => number } | undefined)?.lastFillMs?.() ?? 0)).toFixed(1)} ms` : ''}
+            </div>
+          );
+        })()}
         {MOTION.lines && (
           <label className="flex items-center gap-2 text-gray-400">
             Disorder {disorder.toFixed(2)}

@@ -70,3 +70,28 @@ Same range; the mass walk has more men very close together early. Needs Boris's 
    the rules would read the GPU's block sums one or more ticks late (fixed lag). Needs Boris's go.
 5. A real 500k ground read from the map (`?mapbattle=1&dump=1` at the 500k field size) instead of the padded fixture.
 6. Far men (`far=4`) showed no gain in this battle; the bookkeeping still touches every man every step.
+
+## Round 2 (same day): in the browser, every core, drawing from the arrays
+
+- Head-counts per cell in 2 bytes instead of 4 (the grid twice smaller): 1 thread 335 -> 293 ms a step, fingerprints
+  unchanged. (1 byte was tried: men moved out of buildings at deployment pile up to 408 on one 0.8 m cell, which
+  overflowed and changed the battle. That pile-up is a look problem the approved free walk has too.)
+- Shared memory in the browser, bench page only (`vite.config.ts` isolateSwarmBench): the page with `motion=swarm` and
+  the files it asks for (Referer) get the isolation headers, `credentialless` so map tiles and styles still load.
+  The black map of the first attempt was MapLibre's tile worker being refused (an isolated page's workers need the
+  header too). Checked: the game page and the `motion=flow` bench get no headers (curl), the game's Riga map draws
+  (screenshot), the swarm bench draws tiles and buildings.
+- Drawing (lib/battle/swarmDraw.ts): the graphics card reads the engine's arrays (uploaded once per step) and glides
+  the dots itself; the soldier records are no longer copied every frame (arrows read the engine's positions).
+
+Measured in the browser preview, Zombie horde 500,000 vs human 500,000 on Esplanāde, 16 threads (15 workers ready),
+1,000,000 dots drawn:
+
+| Per display frame | Before | After |
+|---|---|---|
+| Copy dots into soldier records | 59 ms | 0.0 ms |
+| Fill and upload the layer's buffer | 92.5 ms | 8-10 ms |
+
+Rules step in the browser: 51 ms (worst 61-67) early in the battle, 83 ms (worst 166) at 19 s in the previous run.
+The preview draws one frame a second, so frame rate was not measured; the step still runs on the page's own thread,
+so at 1x the picture pauses about half of every 100 ms. Next: the rules loop in its own worker.

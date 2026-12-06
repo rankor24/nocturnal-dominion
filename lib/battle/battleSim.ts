@@ -100,7 +100,8 @@ export class BattleSim {
     t1 = performance.now(); t.forms += t1 - t0; t0 = t1;
     this.crowd.step(this.particles, this.formations, ms, this.visuals);
     t1 = performance.now(); t.dots += t1 - t0; t0 = t1;
-    emitVolleys(this.formations, this.particles, this.visuals, this.engaged, this.fx, this.inbound, ms);
+    const flow = this.crowd.flow;
+    emitVolleys(this.formations, this.particles, this.visuals, this.engaged, this.fx, this.inbound, ms, 'posOf' in flow && this.crowd.mode === 'flow' ? flow.posOf : undefined);
     t.volleys += performance.now() - t0;
   }
 

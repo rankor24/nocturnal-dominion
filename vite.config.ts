@@ -30,6 +30,34 @@ const saveGroundFixture = (): Plugin => ({
   },
 });
 
+/**
+ * Dev server only: shared memory (every CPU core) for the mass free walk trial, and ONLY on its page. A page whose
+ * address has `motion=swarm` gets cross-origin isolation; `credentialless` still lets it load the map tiles, fonts and
+ * styles from other sites (the 2026-12-06 attempt with the headers on every page blacked out the game's map). The
+ * worker scripts it starts (ours and MapLibre's tile worker) get the embedder policy too, as workers of an isolated page
+ * must; they are told apart by the page that asks for them (Referer). Every other page and file is
+ * served exactly as before. Not part of the build.
+ */
+const isolateSwarmBench = (): Plugin => ({
+  name: 'nd-isolate-swarm-bench',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const url = req.url ?? '';
+      const swarm = /[?&]motion=swarm(&|$)/;
+      if (swarm.test(url)) {
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+      } else if (url.includes('swarmWorker') || swarm.test(req.headers.referer ?? '')) {
+        // Files the bench page asks for (its workers: ours and MapLibre's tile worker, which an isolated page cannot
+        // start without this header).
+        res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+      }
+      next();
+    });
+  },
+});
+
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
@@ -37,7 +65,7 @@ export default defineConfig(({ mode }) => {
         port: 3000,
         host: '0.0.0.0',
       },
-      plugins: [react(), saveGroundFixture()],
+      plugins: [react(), saveGroundFixture(), isolateSwarmBench()],
       // MapLibre starts its tile worker from a path relative to its own file; pre-bundling moves the file and breaks it.
       optimizeDeps: { exclude: ['maplibre-gl'] },
       define: {
