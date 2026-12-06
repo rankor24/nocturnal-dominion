@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "battle:stress": "node scripts/battle-stress.mjs",
     "battle:matchups": "node scripts/battle-matchups.mjs",
-    "battle:motion": "node scripts/battle-motion.mjs"
+    "battle:motion": "node scripts/battle-motion.mjs",
+    "battle:swarm": "node --max-old-space-size=12000 scripts/battle-swarm.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.37.0",

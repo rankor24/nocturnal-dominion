@@ -22,10 +22,16 @@ export const STREET_FIX_DEFAULT = false;
 const lines = LINES_DEFAULT || url?.get('motion') === 'lines';
 /** `flow`: free walk (lib/battle/flowCrowd.ts): every soldier on foot walks the streets by himself and the rules measure
  *  each block from its men. URL `?motion=flow`. Off in the game. */
-const flow = url?.get('motion') === 'flow';
+/** `swarm`: mass free walk (lib/battle/swarm.ts): the free walk rebuilt for 500k a side, every man drawn, on every CPU
+ *  core when the page allows it. URL `?motion=swarm` (with `far=4`: men far from any foe step every 4th tick). Off in the game. */
+const swarm = url?.get('motion') === 'swarm';
+const flow = url?.get('motion') === 'flow' || swarm;
 export const MOTION = {
   lines,
   flow,
+  swarm,
+  /** Far men step every 4th tick (swarm only). URL `far=4`. */
+  far4: url?.get('far') === '4',
   ownCount: lines || flow || (url?.has('owncount') ?? false),
   streetFix: STREET_FIX_DEFAULT || (url?.has('streetfix') ?? false),
 };

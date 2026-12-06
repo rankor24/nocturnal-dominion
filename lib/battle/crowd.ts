@@ -5,6 +5,14 @@ import type { StackVisual } from './deaths';
 import { LinesCrowd } from './lines';
 import { MOTION } from './motion';
 import { FlowCrowd } from './flowCrowd';
+import { SwarmCrowd } from './swarm';
+
+/** Threads for the mass free walk: every core when shared memory is allowed, else this one. */
+const swarmThreads = () => {
+  const isolated = typeof crossOriginIsolated !== 'undefined' ? crossOriginIsolated : typeof SharedArrayBuffer !== 'undefined';
+  const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 1;
+  return isolated ? Math.max(1, Math.min(16, cores)) : 1;
+};
 
 /**
  * The picture of a regiment is a crowd of soldiers, not a plank.
@@ -40,7 +48,9 @@ export class Crowd {
   mode: 'crowd' | 'lines' | 'flow' = MOTION.flow ? 'flow' : MOTION.lines ? 'lines' : 'crowd';
   readonly lines = new LinesCrowd();
   /** 'flow': free walk (lib/battle/flowCrowd.ts, trial behind `motion=flow`). */
-  readonly flow = new FlowCrowd();
+  readonly flow: FlowCrowd | SwarmCrowd = MOTION.swarm
+    ? new SwarmCrowd({ lod: MOTION.far4, threads: swarmThreads() })
+    : new FlowCrowd();
 
   /** Size the grid for this field and spacing. */
   configure(width: number, height: number, formations: Formation[], particleCount: number) {

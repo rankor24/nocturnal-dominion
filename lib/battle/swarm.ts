@@ -1,0 +1,642 @@
+import type { Formation } from './formations';
+import { slotPosition } from './formations';
+import { Nav } from './nav';
+import { emptyGround } from './ground';
+import { deathWatch, type StackVisual } from './deaths';
+import type { BattleParticle } from './types';
+import { reachOf } from './rules';
+import { REACH_BASE_M } from './movement';
+import { ACC, addAcc, BINS, EMPTY, kClear, kDeposit, kWalk, ST_ADV, ST_ENG, ST_HOLD, ST_ROUT, type SwarmState } from './swarmKernel';
+import { SwarmPool } from './swarmPool';
+
+/**
+ * Mass free walk (trial, behind `motion=swarm`; lib/battle/motion.ts). The free walk Boris approved on 2026-12-06
+ * (lib/battle/flowCrowd.ts, `motion=flow`), rebuilt for 500,000 a side with every man drawn ("no reduction in amount of
+ * drawn units allowed, must be working on 500k versus 500k"; "make it work 1000x faster").
+ *
+ * Measured on the old engine, 500k vs 500k (975,250 men), one rules tick: 3.5-5.1 s open ground, 4.1-6.1 s Old Town.
+ * Where it went: keeping men apart (1.4-2.2 s, one record at a time), the range check between blocks (1.2 s: every pair
+ * of blocks read all men), the block outline (0.3 s: every man sorted), copying positions in and out of records.
+ *
+ * What changed (zombie game techniques, Vault "Zombies Aren't Real - how 500k dots are drawn and moved"):
+ *  - every man lives in flat arrays (lib/battle/swarmKernel.ts), the soldier records are only written for drawing;
+ *  - keeping apart is a push down the head-count of a grid (no neighbour lists), arm's length is measured to the
+ *    nearest foe found through the foe's grid;
+ *  - the route maps grow from the cells the foe stands in, not from every man;
+ *  - the block outline comes from counts in bins, not from sorting;
+ *  - the gap between two blocks: the shortest contact the men themselves found this tick, else a 4 m grid of which block
+ *    stands where (distance spread out from one block, read where the other stands);
+ *  - who dies is decided in the rules tick (applyDeaths), the same whether the battle is watched or auto-resolved;
+ *  - the work is split over every CPU core when the browser allows shared memory (lib/battle/swarmPool.ts), with the
+ *    same result as on one.
+ * Switch `far=4`: men with no foe within 250 m step every 4th tick (4 ticks of walk at once), as the zombie game does;
+ * their dots glide over the 4 ticks. Off by default.
+ */
+
+const hash = (n: number) => {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+};
+
+const SUBSTEP_MS = 100;
+const FIELD_MS = 1000;
+const TURN_PER_TICK = 0.15;
+/** Coarse grid, m. */
+const COARSE_M = 4;
+const MAX_PACE = 2.2;
+
+export interface SwarmOptions {
+  /** Far men step every 4th tick (switch `far=4`). */
+  lod: boolean;
+  /** Threads to use (1 = this thread only). */
+  threads: number;
+}
+
+export class SwarmCrowd {
+  readonly isSwarm = true;
+  shapeW = new Float64Array(0);
+  shapeD = new Float64Array(0);
+  measured = new Uint8Array(0);
+  driven = false;
+  everMeasured = false;
+  /** Time spent per part, ms (bench readout). */
+  readonly timing = { walk: 0, book: 0, fields: 0, gaps: 0, deaths: 0, present: 0, ticks: 0 };
+
+  private S!: SwarmState;
+  private pool: SwarmPool | null = null;
+  private opts: SwarmOptions;
+  private width = 0;
+  private height = 0;
+  private mPerPx = 1;
+  private inited = false;
+  private tick = 0;
+  private sinceField = [FIELD_MS, FIELD_MS / 2];
+  private fieldNav: Nav | null = null;
+  private seeds = new Int32Array(0);
+  private slottedList = new Int32Array(0);
+  /** Living men of each block (for deaths): members[b] and where each man sits in his list. */
+  private members: Int32Array[] = [];
+  private memberCount = new Int32Array(0);
+  private memberPos = new Int32Array(0);
+  private cx = new Float64Array(0);
+  private cy = new Float64Array(0);
+  private bx0 = new Float64Array(0);
+  private by0 = new Float64Array(0);
+  private bx1 = new Float64Array(0);
+  private by1 = new Float64Array(0);
+  private cnt = new Float64Array(0);
+  private gapCache = new Map<number, { d: number; x: number; y: number }>();
+  private dtCache = new Map<number, { x0: number; y0: number; w: number; h: number; d: Float32Array }>();
+  private maxReachPx = 0;
+  private sinceTick = 0;
+  private gapGen = 0;
+
+  constructor(opts: SwarmOptions) {
+    this.opts = opts;
+  }
+
+  /** Field metres per px and the battle's ground (set by lib/battle/live.ts before the first tick). */
+  setScale(mPerPx: number, nav: Nav | null) {
+    this.mPerPx = mPerPx;
+    this.fieldNav = nav;
+    if (this.S) this.S.mPerPx = mPerPx;
+  }
+
+  configure(width: number, height: number, formations: Formation[], particleCount: number) {
+    this.width = width; this.height = height;
+    this.pool?.dispose();
+    this.pool = null;
+    const B = formations.length;
+    this.shapeW = new Float64Array(B);
+    this.shapeD = new Float64Array(B);
+    this.measured = new Uint8Array(B);
+    this.inited = false;
+    this.everMeasured = false;
+    this.driven = false;
+    this.tick = 0;
+    this.sinceField = [FIELD_MS, FIELD_MS / 2];
+    this.gapCache.clear();
+    void particleCount;
+  }
+
+  /** Threads to use from the first step on (the headless bench; the game asks lib/battle/crowd.ts). */
+  setThreads(n: number) { if (!this.inited) this.opts.threads = n; }
+
+  /** Threads actually in use. */
+  get threads() { return this.pool ? this.pool.size : 1; }
+
+  /** Worker threads started and waiting (bench readout). */
+  get workersReady() { return this.pool ? this.pool.ready : 0; }
+
+  private init(ps: BattleParticle[], forms: Formation[], nav: Nav | null) {
+    const n = ps.length, B = forms.length;
+    const W = Math.max(1, this.opts.threads);
+    let gap = Infinity;
+    for (const f of forms) if (!f.isFlying && f.live > 0) gap = Math.min(gap, f.gap0);
+    if (!Number.isFinite(gap)) gap = 4;
+    // One cell about a man's spacing (0.9 x), so one man per cell is a flat crowd (no push).
+    const fineCell = Math.max(0.05, gap * 0.9);
+    const fineCols = Math.ceil(this.width / fineCell) + 2, fineRows = Math.ceil(this.height / fineCell) + 2;
+    const coarseCell = Math.max(fineCell * 2, COARSE_M / this.mPerPx);
+    const coarseCols = Math.ceil(this.width / coarseCell) + 2, coarseRows = Math.ceil(this.height / coarseCell) + 2;
+    // No ground: an empty map the size of the field, so the route maps still lead the men to the foe.
+    const navObj = nav ?? new Nav(emptyGround(Math.ceil(this.width / (3 / this.mPerPx)) + 1, Math.ceil(this.height / (3 / this.mPerPx)) + 1, 3 / this.mPerPx));
+    this.fieldNav = navObj;
+    const g = navObj.g;
+    const navN = g.cols * g.rows, fineN = fineCols * fineRows, coarseN = coarseCols * coarseRows;
+    const shared = this.opts.threads > 1 && typeof SharedArrayBuffer !== 'undefined';
+    // Exactly `len` long (lib/battle/nav.ts seededField only reuses an array of the grid's exact length).
+    const mk = <T extends Float32Array | Float64Array | Int32Array | Uint8Array | Uint16Array>(C: { new(b: ArrayBufferLike, o: number, l: number): T; BYTES_PER_ELEMENT: number }, len: number): T => {
+      const bytes = Math.max(8, Math.ceil((len * C.BYTES_PER_ELEMENT) / 8) * 8);
+      return new C(shared ? new SharedArrayBuffer(bytes) : new ArrayBuffer(bytes), 0, len);
+    };
+    const S: SwarmState = {
+      n, B, W, cur: 0,
+      x: [mk(Float32Array, n), mk(Float32Array, n)], y: [mk(Float32Array, n), mk(Float32Array, n)],
+      vx: [mk(Float32Array, n), mk(Float32Array, n)], vy: [mk(Float32Array, n), mk(Float32Array, n)],
+      px: mk(Float32Array, n), py: mk(Float32Array, n), movedAt: mk(Int32Array, n), span: mk(Uint8Array, n),
+      team: mk(Uint8Array, n), blk: mk(Uint16Array, n), alive: mk(Uint8Array, n), slotted: mk(Uint8Array, n), flying: mk(Uint8Array, n),
+      paceK: mk(Float32Array, n), runK: mk(Float32Array, n), far: mk(Uint8Array, n), front: mk(Uint8Array, n),
+      fineAt: mk(Int32Array, n), coarseAt: mk(Int32Array, n),
+      fineCell, fineCols, fineRows, fineN, cnt: mk(Int32Array, 2 * fineN), rep: mk(Int32Array, 2 * fineN),
+      coarseCell, coarseCols, coarseRows, coarseN, occ: mk(Uint8Array, B * coarseN),
+      navCell: g.cell, navCols: g.cols, navRows: g.rows, navN, kind: g.kind, navOcc: mk(Uint8Array, 2 * navN),
+      fieldOk: mk(Uint8Array, 2),
+      fDist: [mk(Float32Array, navN), mk(Float32Array, navN)], fDx: [mk(Float32Array, navN), mk(Float32Array, navN)], fDy: [mk(Float32Array, navN), mk(Float32Array, navN)],
+      bSpeed: mk(Float64Array, B), bGap: mk(Float64Array, B), bHold: mk(Float64Array, B), bFx: mk(Float64Array, B), bFy: mk(Float64Array, B),
+      bState: mk(Uint8Array, B), bShooter: mk(Uint8Array, B), bMeasured: mk(Uint8Array, B),
+      hMin: mk(Float64Array, B * 2), hMax: mk(Float64Array, B * 2),
+      acc: mk(Float64Array, W * B * ACC), csum: mk(Float64Array, W * B * B * 3), cmin: mk(Int32Array, B * B),
+      hist: mk(Int32Array, W * B * 2 * BINS),
+      lod: this.opts.lod ? 1 : 0, mPerPx: this.mPerPx,
+    };
+    // The ground kinds are shared with the workers too (a fallen building turns to rubble in place: copy each tick).
+    if (shared) { const k = mk(Uint8Array, navN); k.set(g.kind); S.kind = k; }
+    S.rep.fill(EMPTY);
+    S.cmin.fill(EMPTY);
+    S.fineAt.fill(-1);
+    S.coarseAt.fill(-1);
+    const slotted: number[] = [];
+    const members: number[][] = forms.map(() => []);
+    for (let i = 0; i < n; i++) {
+      const p = ps[i], f = forms[p.stackIndex];
+      S.x[0][i] = p.x; S.y[0][i] = p.y; S.x[1][i] = p.x; S.y[1][i] = p.y;
+      S.px[i] = p.x; S.py[i] = p.y; S.span[i] = 1; S.movedAt[i] = -1;
+      S.team[i] = p.team === 'PLAYER' ? 0 : 1;
+      S.blk[i] = p.stackIndex;
+      S.alive[i] = p.dead ? 0 : 1;
+      S.flying[i] = p.isFlying ? 1 : 0;
+      S.slotted[i] = p.isFlying || !f.real ? 1 : 0;
+      S.paceK[i] = 0.93 + 0.14 * hash(p.id);
+      S.runK[i] = 0.8 + 0.4 * hash(p.id + 7);
+      if (S.slotted[i]) slotted.push(i);
+      if (!p.dead) members[p.stackIndex].push(i);
+    }
+    this.slottedList = Int32Array.from(slotted);
+    this.members = members.map(m => Int32Array.from(m));
+    this.memberCount = Int32Array.from(members, m => m.length);
+    this.memberPos = new Int32Array(n).fill(-1);
+    for (const m of this.members) for (let k = 0; k < m.length; k++) this.memberPos[m[k]] = k;
+    this.cx = new Float64Array(B); this.cy = new Float64Array(B);
+    this.bx0 = new Float64Array(B); this.by0 = new Float64Array(B); this.bx1 = new Float64Array(B); this.by1 = new Float64Array(B);
+    this.cnt = new Float64Array(B);
+    this.seeds = new Int32Array(navN);
+    let reach = 0;
+    for (const f of forms) reach = Math.max(reach, reachOf(f.defId) * REACH_BASE_M);
+    this.maxReachPx = (reach + 10) / this.mPerPx;
+    this.S = S;
+    this.pool?.dispose();
+    this.pool = shared ? SwarmPool.create(S, this.opts.threads) : null;
+    deathWatch.on = (id: number) => { this.killedOutside.push(id); };
+    this.setBlocks(forms);
+    // First bookkeeping: the men where they stand, both route maps, then out of buildings.
+    this.resetAcc();
+    for (let i = 0; i < n; i++) if (S.alive[i]) addAcc(S.acc, S.blk[i] * ACC, S.x[0][i], S.y[0][i]);
+    this.reduceAcc(forms);
+    this.book(forms);
+    for (let t = 0; t < 2; t++) this.buildField(t);
+    this.sinceField = [0, FIELD_MS / 2];
+    this.snapOut(ps);
+    this.book(forms);
+    this.inited = true;
+  }
+
+  private setBlocks(forms: Formation[]) {
+    const S = this.S;
+    for (let k = 0; k < S.B; k++) {
+      const f = forms[k];
+      S.bSpeed[k] = f.speed;
+      S.bGap[k] = f.gap0;
+      S.bHold[k] = Math.max(f.contactPx, f.gap0 * 0.9);
+      S.bFx[k] = f.fx; S.bFy[k] = f.fy;
+      S.bState[k] = f.state === 'ROUTING' ? ST_ROUT : f.state === 'ENGAGED' ? ST_ENG : f.state === 'HOLDING' ? ST_HOLD : ST_ADV;
+      S.bShooter[k] = f.role !== 'MELEE' ? 1 : 0;
+    }
+  }
+
+  private resetAcc() {
+    const { acc, W, B } = this.S;
+    for (let o = 0; o < W * B; o++) {
+      const b = o * ACC;
+      acc[b] = 0; acc[b + 1] = 0; acc[b + 2] = 0;
+      acc[b + 3] = Infinity; acc[b + 4] = Infinity; acc[b + 5] = -Infinity; acc[b + 6] = -Infinity;
+    }
+  }
+
+  private reduceAcc(forms: Formation[]) {
+    const { acc, W, B } = this.S;
+    for (let k = 0; k < B; k++) {
+      let sx = 0, sy = 0, c = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let w = 0; w < W; w++) {
+        const o = (w * B + k) * ACC;
+        sx += acc[o]; sy += acc[o + 1]; c += acc[o + 2];
+        x0 = Math.min(x0, acc[o + 3]); y0 = Math.min(y0, acc[o + 4]); x1 = Math.max(x1, acc[o + 5]); y1 = Math.max(y1, acc[o + 6]);
+      }
+      this.cnt[k] = c;
+      if (c > 0) { this.cx[k] = sx / 16 / c; this.cy[k] = sy / 16 / c; }
+      this.bx0[k] = x0; this.by0[k] = y0; this.bx1[k] = x1; this.by1[k] = y1;
+      const f = forms[k];
+      this.measured[k] = f.real && !f.isFlying && c > 0 ? 1 : 0;
+      this.S.bMeasured[k] = this.measured[k];
+    }
+  }
+
+  /** Empty the grids and enter every man where he stands now, counting him into his block's outline bins. */
+  private book(forms: Formation[]) {
+    const S = this.S;
+    const t0 = performance.now();
+    // Outline bins: the block's box seen along and across its facing.
+    for (let k = 0; k < S.B; k++) {
+      const ux = forms[k].fx, uy = forms[k].fy;
+      S.bFx[k] = ux; S.bFy[k] = uy;
+      let f0 = Infinity, f1 = -Infinity, s0 = Infinity, s1 = -Infinity;
+      for (const [x, y] of [[this.bx0[k], this.by0[k]], [this.bx1[k], this.by0[k]], [this.bx0[k], this.by1[k]], [this.bx1[k], this.by1[k]]]) {
+        const a = x * ux + y * uy, s = -x * uy + y * ux;
+        f0 = Math.min(f0, a); f1 = Math.max(f1, a); s0 = Math.min(s0, s); s1 = Math.max(s1, s);
+      }
+      S.hMin[k * 2] = f0; S.hMax[k * 2] = f1; S.hMin[k * 2 + 1] = s0; S.hMax[k * 2 + 1] = s1;
+    }
+    S.hist.fill(0);
+    S.navOcc.fill(0);
+    if (this.pool) { this.pool.run('clear', 0, 0); this.pool.run('deposit', 0, 0); }
+    else { kClear(S, 0, S.n); kDeposit(S, 0, S.n, 0); }
+    this.dtCache.clear();
+    this.timing.book += performance.now() - t0;
+  }
+
+  /** Route map of side t, grown from every route-map cell the other side stands in (flyers if no one is on foot). */
+  private buildField(t: number) {
+    const S = this.S, nav = this.fieldNav!;
+    const t0 = performance.now();
+    const e = (1 - t) * S.navN;
+    let n = 0;
+    const occ = S.navOcc;
+    const g = nav.g;
+    for (let c = 0; c < S.navN; c++) {
+      if (!occ[e + c]) continue;
+      const o = nav.openCellNear(((c % g.cols) + 0.5) * g.cell, (((c / g.cols) | 0) + 0.5) * g.cell);
+      if (o >= 0) this.seeds[n++] = o;
+    }
+    if (n === 0) {
+      const X = S.x[S.cur], Y = S.y[S.cur];
+      for (const i of this.slottedList) {
+        if (!S.alive[i] || S.team[i] === t) continue;
+        const o = nav.openCellNear(X[i], Y[i]);
+        if (o >= 0) this.seeds[n++] = o;
+      }
+    }
+    // Written into the same arrays every time, so every thread always reads the current map.
+    if (n > 0) nav.seededField(this.seeds, n, { dist: S.fDist[t], dx: S.fDx[t], dy: S.fDy[t] });
+    S.fieldOk[t] = n > 0 ? 1 : 0;
+    this.timing.fields += performance.now() - t0;
+  }
+
+  /** Before the first step: men deployed inside a building or a closed yard go to the nearest cell with a way out. */
+  private snapOut(ps: BattleParticle[]) {
+    const S = this.S, nav = this.fieldNav!;
+    const { cols, rows, cell } = nav.g;
+    const n = cols * rows;
+    for (let t = 0; t < 2; t++) {
+      const dist = S.fDist[t];
+      if (!S.fieldOk[t]) continue;
+      const near = new Int32Array(n).fill(-1);
+      const q = new Int32Array(n);
+      let h = 0, tl = 0;
+      for (let i = 0; i < n; i++) if (dist[i] < Infinity && S.kind[i] < 3) { near[i] = i; q[tl++] = i; }
+      while (h < tl) {
+        const i = q[h++], x = i % cols, y = (i / cols) | 0;
+        for (let k = 0; k < 4; k++) {
+          const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const j = ny * cols + nx;
+          if (near[j] >= 0) continue;
+          near[j] = near[i];
+          q[tl++] = j;
+        }
+      }
+      for (let i = 0; i < S.n; i++) {
+        if (!S.alive[i] || S.flying[i] || S.team[i] !== t) continue;
+        const x = S.x[0][i], y = S.y[0][i];
+        const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+        if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) continue;
+        const c = cy * cols + cx;
+        if (near[c] === c || near[c] < 0) continue;
+        const o = near[c];
+        const nx = ((o % cols) + 0.2 + 0.6 * hash(ps[i].id * 3 + 1)) * cell;
+        const ny = (((o / cols) | 0) + 0.2 + 0.6 * hash(ps[i].id * 3 + 2)) * cell;
+        S.x[0][i] = nx; S.y[0][i] = ny; S.x[1][i] = nx; S.y[1][i] = ny; S.px[i] = nx; S.py[i] = ny;
+        ps[i].x = nx; ps[i].y = ny;
+      }
+    }
+  }
+
+  /** The rules' tick (or, before and after the battle, one display frame): every man walks `ms`. */
+  step(ps: BattleParticle[], forms: Formation[], ms: number, nav: Nav | null) {
+    if (ms <= 0) return;
+    if (!this.inited) this.init(ps, forms, nav);
+    this.syncDead(ps);
+    for (let left = ms; left > 1e-6; left -= SUBSTEP_MS) this.substep(ps, forms, Math.min(SUBSTEP_MS, left));
+    this.sinceTick = 0;
+  }
+
+  /** Men killed outside the rules (the battle's last frames, lib/battle/deaths.ts killDot) are dead here too. */
+  private killedOutside: number[] = [];
+  private syncDead(ps: BattleParticle[]) {
+    void ps;
+    if (!this.killedOutside.length) return;
+    for (const i of this.killedOutside) if (this.S.alive[i]) this.removeMember(i);
+    this.killedOutside.length = 0;
+  }
+
+  private substep(ps: BattleParticle[], forms: Formation[], ms: number) {
+    const S = this.S;
+    this.tick++;
+    if (this.fieldNav && S.kind !== this.fieldNav.g.kind) S.kind.set(this.fieldNav.g.kind);
+    for (let t = 0; t < 2; t++) {
+      this.sinceField[t] += ms;
+      if (this.sinceField[t] >= FIELD_MS) { this.buildField(t); this.sinceField[t] = 0; }
+    }
+    this.setBlocks(forms);
+    this.resetAcc();
+    S.cmin.fill(EMPTY);
+    S.csum.fill(0);
+    const t0 = performance.now();
+    if (this.pool) this.pool.run('walk', this.tick, ms);
+    else kWalk(S, 0, S.n, 0, this.tick, ms);
+    this.walkSlotted(ps, forms, ms);
+    S.cur = 1 - S.cur;
+    this.timing.walk += performance.now() - t0;
+    this.timing.ticks++;
+    this.reduceAcc(forms);
+    this.gapCache.clear();
+    this.gapGen++;
+  }
+
+  /** Flyers and old fixed-size blocks follow their place in the block, capped (lib/battle/flowCrowd.ts). */
+  private walkSlotted(ps: BattleParticle[], forms: Formation[], ms: number) {
+    const S = this.S, c = S.cur, o = 1 - c;
+    const slot = { x: 0, y: 0 };
+    for (const i of this.slottedList) {
+      const px = S.x[c][i], py = S.y[c][i];
+      if (!S.alive[i]) { S.x[o][i] = px; S.y[o][i] = py; continue; }
+      const p = ps[i], f = forms[S.blk[i]];
+      const most = f.speed * MAX_PACE;
+      slotPosition(f, p.slot, slot);
+      const tx = slot.x + p.jx * 0.3 - px, ty = slot.y + p.jy * 0.3 - py;
+      const d = Math.hypot(tx, ty);
+      let vx = 0, vy = 0;
+      if (d > 1e-6) { const v = Math.min(most, d / 300); vx = (tx / d) * v; vy = (ty / d) * v; }
+      const nx = Math.fround(px + vx * ms), ny = Math.fround(py + vy * ms);
+      S.x[o][i] = nx; S.y[o][i] = ny; S.vx[o][i] = vx; S.vy[o][i] = vy;
+      S.px[i] = px; S.py[i] = py; S.movedAt[i] = this.tick; S.span[i] = 1;
+      addAcc(S.acc, S.blk[i] * ACC, nx, ny);
+    }
+  }
+
+  /** Every display frame: each dot glides from where its man stood before his last move to where he stands now. */
+  present(ps: BattleParticle[], forms: Formation[], ms: number) {
+    if (!this.inited) return;
+    const t0 = performance.now();
+    this.sinceTick += ms;
+    const S = this.S, X = S.x[S.cur], Y = S.y[S.cur];
+    const frac = Math.min(1, this.sinceTick / SUBSTEP_MS);
+    for (let i = 0; i < ps.length; i++) {
+      if (!S.alive[i]) continue;
+      const a = Math.min(1, (this.tick - S.movedAt[i] - 1 + frac) / S.span[i]);
+      const p = ps[i];
+      p.x = S.px[i] + (X[i] - S.px[i]) * a;
+      p.y = S.py[i] + (Y[i] - S.py[i]) * a;
+    }
+    void forms;
+    this.timing.present += performance.now() - t0;
+  }
+
+  /** After each tick's walk: turn each block toward its target, measure its outline from its men, rebuild the grids. */
+  syncBlocks(ps: BattleParticle[], forms: Formation[], targets: Int32Array) {
+    if (!this.inited) this.init(ps, forms, this.fieldNav);
+    const B = this.S.B;
+    for (let i = 0; i < B; i++) {
+      if (!this.measured[i]) continue;
+      const f = forms[i], t = targets[i];
+      if (t < 0 || this.cnt[t] <= 0) continue;
+      const dx = this.cx[t] - this.cx[i], dy = this.cy[t] - this.cy[i];
+      const l = Math.hypot(dx, dy);
+      if (l <= f.gap0) continue;
+      const want = Math.atan2(dy / l, dx / l), have = Math.atan2(f.fy, f.fx);
+      let d = want - have;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      const a = have + Math.max(-TURN_PER_TICK, Math.min(TURN_PER_TICK, d));
+      f.fx = Math.cos(a); f.fy = Math.sin(a);
+    }
+    this.book(forms);
+    this.outlines(forms);
+    this.everMeasured = true;
+  }
+
+  private outlines(forms: Formation[]) {
+    const S = this.S, { W, B, hist } = S;
+    const sum = new Int32Array(2 * BINS);
+    const q = (axis: number, total: number, k: number, lo: number, hi: number) => {
+      const want = Math.floor(total * k);
+      let c = 0;
+      for (let b = 0; b < BINS; b++) { c += sum[axis * BINS + b]; if (c > want) return lo + ((b + 0.5) / BINS) * (hi - lo); }
+      return hi;
+    };
+    for (let k = 0; k < B; k++) {
+      if (!this.measured[k]) continue;
+      sum.fill(0);
+      for (let w = 0; w < W; w++) {
+        const o = (w * B + k) * 2 * BINS;
+        for (let b = 0; b < 2 * BINS; b++) sum[b] += hist[o + b];
+      }
+      const total = this.cnt[k];
+      const f = forms[k];
+      const F0 = S.hMin[k * 2], F1 = S.hMax[k * 2], S0 = S.hMin[k * 2 + 1], S1 = S.hMax[k * 2 + 1];
+      const along0 = this.cx[k] * f.fx + this.cy[k] * f.fy, side0 = -this.cx[k] * f.fy + this.cy[k] * f.fx;
+      const a5 = q(0, total, 0.05, F0, F1) - along0, a95 = q(0, total, 0.95, F0, F1) - along0;
+      const s5 = q(1, total, 0.05, S0, S1) - side0, s95 = q(1, total, 0.95, S0, S1) - side0;
+      const w = Math.max(f.gap0, s95 - s5 + f.gap0);
+      const d = Math.max(f.gapY0, a95 - a5 + f.gapY0);
+      const mid = (s5 + s95) / 2;
+      f.x = this.cx[k] + f.fx * (a95 + f.gapY0 / 2) - f.fy * mid;
+      f.y = this.cy[k] + f.fy * (a95 + f.gapY0 / 2) + f.fx * mid;
+      this.shapeW[k] = w;
+      this.shapeD[k] = d;
+    }
+  }
+
+  /**
+   * Gap between blocks i and j, px: the shortest contact their men found this tick; else measured on the 4 m grid of
+   * which block stands where (between the middles of the nearest cells, so within about 3 m), out to the longest
+   * reach; beyond that the gap between their boxes (always nearer than the truth, and already out of every reach).
+   */
+  menGap(ps: BattleParticle[], i: number, j: number, mid?: { x: number; y: number }): number {
+    void ps;
+    const S = this.S;
+    const key = i < j ? i * 4096 + j : j * 4096 + i;
+    let c = this.gapCache.get(key);
+    if (!c) {
+      const t0 = performance.now();
+      c = this.measureGap(i, j);
+      this.gapCache.set(key, c);
+      this.timing.gaps += performance.now() - t0;
+    }
+    if (mid) { mid.x = c.x; mid.y = c.y; }
+    void S;
+    return c.d;
+  }
+
+  private measureGap(i: number, j: number): { d: number; x: number; y: number } {
+    const S = this.S, B = S.B;
+    const m = Math.min(S.cmin[i * B + j], S.cmin[j * B + i]);
+    if (m !== EMPTY) {
+      let sx = 0, sy = 0, sn = 0;
+      for (let w = 0; w < S.W; w++) for (const [a, b] of [[i, j], [j, i]]) {
+        const o = ((w * B + a) * B + b) * 3;
+        sx += S.csum[o]; sy += S.csum[o + 1]; sn += S.csum[o + 2];
+      }
+      return sn > 0 ? { d: m / 16, x: sx / 16 / sn, y: sy / 16 / sn } : { d: m / 16, x: (this.cx[i] + this.cx[j]) / 2, y: (this.cy[i] + this.cy[j]) / 2 };
+    }
+    if (this.cnt[i] <= 0 || this.cnt[j] <= 0) return { d: Infinity, x: 0, y: 0 };
+    const boxGap = Math.hypot(Math.max(0, this.bx0[j] - this.bx1[i], this.bx0[i] - this.bx1[j]), Math.max(0, this.by0[j] - this.by1[i], this.by0[i] - this.by1[j]));
+    const midXY = { x: (this.cx[i] + this.cx[j]) / 2, y: (this.cy[i] + this.cy[j]) / 2 };
+    if (boxGap > this.maxReachPx) return { d: boxGap, ...midXY };
+    // Distance out from block j on the coarse grid, read in the cells block i stands in.
+    const dt = this.distFrom(j);
+    const { coarseCols, coarseN, coarseCell, occ } = S;
+    const cell = coarseCell;
+    const ix0 = Math.max(dt.x0, Math.floor(this.bx0[i] / cell)), ix1 = Math.min(dt.x0 + dt.w - 1, Math.floor(this.bx1[i] / cell));
+    const iy0 = Math.max(dt.y0, Math.floor(this.by0[i] / cell)), iy1 = Math.min(dt.y0 + dt.h - 1, Math.floor(this.by1[i] / cell));
+    let best = Infinity, bx = 0, by = 0;
+    const base = i * coarseN;
+    for (let y = iy0; y <= iy1; y++) for (let x = ix0; x <= ix1; x++) {
+      if (!occ[base + y * coarseCols + x]) continue;
+      const v = dt.d[(y - dt.y0) * dt.w + (x - dt.x0)];
+      if (v < best) { best = v; bx = x; by = y; }
+    }
+    if (!(best < Infinity)) return { d: Math.max(boxGap, this.maxReachPx), ...midXY };
+    return { d: Math.max(0, best - 1) * cell, x: (bx + 0.5) * cell, y: (by + 0.5) * cell };
+  }
+
+  /** Coarse-grid cells (chamfer distance in cells) from block j's cells, over its box widened by the longest reach. */
+  private distFrom(j: number) {
+    const hit = this.dtCache.get(j);
+    if (hit) return hit;
+    const S = this.S, cell = S.coarseCell;
+    const r = Math.ceil(this.maxReachPx / cell) + 2;
+    const x0 = Math.max(0, Math.floor(this.bx0[j] / cell) - r), y0 = Math.max(0, Math.floor(this.by0[j] / cell) - r);
+    const x1 = Math.min(S.coarseCols - 1, Math.floor(this.bx1[j] / cell) + r), y1 = Math.min(S.coarseRows - 1, Math.floor(this.by1[j] / cell) + r);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const d = new Float32Array(w * h);
+    const base = j * S.coarseN;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[y * w + x] = S.occ[base + (y + y0) * S.coarseCols + x + x0] ? 0 : 1e9;
+    const R2 = Math.SQRT2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = y * w + x;
+      let v = d[k];
+      if (x > 0) v = Math.min(v, d[k - 1] + 1);
+      if (y > 0) { v = Math.min(v, d[k - w] + 1); if (x > 0) v = Math.min(v, d[k - w - 1] + R2); if (x < w - 1) v = Math.min(v, d[k - w + 1] + R2); }
+      d[k] = v;
+    }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+      const k = y * w + x;
+      let v = d[k];
+      if (x < w - 1) v = Math.min(v, d[k + 1] + 1);
+      if (y < h - 1) { v = Math.min(v, d[k + w] + 1); if (x < w - 1) v = Math.min(v, d[k + w + 1] + R2); if (x > 0) v = Math.min(v, d[k + w - 1] + R2); }
+      d[k] = v;
+    }
+    const out = { x0, y0, w, h, d };
+    this.dtCache.set(j, out);
+    return out;
+  }
+
+  private removeMember(i: number) {
+    const S = this.S, k = S.blk[i];
+    S.alive[i] = 0;
+    const pos = this.memberPos[i];
+    if (pos < 0) return;
+    const list = this.members[k];
+    const last = --this.memberCount[k];
+    const moved = list[last];
+    list[pos] = moved;
+    this.memberPos[moved] = pos;
+    this.memberPos[i] = -1;
+  }
+
+  /**
+   * Deaths, in the rules tick (so a watched battle and its auto-resolve lose the same men): each block loses men until
+   * its drawn head-count matches the rules' count (the formula of lib/battle/deaths.ts queueStackLosses). Men in the
+   * fight (within arm's length and a half of a foe this tick) fall first; then anyone in the block.
+   */
+  applyDeaths(ps: BattleParticle[], visuals: StackVisual[], counts: ArrayLike<number>, forms: Formation[], tick: number) {
+    if (!this.inited) return;
+    const t0 = performance.now();
+    const S = this.S, X = S.x[S.cur], Y = S.y[S.cur];
+    for (let k = 0; k < visuals.length; k++) {
+      const v = visuals[k];
+      if (!v || v.initialCount <= 0) continue;
+      const count = Math.max(0, counts[k]);
+      let targetDead = Math.round(v.total * (1 - Math.min(1, count / v.initialCount)));
+      if (count > 0) targetDead = Math.min(targetDead, v.total - 1);
+      let owed = targetDead - (v.total - v.alive);
+      const list = this.members[k];
+      let draw = 0;
+      while (owed > 0 && this.memberCount[k] > 0) {
+        let pick = -1;
+        for (let tries = 0; tries < 6; tries++) {
+          const r = list[Math.floor(hash(tick * 7919 + k * 104729 + draw++) * this.memberCount[k])];
+          pick = r;
+          if (S.front[r]) break;
+        }
+        this.removeMember(pick);
+        const p = ps[pick];
+        p.dead = true;
+        p.x = X[pick] + (hash(pick * 5 + 1) - 0.5) * forms[k].gap * 0.7;
+        p.y = Y[pick] + (hash(pick * 5 + 2) - 0.5) * forms[k].gap * 0.7;
+        if (v.slotOwner[p.slot] === pick) v.slotOwner[p.slot] = -1;
+        v.alive--;
+        owed--;
+      }
+      forms[k].live = v.alive;
+    }
+    this.timing.deaths += performance.now() - t0;
+  }
+
+  /** Where each man stands now (flat arrays, for drawing straight from them). */
+  get state(): SwarmState | null { return this.inited ? this.S : null; }
+
+  /** A fingerprint of every man's position (determinism checks). */
+  fingerprint(): number {
+    const S = this.S;
+    let h = 0x811c9dc5;
+    const X = new Int32Array(S.x[S.cur].buffer, S.x[S.cur].byteOffset, S.n), Y = new Int32Array(S.y[S.cur].buffer, S.y[S.cur].byteOffset, S.n);
+    for (let i = 0; i < S.n; i++) { h = Math.imul(h ^ X[i], 16777619); h = Math.imul(h ^ Y[i], 16777619); h = Math.imul(h ^ S.alive[i], 16777619); }
+    return h >>> 0;
+  }
+
+  dispose() { this.pool?.dispose(); this.pool = null; deathWatch.on = null; }
+}

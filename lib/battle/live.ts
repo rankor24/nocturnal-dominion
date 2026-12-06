@@ -9,6 +9,7 @@ import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
 import { Nav } from './nav';
+import { SwarmCrowd } from './swarm';
 import { isSiege, Ruins } from './ruin';
 import { createRng, Rng } from './rng';
 import { getUnitRole } from './roles';
@@ -182,6 +183,7 @@ export class LiveBattle {
     this.nav = ground ? new Nav(ground) : null;
     this.ruins = ground && ground.buildings.length > 0 ? new Ruins(ground, field.mPerPx, o.protectedBuildings) : null;
     this.sim.crowd.nav = this.nav;
+    if (this.sim.crowd.flow instanceof SwarmCrowd) this.sim.crowd.flow.setScale(field.mPerPx, this.nav);
     const byUid = new Map([...this.armies.PLAYER, ...this.armies.ENEMY].map(s => [s.uid, s] as const));
     this.stackOf = this.sim.formations.map(f => byUid.get(f.uid)!);
     this.target = new Int32Array(this.sim.formations.length).fill(-1);
@@ -554,6 +556,9 @@ export class LiveBattle {
       }
     }
 
+    // Mass free walk (trial, `motion=swarm`): who dies is decided here, in the tick, so a watched battle and its
+    // auto-resolve lose the same men (lib/battle/swarm.ts applyDeaths); the picture then has nothing left to kill.
+    if (flow instanceof SwarmCrowd) flow.applyDeaths(this.sim.particles, this.sim.visuals, this.stackOf.map(s => s.count), forms, this.tick);
     // Feed the picture: the soldiers die as the counts fall, at the front of the blocks that are hit.
     if (draw || this.ended) {
       this.sim.queueLosses(this.armies.PLAYER, this.armies.ENEMY);

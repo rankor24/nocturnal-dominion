@@ -60,11 +60,15 @@ const closeRanks = (particles: BattleParticle[], v: StackVisual, files: number, 
   }
 };
 
+/** Told of every dot killed here (the mass free walk, lib/battle/swarm.ts, keeps its own list of the living). */
+export const deathWatch: { on: ((particleIndex: number) => void) | null } = { on: null };
+
 /** Remove the dot in `slot` and close the ranks behind it. */
 export const killDot = (particles: BattleParticle[], v: StackVisual, f: Formation, slot: number, onDeath: (victim: BattleParticle) => void) => {
   const victim = particles[v.slotOwner[slot]];
   v.slotOwner[slot] = -1;
   victim.dead = true;
+  deathWatch.on?.(victim.id);
   // He drops about where he stood (a little off his mark, so the fallen do not lie along a ruled line).
   victim.x += (Math.random() - 0.5) * f.gap * 0.7;
   victim.y += (Math.random() - 0.5) * f.gap * 0.7;
