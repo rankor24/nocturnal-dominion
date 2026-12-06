@@ -6,6 +6,7 @@ import { autoHostDeploy, suggestHostField, toEngine } from './host';
 import { buildArmies, CompositionId, makeScenario, EnemySpec } from './stress';
 import { groundOf, type GroundFixture } from './motionRun';
 import { GROUND } from './ground';
+import { MOTION } from './motion';
 import { FactionId, TerritoryTier, type GraphicsQuality } from '../../types';
 
 /**
@@ -30,8 +31,14 @@ export interface TraceOptions {
   /** Frames to keep one row each for (the first ones), then one row every `every` frames. */
   firstFrames?: number;
   every?: number;
+  /** Soldiers keep their place in the line (lib/battle/lines.ts, the trial behind `motion=lines`). */
+  lines?: boolean;
   /** Battle times (s) at which to compare the dots with where they stood one video frame (1/30 s at 2x = 66.7 ms of battle) later. */
   videoAt?: number[];
+  /** Every `every`-th display frame lasts `ms` instead of 16.7 ms (a hitch), as the live game's frames do. */
+  hitch?: { every: number; ms: number };
+  /** Display frame length, ms (default 16.7; the recording's panel showed about 6). */
+  baseMs?: number;
 }
 
 export interface BlockRow {
@@ -74,13 +81,16 @@ export const runTrace = (o: TraceOptions) => {
   const places = { ...autoHostDeploy(armies.player, 'PLAYER', size), ...autoHostDeploy(armies.enemy, 'ENEMY', size) };
   const eng = toEngine(places, size);
   const ground = o.ground ? groundOf(o.ground) : null;
+  MOTION.lines = !!o.lines;
+  MOTION.ownCount = !!o.lines;
   const battle = new LiveBattle({
     player: armies.player, enemy: armies.enemy, positions: eng.positions, shapes: eng.shapes, seed: o.seed, quality: o.quality,
     playerColor: '#ef4444', enemyColor: '#d4a017', field, ground,
   });
   const sim = battle.sim;
+  sim.crowd.mode = o.lines ? 'lines' : 'crowd';
   const m = field.mPerPx;
-  const FRAME = 1000 / 60;
+  const FRAME = o.baseMs ?? 1000 / 60;
   const first = o.firstFrames ?? 60;
   const every = o.every ?? 6;
   const frames = Math.round((o.seconds * 1000) / (FRAME * o.speed));
@@ -125,13 +135,14 @@ export const runTrace = (o: TraceOptions) => {
     return q(d.sort((x, y) => x - y), 0.5);
   };
   for (let k = 1; k <= frames; k++) {
-    tickAcc += FRAME * o.speed;
+    const frameMs = o.hitch && k % o.hitch.every === 0 ? o.hitch.ms : FRAME;
+    tickAcc += frameMs * o.speed;
     while (tickAcc >= RULES.tickMs - 1e-6 && !battle.ended) { battle.step(true); tickAcc -= RULES.tickMs; }
     const routing = battle.ended && battle.reason === 'ROUTED' ? (battle.winner === 'PLAYER' ? 'ENEMY' : 'PLAYER') : null;
     if (battle.ended) sim.flushKills(() => {});
-    sim.step(FRAME * o.speed, Math.min(1, FRAME / (RULES.tickMs * 0.8)), routing, () => {});
-    simMs += FRAME * o.speed;
-    const dtS = (FRAME * o.speed) / 1000;
+    sim.step(frameMs * o.speed, Math.min(1, frameMs / (RULES.tickMs * 0.8)), routing, () => {});
+    simMs += frameMs * o.speed;
+    const dtS = (frameMs * o.speed) / 1000;
     if (!snap && pending.length && simMs >= pending[0] * 1000) {
       pending.shift();
       snap = { t: simMs, x: Float32Array.from(sim.particles, p => p.x), y: Float32Array.from(sim.particles, p => p.y) };
@@ -146,7 +157,7 @@ export const runTrace = (o: TraceOptions) => {
       }
       snap = null;
     }
-    const keep = k <= first || k % every === 0;
+    const keep = k <= first || k % every === 0 || o.hitch !== undefined;
     const speeds: number[][] = sim.formations.map(() => []);
     const inWall: number[][] = sim.formations.map(() => []);
     const openSp: number[][] = sim.formations.map(() => []);

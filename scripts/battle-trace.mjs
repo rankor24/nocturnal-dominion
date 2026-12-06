@@ -59,7 +59,7 @@ await build({
 const { runTrace, HUNTERS_285K } = createRequire(import.meta.url)(out);
 const ground = groundFile === 'none' ? null : JSON.parse(readFileSync(path.join(root, 'docs', 'perf', 'ground', groundFile), 'utf8'));
 const t0 = Date.now();
-const r = runTrace({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, videoAt: args.includes('--video') ? [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8] : [] });
+const r = runTrace({ composition: 'mixed', size: 285000, enemy: HUNTERS_285K, ground, seed, quality: 'MEDIUM', seconds, speed, lines: args.includes('--lines'), baseMs: args.includes('--baseMs') ? Number(arg('baseMs', 16.7)) : undefined, hitch: args.includes('--hitch') ? { every: Number(arg('hitchEvery', 40)), ms: Number(arg('hitchMs', 33.3)) } : undefined, videoAt: args.includes('--video') ? [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8] : [] });
 console.log(`${r.field} · ${r.dots} dots · ${r.battleSeconds.toFixed(1)} battle s · ${Date.now() - t0} ms`);
 console.table(r.open);
 if (args.includes('--video')) {
