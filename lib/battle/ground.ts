@@ -35,7 +35,7 @@ export interface GroundData {
 export const isBlocked = (k: number) => k >= GROUND.BUILDING;
 
 /** Cost of crossing a cell for the route finder (open = 1): regiments prefer roads and avoid rubble. */
-export const ROUTE_COST: Record<number, number> = { [GROUND.OPEN]: 1, [GROUND.ROAD]: 0.6, [GROUND.RUBBLE]: 1.8 };
+export const ROUTE_COST: Record<number, number> = { [GROUND.OPEN]: 1, [GROUND.ROAD]: 0.90, [GROUND.RUBBLE]: 1.8 };
 
 /** Marching pace on a cell (open = 1). */
 export const PACE: Record<number, number> = { [GROUND.OPEN]: 1, [GROUND.ROAD]: 1.25, [GROUND.RUBBLE]: 0.6 };

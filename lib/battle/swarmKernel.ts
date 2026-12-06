@@ -25,10 +25,9 @@ export const BINS = 256;
 
 /** Longest single movement step, battle ms (lib/battle/flowCrowd.ts). */
 const ACCEL_MS = 400;
-const MAX_PACE = 2.2;
 const CLOSE_IN = 2.5;
 /** A man this many hold distances from his nearest foe counts as in the fight (dies first, sets the contact point). */
-const FRONT = 1.5;
+const FRONT = 1.65;
 /** Far men (switch `far=4`): no foe within this many metres by the route map, they step every 4th tick. */
 export const FAR_M = 250;
 
@@ -96,6 +95,9 @@ export interface SwarmState {
   bState: Uint8Array;
   bShooter: Uint8Array;
   bMeasured: Uint8Array;
+  bReach: Float64Array;
+  /** Per-thread count of living shooters within firing range this tick: w * B + b. */
+  inRange: Int32Array;
   /** Outline bins: from, to along (F) and across (S) the facing, px. */
   hMin: Float64Array;
   hMax: Float64Array;
@@ -109,6 +111,25 @@ export interface SwarmState {
   /** 1 = far men step every 4th tick. */
   lod: number;
   mPerPx: number;
+  // Continuum fluid grid (same SAB across workers): cell size >= navCell (navStep 1 or 2).
+  fluidCols: number;
+  fluidRows: number;
+  fluidCell: number;
+  fluidN: number;
+  fluidShift: number;
+  fCntW: Uint16Array;
+  fAreaW: Int32Array;
+  fStrW: Int32Array;
+  fGradX: Float32Array;
+  fGradY: Float32Array;
+  fClash: Float32Array;
+  fAdv0: Float32Array;
+  fNx: Float32Array;
+  fNy: Float32Array;
+  fEnemyNear: Uint8Array;
+  fCong: Uint8Array;
+  bArea16: Int32Array;
+  bWeight16: Int32Array;
 }
 
 const hash = (n: number) => {
@@ -123,8 +144,12 @@ const hash = (n: number) => {
 const PACE_OF = [1, 1.25, 0.6, 1, 1];
 
 /** Phase 1 of the bookkeeping: empty every grid cell the men were entered in last time. */
-export function kClear(S: SwarmState, a: number, b: number) {
-  const { cnt, rep, occ, fineAt, coarseAt, team, blk, fineN, coarseN } = S;
+export function kClear(S: SwarmState, a: number, b: number, w = 0) {
+  const { cnt, rep, occ, fineAt, coarseAt, team, blk, fineN, coarseN, fluidN } = S;
+  const fStart = w * 2 * fluidN, fEnd = fStart + 2 * fluidN;
+  S.fCntW.fill(0, fStart, fEnd);
+  S.fAreaW.fill(0, fStart, fEnd);
+  S.fStrW.fill(0, fStart, fEnd);
   for (let i = a; i < b; i++) {
     const f = fineAt[i];
     if (f >= 0) { const k = team[i] * fineN + f; cnt[k] = 0; rep[k] = EMPTY; fineAt[i] = -1; }
@@ -139,8 +164,9 @@ export function kClear(S: SwarmState, a: number, b: number) {
  */
 export function kDeposit(S: SwarmState, a: number, b: number, w: number) {
   const X = S.x[S.cur], Y = S.y[S.cur];
-  const { alive, team, blk, flying, cnt, rep, occ, navOcc, fineAt, coarseAt, fineCell, fineCols, fineRows, fineN, coarseCell, coarseCols, coarseRows, coarseN, navCell, navCols, navRows, navN, bMeasured, bFx, bFy, hMin, hMax, hist, B } = S;
+  const { alive, team, blk, flying, cnt, rep, occ, navOcc, fineAt, coarseAt, fineCell, fineCols, fineRows, fineN, coarseCell, coarseCols, coarseRows, coarseN, navCell, navCols, navRows, navN, fluidCols, fluidRows, fluidN, fluidShift, fCntW, fAreaW, fStrW, bArea16, bWeight16, bMeasured, bFx, bFy, hMin, hMax, hist, B } = S;
   const hb = w * B * 2 * BINS;
+  const fwBase = w * 2 * fluidN;
   for (let i = a; i < b; i++) {
     if (!alive[i]) continue;
     const x = X[i], y = Y[i], t = team[i], k = blk[i];
@@ -155,11 +181,17 @@ export function kDeposit(S: SwarmState, a: number, b: number, w: number) {
     const fc = fy * fineCols + fx;
     const key = t * fineN + fc;
     Atomics.add(cnt, key, 1);
-    amin(rep, key, i);
+    if (i < rep[key]) amin(rep, key, i);
     fineAt[i] = fc;
     const nx = Math.min(navCols - 1, Math.max(0, Math.floor(x / navCell)));
     const ny = Math.min(navRows - 1, Math.max(0, Math.floor(y / navCell)));
     navOcc[t * navN + ny * navCols + nx] = 1;
+    const flx = Math.min(fluidCols - 1, nx >> fluidShift);
+    const fly = Math.min(fluidRows - 1, ny >> fluidShift);
+    const flc = fwBase + t * fluidN + fly * fluidCols + flx;
+    fCntW[flc]++;
+    fAreaW[flc] += bArea16[k];
+    fStrW[flc] += bWeight16[k];
     if (!bMeasured[k]) continue;
     const ux = bFx[k], uy = bFy[k];
     const along = x * ux + y * uy, side = -x * uy + y * ux;
@@ -183,7 +215,8 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
   const X = S.x[c], Y = S.y[c], VX = S.vx[c], VY = S.vy[c];
   const X2 = S.x[o], Y2 = S.y[o], VX2 = S.vx[o], VY2 = S.vy[o];
   const { alive, slotted, team, blk, paceK, runK, far, front, cnt, rep, cmin, csum, acc, B, fineCell, fineCols, fineRows, fineN,
-    navCell, navCols, navRows, kind, bSpeed, bGap, bHold, bFx, bFy, bState, bShooter, lod, mPerPx } = S;
+    navCell, navCols, navRows, kind, fluidCols, fluidRows, fluidN, fluidShift, fGradX, fGradY, fClash, fAdv0, fNx, fNy, fEnemyNear,
+    bSpeed, bGap, bHold, bFx, bFy, bState, bShooter, bReach, inRange, lod, mPerPx } = S;
   const PX = S.px, PY = S.py, movedAt = S.movedAt, span = S.span;
   const farCells = FAR_M / mPerPx / navCell; // route-map cost of FAR_M metres of open ground
   for (let i = a; i < b; i++) {
@@ -201,7 +234,10 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
     const dt = isFar ? ms * 4 : ms;
     const speed = bSpeed[k];
     const pace = speed * paceK[i];
-    const most = speed * MAX_PACE;
+    const ncx = Math.min(navCols - 1, Math.max(0, Math.floor(px / navCell)));
+    const ncy = Math.min(navRows - 1, Math.max(0, Math.floor(py / navCell)));
+    const gk = kind[ncy * navCols + ncx];
+    const st = bState[k];
     let wx = 0, wy = 0;
 
     // The route map at his feet (lib/battle/nav.ts flowAt, inline).
@@ -230,14 +266,24 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
     }
     far[i] = lod && fd > farCells && fd < Infinity ? 1 : 0;
 
-    const st = bState[k];
+    const flx = Math.min(fluidCols - 1, ncx >> fluidShift);
+    const fly = Math.min(fluidRows - 1, ncy >> fluidShift);
+    const flCell = fly * fluidCols + flx;
+    const cl = fClash[flCell];
+    const enemyAdj = fEnemyNear[t * fluidN + flCell];
+    const sign = t === 0 ? 1 : -1;
+    const adv = fAdv0[flCell] * sign;
+    const cnx = fNx[flCell] * sign;
+    const cny = fNy[flCell] * sign;
+
     const hold = bHold[k];
     const reach = hold * CLOSE_IN;
     // Nearest foe: only men the route map puts within reach look for him among the foe's soldiers.
     let near = -1, nd2 = Infinity;
     front[i] = 0;
-    if (st !== ST_ROUT && (fd * navCell * 0.55 <= reach + fineCell || !hasField)) {
+    if (st !== ST_ROUT && (fd * navCell * 0.85 <= reach + fineCell || !hasField)) {
       const e = (1 - t) * fineN;
+      const ownBase = t * fineN;
       const r = Math.max(1, Math.ceil(reach / fineCell));
       const cx = Math.min(fineCols - 1, Math.max(0, Math.floor(px / fineCell)));
       const cy = Math.min(fineRows - 1, Math.max(0, Math.floor(py / fineCell)));
@@ -264,7 +310,14 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
         const d16 = Math.round(Math.sqrt(nd2) * 16);
         amin(cmin, k * B + kb, d16);
         if (nd2 < hold * hold * FRONT * FRONT) {
-          front[i] = 1;
+          const c0 = cy * fineCols + cx;
+          let eCnt = cnt[e + c0], aCnt = cnt[ownBase + c0];
+          if (cx > 0) { eCnt += cnt[e + c0 - 1]; aCnt += cnt[ownBase + c0 - 1]; }
+          if (cx + 1 < fineCols) { eCnt += cnt[e + c0 + 1]; aCnt += cnt[ownBase + c0 + 1]; }
+          if (cy > 0) { eCnt += cnt[e + c0 - fineCols]; aCnt += cnt[ownBase + c0 - fineCols]; }
+          if (cy + 1 < fineRows) { eCnt += cnt[e + c0 + fineCols]; aCnt += cnt[ownBase + c0 + fineCols]; }
+          front[i] = (eCnt >= 3 && eCnt >= aCnt * 2) || (adv <= -0.55 && eCnt >= 2) ? 4
+            : (eCnt >= 2 && eCnt > aCnt) || adv <= -0.30 ? 3 : 2;
           const co = ((w * B + k) * B + kb) * 3;
           csum[co] += Math.round(((px + X[near]) / 2) * 16);
           csum[co + 1] += Math.round(((py + Y[near]) / 2) * 16);
@@ -272,22 +325,86 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
         }
       }
     }
+    if (front[i] === 0 && fd * navCell * mPerPx <= 10) front[i] = 1;
+
+    const inMelee = near >= 0 && nd2 < reach * reach;
+    // Route distance carries congestion penalty; allow a small 1.25x margin so shooters standing directly behind
+    // a congested melee screen still count as in range, while shooters 300 m back in the streets keep marching up.
+    const shooterInRange = bShooter[k] === 1 && st !== ST_ROUT && bReach[k] > 0
+      && (inMelee || (fd < Infinity && fd * navCell <= bReach[k] * 1.25));
+    if (shooterInRange) inRange[w * B + k]++;
+
+    const most = st === ST_ROUT ? speed * 1.55
+      : shooterInRange && !inMelee ? speed * 0.75
+      : st === ST_ENG || inMelee ? speed * 1.15
+      : gk === 1 ? speed * 1.28 : gk === 2 ? speed * 0.72 : speed * 1.12;
 
     if (st === ST_ROUT) {
       if (fd < Infinity && (dirx || diry)) { wx = -dirx; wy = -diry; } else { wx = -bFx[k]; wy = -bFy[k]; }
       const run = speed * 1.3 * runK[i];
       wx *= run; wy *= run;
-    } else if (bShooter[k] && st === ST_HOLD) {
-      // stand: in range
-    } else if (near >= 0 && nd2 < reach * reach) {
+    } else if (inMelee) {
       if (nd2 > hold * hold) {
         const d = Math.sqrt(nd2);
         wx = ((X[near] - px) / d) * pace; wy = ((Y[near] - py) / d) * pace;
+      } else if (nd2 < hold * hold * 0.6724 && nd2 > 1e-8) {
+        const d = Math.sqrt(nd2);
+        wx = -((X[near] - px) / d) * pace * 0.85; wy = -((Y[near] - py) / d) * pace * 0.85;
       }
+    } else if (shooterInRange) {
+      // stand: this individual shooter is in firing range
     } else if (fd < Infinity && (dirx || diry)) {
-      const nc = Math.min(navCols - 1, Math.max(0, Math.floor(px / navCell))) + Math.min(navRows - 1, Math.max(0, Math.floor(py / navCell))) * navCols;
-      const v = pace * PACE_OF[kind[nc]];
+      const v = pace * PACE_OF[gk];
       wx = dirx * v; wy = diry * v;
+    }
+
+    // Hydrostatic lateral spreading gradient (precomputed on fluid grid with Neumann walls).
+    if (st !== ST_ROUT) {
+      const fBase = t * fluidN;
+      let pgx = fGradX[fBase + flCell];
+      let pgy = fGradY[fBase + flCell];
+
+      if (shooterInRange && !inMelee) {
+        wx += pgx * pace * 0.35;
+        wy += pgy * pace * 0.35;
+      } else {
+        if (cl > 0.02) {
+          if (near >= 0 && nd2 <= hold * hold) {
+            const pgNorm = pgx * cnx + pgy * cny;
+            if (pgNorm > 0) {
+              pgx -= cnx * pgNorm;
+              pgy -= cny * pgNorm;
+            }
+          }
+          wx += pgx * pace * 0.95;
+          wy += pgy * pace * 0.95;
+          if (adv > 0.52) {
+            const surge = pace * 0.55 * Math.min(1, (adv - 0.3) * 1.4);
+            wx += cnx * surge;
+            wy += cny * surge;
+          } else {
+            const push = adv * pace * 0.45;
+            wx += cnx * push;
+            wy += cny * push;
+          }
+          const ctx = -cny, cty = cnx;
+          const tang = pgx * ctx + pgy * cty;
+          wx += ctx * tang * pace * 0.45;
+          wy += cty * tang * pace * 0.45;
+          if ((near < 0 || nd2 >= reach * reach) && enemyAdj && adv < -0.25) {
+            wx = wx * 0.7 + ctx * tang * pace * 0.35;
+            wy = wy * 0.7 + cty * tang * pace * 0.35;
+          }
+        } else {
+          if (dirx || diry) {
+            const along = pgx * dirx + pgy * diry;
+            pgx -= dirx * along;
+            pgy -= diry * along;
+          }
+          wx += pgx * pace * 0.9;
+          wy += pgy * pace * 0.9;
+        }
+      }
     }
 
     // Keep a man's distance from his own side: a push down the slope of his side's head-count per cell (a crowd with
@@ -315,8 +432,15 @@ export function kWalk(S: SwarmState, a: number, b: number, w: number, tick: numb
           else { const a2 = hash(i * 31 + j) * Math.PI * 2; sx += Math.cos(a2) * 1.6; sy += Math.sin(a2) * 1.6; }
         }
       }
-      wx += sx * pace * 1.2;
-      wy += sy * pace * 1.2;
+      if (st !== ST_ROUT && !(shooterInRange && !inMelee) && cl > 0.02 && near >= 0 && nd2 <= hold * hold) {
+        const sNorm = sx * cnx + sy * cny;
+        if (sNorm > 0) {
+          sx -= cnx * sNorm;
+          sy -= cny * sNorm;
+        }
+      }
+      wx += sx * pace * 0.8;
+      wy += sy * pace * 0.8;
     }
     const wl = Math.sqrt(wx * wx + wy * wy);
     if (wl > most) { wx *= most / wl; wy *= most / wl; }

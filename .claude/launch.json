@@ -13,6 +13,21 @@
         "--strictPort"
       ],
       "port": 3021
+    },
+    {
+      "name": "dots-trial",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/Boris/.claude/work/nd-dots-trial",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3022",
+        "--strictPort"
+      ],
+      "port": 3022
     }
   ]
 }

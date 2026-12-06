@@ -14,8 +14,9 @@ import { FieldMapping } from './mapBattleLayer';
 
 /** Half the width of a road / river by its OpenStreetMap class, metres. */
 const ROAD_HALF_M: Record<string, number> = {
-  motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 3.5, service: 2.5, track: 1.5, path: 1.2,
+  motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 3.5,
 };
+const FOOTBRIDGE_HALF_M: Record<string, number> = { service: 2.5, track: 1.5, path: 1.5 };
 const WATERWAY_HALF_M: Record<string, number> = { river: 12, canal: 6, stream: 1.5, ditch: 1, drain: 1 };
 
 const polygonsOf = (g: Geometry): Position[][][] =>
@@ -68,10 +69,16 @@ export const buildGround = (map: maplibregl.Map, mapping: FieldMapping, cellM?: 
       if (half) stroke(f.geometry, half, GROUND.WATER, k => k === GROUND.OPEN);
     }
     for (const f of map.querySourceFeatures('ofm', { sourceLayer: 'transportation' })) {
-      const half = ROAD_HALF_M[f.properties?.class as string];
-      if (!half || f.properties?.brunnel === 'tunnel') continue;
+      if (f.properties?.brunnel === 'tunnel') continue;
+      const cls = f.properties?.class as string;
       const bridge = f.properties?.brunnel === 'bridge';
-      stroke(f.geometry, half, GROUND.ROAD, k => k === GROUND.OPEN || (bridge && k === GROUND.WATER));
+      const roadHalf = ROAD_HALF_M[cls];
+      if (roadHalf) {
+        stroke(f.geometry, roadHalf, GROUND.ROAD, k => k === GROUND.OPEN || (bridge && k === GROUND.WATER));
+      } else if (bridge) {
+        const footHalf = FOOTBRIDGE_HALF_M[cls];
+        if (footHalf) stroke(f.geometry, footHalf, GROUND.OPEN, k => k === GROUND.WATER);
+      }
     }
   }
 

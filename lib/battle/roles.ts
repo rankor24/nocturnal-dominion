@@ -9,8 +9,8 @@ export const getUnitRole = (defId: string): CombatRole => {
 };
 
 export const isUnitFlying = (defId: string): boolean => {
-  const flyingIds = ['spectre', 'banshee', 'bone_dragon', 'dracolich', 'seraphim', 'bat'];
-  return flyingIds.some(id => defId.includes(id));
+  const flyingIds = ['spectre', 'banshee', 'bone_dragon', 'dracolich', 'seraphim'];
+  return flyingIds.some(id => defId.includes(id)) || defId.split('_').includes('bat');
 };
 
 export const getFormationDiscipline = (defId: string): number => {

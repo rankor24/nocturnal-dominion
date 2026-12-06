@@ -61,8 +61,13 @@ export class Crowd {
     this.cell = Math.max(3, Math.round(avgGap * 2.4));
     this.cols = Math.ceil(width / this.cell) + 2;
     this.rows = Math.ceil(height / this.cell) + 2;
-    this.heads = [new Int32Array(this.cols * this.rows), new Int32Array(this.cols * this.rows)];
-    this.next = new Int32Array(particleCount);
+    if (this.mode === 'crowd') {
+      this.heads = [new Int32Array(this.cols * this.rows), new Int32Array(this.cols * this.rows)];
+      this.next = new Int32Array(particleCount);
+    } else {
+      this.heads = [new Int32Array(0), new Int32Array(0)];
+      this.next = new Int32Array(0);
+    }
     this.hot = new Uint8Array(formations.length);
     this.frontRanks = new Int32Array(formations.length);
     this.clock = 0;

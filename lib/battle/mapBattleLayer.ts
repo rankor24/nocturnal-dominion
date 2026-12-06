@@ -279,7 +279,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     if (!menDrawnElsewhere) {
       for (const d of sim.particles) {
         if (!d.dead) continue;
-        pushP(d.x, d.y, 0.08, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
+        pushP(d.x, d.y, 0.28, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
       }
       for (const d of sim.particles) {
         if (d.dead) continue;

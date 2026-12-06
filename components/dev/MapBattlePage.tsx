@@ -143,6 +143,8 @@ export const MapBattlePage = () => {
   const [stats, setStats] = useState({ tickMs: 0, maxTickMs: 0, frameMs: 0, maxFrameMs: 0, dots: 0 });
   const [lastCheck, setLastCheck] = useState<FrameMetrics | null>(null);
   const [disorder, setDisorder] = useState(0.06);
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const prepSeq = useRef(0);
   const liveRef = useRef<LiveBattle | null>(null);
   const trailsCanvas = useRef<HTMLCanvasElement>(null);
 
@@ -176,8 +178,11 @@ export const MapBattlePage = () => {
 
   // A new army, place or engine: back to the start.
   useEffect(() => {
+    prepSeq.current++;
+    if (liveRef.current?.sim.crowd.flow instanceof SwarmCrowd) liveRef.current.sim.crowd.flow.dispose();
     liveRef.current = null;
     check.current = null;
+    setPreparing(null);
     setLive(null); setNow(null); setGround(null); setPhase('DEPLOYMENT'); setEditing(true); setPaused(false); setLastCheck(null);
   }, [field, engine, seed]);
 
@@ -190,35 +195,81 @@ export const MapBattlePage = () => {
     // and a battle bigger than the free walk's own engine can carry (SWARM_FROM men) runs on the mass free walk
     // (lib/battle/swarm.ts), whatever the address says. The panel says which.
     const total = men(armies.player) + men(armies.enemy);
+    const useSwarm = engineKind === 'real' && total > SWARM_FROM;
     MOTION.allDots = engineKind === 'real';
-    MOTION.swarm = URL_MOTION.swarm || (engineKind === 'real' && total > SWARM_FROM);
+    MOTION.swarm = URL_MOTION.swarm || useSwarm;
     MOTION.flow = URL_MOTION.flow || MOTION.swarm;
     MOTION.ownCount = URL_MOTION.ownCount || MOTION.flow;
-    const battle = new LiveBattle({
-      player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed,
-      quality: useGameStore.getState().settings.graphics, playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
-      field: geometryOf(field), ground: g,
-    });
-    liveRef.current = battle;
-    battle.sim.crowd.lines.disorder = disorder;
-    const mPerPx = field.place.widthM / field.place.fieldWidth;
-    check.current = { motion: new MotionCheck(mPerPx, battle.nav?.g ?? null), log: new MotionLog(), win: new MotionLog(), trails: new Trails(), tickAcc: 0, simMs: 0, flushed: false };
-    setLive(battle);
-    setNow({ player: battle.armies.PLAYER, enemy: battle.armies.ENEMY, engagements: [], ruins: [] });
-    setPhase('COMBAT');
-    // dump=1: save this real ground as a fixture for `npm run battle:motion` (dev server endpoint in vite.config.ts).
-    if (params.has('dump')) {
-      const s = SPOTS[spot];
-      const name = `${s.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${field.place.widthM}x${field.place.depthM}`;
-      const body = JSON.stringify({
-        spot: s, widthM: field.place.widthM, depthM: field.place.depthM, cols: g.cols, rows: g.rows, cell: g.cell,
-        kind: rle(g.kind), owner: rle(g.owner), buildings: g.buildings.map(x => [x.id, +x.h.toFixed(1), Math.round(x.area), +x.x.toFixed(1), +x.y.toFixed(1)]),
-      });
-      fetch(`/__nd/save-ground?name=${name}`, { method: 'POST', body }).then(r => r.text()).then(t => console.info('ground fixture', name, t));
-    }
-  }, [armies, engine, engineKind, field, seed, spot, disorder]);
 
-  const fight = useCallback(() => setEditing(false), []);
+    const finishStart = (battle: LiveBattle) => {
+      liveRef.current = battle;
+      battle.sim.crowd.lines.disorder = disorder;
+      const mPerPx = field.place.widthM / field.place.fieldWidth;
+      check.current = { motion: new MotionCheck(mPerPx, battle.nav?.g ?? null), log: new MotionLog(), win: new MotionLog(), trails: new Trails(), tickAcc: 0, simMs: 0, flushed: false };
+      setLive(battle);
+      setNow({ player: battle.armies.PLAYER, enemy: battle.armies.ENEMY, engagements: [], ruins: [] });
+      setPreparing(null);
+      setPhase('COMBAT');
+      // dump=1: save this real ground as a fixture for `npm run battle:motion` (dev server endpoint in vite.config.ts).
+      if (params.has('dump')) {
+        const s = SPOTS[spot];
+        const name = `${s.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${field.place.widthM}x${field.place.depthM}`;
+        const body = JSON.stringify({
+          spot: s, widthM: field.place.widthM, depthM: field.place.depthM, cols: g.cols, rows: g.rows, cell: g.cell,
+          kind: rle(g.kind), owner: rle(g.owner), buildings: g.buildings.map(x => [x.id, +x.h.toFixed(1), Math.round(x.area), +x.x.toFixed(1), +x.y.toFixed(1)]),
+        });
+        fetch(`/__nd/save-ground?name=${name}`, { method: 'POST', body }).then(r => r.text()).then(t => console.info('ground fixture', name, t));
+      }
+    };
+
+    if (manual || !useSwarm) {
+      finishStart(new LiveBattle({
+        player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed,
+        quality: useGameStore.getState().settings.graphics, playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
+        field: geometryOf(field), ground: g,
+      }));
+      return;
+    }
+
+    const seq = ++prepSeq.current;
+    setPreparing(`Deploying ${fmt(total)} soldiers…`);
+    requestAnimationFrame(() => setTimeout(() => {
+      if (prepSeq.current !== seq) return;
+      const battle = new LiveBattle({
+        player: armies.player, enemy: armies.enemy, positions: engine.positions, shapes: engine.shapes, seed,
+        quality: useGameStore.getState().settings.graphics, playerColor: PLAYER_COLOR, enemyColor: ENEMY_COLOR,
+        field: geometryOf(field), ground: g,
+      });
+      const flow = battle.sim.crowd.flow;
+      if (flow instanceof SwarmCrowd) {
+        flow.prepare(battle.sim.particles, battle.sim.formations, battle.nav);
+        if (!flow.poolReady) {
+          setPreparing(`Starting ${flow.threads} battle threads…`);
+          const start = performance.now();
+          const poll = () => {
+            if (prepSeq.current !== seq) { flow.dispose(); return; }
+            if (flow.poolReady || performance.now() - start >= 300) {
+              finishStart(battle);
+              return;
+            }
+            setTimeout(poll, 20);
+          };
+          setTimeout(poll, 20);
+          return;
+        }
+      }
+      if (prepSeq.current !== seq) {
+        if (flow instanceof SwarmCrowd) flow.dispose();
+        return;
+      }
+      finishStart(battle);
+    }, 0));
+  }, [armies, engine, engineKind, field, manual, seed, spot, disorder]);
+
+  const fight = useCallback(() => {
+    if (!manual) setPreparing('Reading Riga ground…');
+    setEditing(false);
+  }, [manual]);
 
   // Battle clock: one tick per 100 ms at 1x, more at higher speeds (as the game's battle store does).
   const timing = useRef({ sum: 0, n: 0, max: 0 });
@@ -444,6 +495,14 @@ export const MapBattlePage = () => {
         liveSim={live?.sim ?? null} shapes={engine.shapes}
       />
       <canvas ref={trailsCanvas} className="absolute inset-0 w-full h-full pointer-events-none z-10" />
+      {preparing && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 pointer-events-none">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-black/90 border border-gray-700 text-sm text-yellow-400 shadow-xl">
+            <span className="inline-block w-4 h-4 rounded-full border-2 border-yellow-500 border-t-transparent animate-spin" />
+            <span>{preparing}</span>
+          </div>
+        </div>
+      )}
       <div className="absolute right-3 top-3 z-20 flex flex-col gap-1 text-xs">
         <button data-testid="panel" className={`${btn} bg-black/80`} onClick={() => setPanel(p => !p)}>{panel ? 'Hide panel' : 'Panel'}</button>
         <button data-testid="cam-top" className={`${btn} bg-black/80`} onClick={() => camera('top')}>Top view</button>

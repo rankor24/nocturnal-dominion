@@ -8,6 +8,7 @@ import { reachOf } from './rules';
 import { REACH_BASE_M } from './movement';
 import { ACC, addAcc, BINS, EMPTY, kClear, kDeposit, kWalk, ST_ADV, ST_ENG, ST_HOLD, ST_ROUT, type SwarmState } from './swarmKernel';
 import { SwarmPool } from './swarmPool';
+import { FluidField } from './fluidField';
 
 /**
  * Mass free walk (trial, behind `motion=swarm`; lib/battle/motion.ts). The free walk Boris approved on 2026-12-06
@@ -93,10 +94,35 @@ export class SwarmCrowd {
   private maxReachPx = 0;
   private sinceTick = 0;
   private gapGen = 0;
+  private fluid = new FluidField();
+  private pendingWeights: Float32Array | null = null;
+  private navCong = new Uint8Array(0);
+  private fluidReady = false;
+  private lastNavVersion = -1;
+  private tier4 = new Int32Array(0);
+  private tier3 = new Int32Array(0);
+  private tier2 = new Int32Array(0);
+  private tier1 = new Int32Array(0);
+  private shootersReady = new Int32Array(0);
+  private ringBuf = new Int32Array(0);
+  private ringCnt = new Int32Array(64);
+  private ringOff = new Int32Array(64);
+  private ringCur = new Int32Array(64);
 
   constructor(opts: SwarmOptions) {
     this.opts = opts;
   }
+
+  /** Supply live block combat strength+morale weights for fluid push-pull. */
+  setBlockWeights(weights: Float32Array) {
+    this.pendingWeights = weights;
+    if (!this.inited) return;
+    const bw = this.S.bWeight16;
+    const len = Math.min(bw.length, weights.length);
+    for (let k = 0; k < len; k++) bw[k] = Math.max(1, Math.round(weights[k] * 16));
+  }
+
+  fluidStats() { return this.fluid.stats(); }
 
   /** Field metres per px and the battle's ground (set by lib/battle/live.ts before the first tick). */
   setScale(mPerPx: number, nav: Nav | null) {
@@ -116,6 +142,8 @@ export class SwarmCrowd {
     this.inited = false;
     this.everMeasured = false;
     this.driven = false;
+    this.fluidReady = false;
+    this.lastNavVersion = -1;
     this.tick = 0;
     this.sinceField = [FIELD_MS, FIELD_MS / 2];
     this.gapCache.clear();
@@ -131,6 +159,14 @@ export class SwarmCrowd {
   /** Worker threads started and waiting (bench readout). */
   get workersReady() { return this.pool ? this.pool.ready : 0; }
 
+  /** True when multi-thread worker pool is ready (or single-threaded). */
+  get poolReady() { return !this.pool || this.pool.ready >= this.pool.size - 1; }
+
+  /** Pre-initialize flat arrays and spin up workers before the first step. */
+  prepare(ps: BattleParticle[], forms: Formation[], nav: Nav | null) {
+    if (!this.inited) this.init(ps, forms, nav);
+  }
+
   private init(ps: BattleParticle[], forms: Formation[], nav: Nav | null) {
     const n = ps.length, B = forms.length;
     const W = Math.max(1, this.opts.threads);
@@ -145,7 +181,11 @@ export class SwarmCrowd {
     // No ground: an empty map the size of the field, so the route maps still lead the men to the foe.
     const navObj = nav ?? new Nav(emptyGround(Math.ceil(this.width / (3 / this.mPerPx)) + 1, Math.ceil(this.height / (3 / this.mPerPx)) + 1, 3 / this.mPerPx));
     this.fieldNav = navObj;
+    this.lastNavVersion = navObj.version;
     const g = navObj.g;
+    this.fluid.configure(this.width, this.height, navObj, gap);
+    const fluidCols = this.fluid.cols, fluidRows = this.fluid.rows, fluidCell = this.fluid.cell, fluidN = this.fluid.n;
+    const fluidShift = this.fluid.stepFactor === 2 ? 1 : 0;
     const navN = g.cols * g.rows, fineN = fineCols * fineRows, coarseN = coarseCols * coarseRows;
     const shared = this.opts.threads > 1 && typeof SharedArrayBuffer !== 'undefined';
     // Exactly `len` long (lib/battle/nav.ts seededField only reuses an array of the grid's exact length).
@@ -168,10 +208,25 @@ export class SwarmCrowd {
       fDist: [mk(Float32Array, navN), mk(Float32Array, navN)], fDx: [mk(Float32Array, navN), mk(Float32Array, navN)], fDy: [mk(Float32Array, navN), mk(Float32Array, navN)],
       bSpeed: mk(Float64Array, B), bGap: mk(Float64Array, B), bHold: mk(Float64Array, B), bFx: mk(Float64Array, B), bFy: mk(Float64Array, B),
       bState: mk(Uint8Array, B), bShooter: mk(Uint8Array, B), bMeasured: mk(Uint8Array, B),
+      bReach: mk(Float64Array, B), inRange: mk(Int32Array, W * B),
       hMin: mk(Float64Array, B * 2), hMax: mk(Float64Array, B * 2),
       acc: mk(Float64Array, W * B * ACC), csum: mk(Float64Array, W * B * B * 3), cmin: mk(Int32Array, B * B),
       hist: mk(Int32Array, W * B * 2 * BINS),
       lod: this.opts.lod ? 1 : 0, mPerPx: this.mPerPx,
+      fluidCols, fluidRows, fluidCell, fluidN, fluidShift,
+      fCntW: mk(Uint16Array, W * 2 * fluidN),
+      fAreaW: mk(Int32Array, W * 2 * fluidN),
+      fStrW: mk(Int32Array, W * 2 * fluidN),
+      fGradX: mk(Float32Array, 2 * fluidN),
+      fGradY: mk(Float32Array, 2 * fluidN),
+      fClash: mk(Float32Array, fluidN),
+      fAdv0: mk(Float32Array, fluidN),
+      fNx: mk(Float32Array, fluidN),
+      fNy: mk(Float32Array, fluidN),
+      fEnemyNear: mk(Uint8Array, 2 * fluidN),
+      fCong: mk(Uint8Array, 2 * fluidN),
+      bArea16: mk(Int32Array, B),
+      bWeight16: mk(Int32Array, B),
     };
     // The ground kinds are shared with the workers too (a fallen building turns to rubble in place: copy each tick).
     if (shared) { const k = mk(Uint8Array, navN); k.set(g.kind); S.kind = k; }
@@ -179,8 +234,19 @@ export class SwarmCrowd {
     S.cmin.fill(EMPTY);
     S.fineAt.fill(-1);
     S.coarseAt.fill(-1);
+    const gapSq = Math.max(1e-6, gap * gap);
+    for (let k = 0; k < B; k++) {
+      const f = forms[k];
+      const area = Math.max(1, Math.min(16, (f.gap0 * f.gapY0) / gapSq));
+      S.bArea16[k] = Math.max(1, Math.round(area * 16));
+      const w0 = this.pendingWeights && k < this.pendingWeights.length ? this.pendingWeights[k] : 1;
+      S.bWeight16[k] = Math.max(1, Math.round(w0 * 16));
+    }
+    this.navCong = new Uint8Array(navN);
     const slotted: number[] = [];
-    const members: number[][] = forms.map(() => []);
+    this.memberCount = new Int32Array(B);
+    this.colors = new Uint32Array(n);
+    this.deadCount = 0;
     for (let i = 0; i < n; i++) {
       const p = ps[i], f = forms[p.stackIndex];
       S.x[0][i] = p.x; S.y[0][i] = p.y; S.x[1][i] = p.x; S.y[1][i] = p.y;
@@ -192,19 +258,30 @@ export class SwarmCrowd {
       S.slotted[i] = p.isFlying || !f.real ? 1 : 0;
       S.paceK[i] = 0.93 + 0.14 * hash(p.id);
       S.runK[i] = 0.8 + 0.4 * hash(p.id + 7);
+      this.colors[i] = p.color32 >>> 0;
       if (S.slotted[i]) slotted.push(i);
-      if (!p.dead) members[p.stackIndex].push(i);
+      if (p.dead) this.deadCount++;
+      else this.memberCount[p.stackIndex]++;
     }
     this.slottedList = Int32Array.from(slotted);
-    this.colors = Uint32Array.from(ps, p => p.color32 >>> 0);
     this.radius = new Float64Array(B);
     for (let i = n - 1; i >= 0; i--) this.radius[ps[i].stackIndex] = ps[i].radius;
-    this.deadCount = 0;
-    for (let i = 0; i < n; i++) if (ps[i].dead) this.deadCount++;
-    this.members = members.map(m => Int32Array.from(m));
-    this.memberCount = Int32Array.from(members, m => m.length);
+    this.members = Array.from({ length: B }, (_, k) => new Int32Array(this.memberCount[k]));
     this.memberPos = new Int32Array(n).fill(-1);
-    for (const m of this.members) for (let k = 0; k < m.length; k++) this.memberPos[m[k]] = k;
+    const cursor = new Int32Array(B);
+    for (let i = 0; i < n; i++) {
+      if (ps[i].dead) continue;
+      const k = ps[i].stackIndex;
+      const pos = cursor[k]++;
+      this.members[k][pos] = i;
+      this.memberPos[i] = pos;
+    }
+    this.tier4 = new Int32Array(n);
+    this.tier3 = new Int32Array(n);
+    this.tier2 = new Int32Array(n);
+    this.tier1 = new Int32Array(n);
+    this.shootersReady = new Int32Array(B);
+    this.ringBuf = new Int32Array(n);
     this.cx = new Float64Array(B); this.cy = new Float64Array(B);
     this.bx0 = new Float64Array(B); this.by0 = new Float64Array(B); this.bx1 = new Float64Array(B); this.by1 = new Float64Array(B);
     this.cnt = new Float64Array(B);
@@ -221,11 +298,22 @@ export class SwarmCrowd {
     this.resetAcc();
     for (let i = 0; i < n; i++) if (S.alive[i]) addAcc(S.acc, S.blk[i] * ACC, S.x[0][i], S.y[0][i]);
     this.reduceAcc(forms);
-    this.book(forms);
+    S.navOcc.fill(0);
+    const { navCols, navRows, navCell } = S;
+    for (let i = 0; i < n; i++) {
+      if (!S.alive[i] || S.flying[i]) continue;
+      const nx = Math.min(navCols - 1, Math.max(0, Math.floor(S.x[0][i] / navCell)));
+      const ny = Math.min(navRows - 1, Math.max(0, Math.floor(S.y[0][i] / navCell)));
+      S.navOcc[S.team[i] * navN + ny * navCols + nx] = 1;
+    }
     for (let t = 0; t < 2; t++) this.buildField(t);
-    this.sinceField = [0, FIELD_MS / 2];
     this.snapOut(ps);
     this.book(forms);
+    this.outlines(forms);
+    this.solveFluid();
+    this.fluidReady = true;
+    this.everMeasured = true;
+    this.sinceField = [FIELD_MS * 0.7, FIELD_MS * 0.2];
     this.inited = true;
   }
 
@@ -235,10 +323,11 @@ export class SwarmCrowd {
       const f = forms[k];
       S.bSpeed[k] = f.speed;
       S.bGap[k] = f.gap0;
-      S.bHold[k] = Math.max(f.contactPx, f.gap0 * 0.9);
+      S.bHold[k] = f.real ? Math.max(f.gap0 * 0.80, 0.75 / this.mPerPx) : Math.max(f.contactPx, f.gap0 * 0.9);
       S.bFx[k] = f.fx; S.bFy[k] = f.fy;
       S.bState[k] = f.state === 'ROUTING' ? ST_ROUT : f.state === 'ENGAGED' ? ST_ENG : f.state === 'HOLDING' ? ST_HOLD : ST_ADV;
       S.bShooter[k] = f.role !== 'MELEE' ? 1 : 0;
+      S.bReach[k] = f.role !== 'MELEE' ? (reachOf(f.defId) * REACH_BASE_M) / this.mPerPx : 0;
     }
   }
 
@@ -252,15 +341,18 @@ export class SwarmCrowd {
   }
 
   private reduceAcc(forms: Formation[]) {
-    const { acc, W, B } = this.S;
+    const { acc, inRange, W, B } = this.S;
     for (let k = 0; k < B; k++) {
       let sx = 0, sy = 0, c = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      let ir = 0;
       for (let w = 0; w < W; w++) {
         const o = (w * B + k) * ACC;
         sx += acc[o]; sy += acc[o + 1]; c += acc[o + 2];
         x0 = Math.min(x0, acc[o + 3]); y0 = Math.min(y0, acc[o + 4]); x1 = Math.max(x1, acc[o + 5]); y1 = Math.max(y1, acc[o + 6]);
+        ir += inRange[w * B + k];
       }
       this.cnt[k] = c;
+      this.shootersReady[k] = ir;
       if (c > 0) { this.cx[k] = sx / 16 / c; this.cy[k] = sy / 16 / c; }
       this.bx0[k] = x0; this.by0[k] = y0; this.bx1[k] = x1; this.by1[k] = y1;
       const f = forms[k];
@@ -287,7 +379,7 @@ export class SwarmCrowd {
     S.hist.fill(0);
     S.navOcc.fill(0);
     if (this.pool) { this.pool.run('clear', 0, 0); this.pool.run('deposit', 0, 0); }
-    else { kClear(S, 0, S.n); kDeposit(S, 0, S.n, 0); }
+    else { kClear(S, 0, S.n, 0); kDeposit(S, 0, S.n, 0); }
     this.dtCache.clear();
     this.timing.book += performance.now() - t0;
   }
@@ -314,7 +406,12 @@ export class SwarmCrowd {
       }
     }
     // Written into the same arrays every time, so every thread always reads the current map.
-    if (n > 0) nav.seededField(this.seeds, n, { dist: S.fDist[t], dx: S.fDx[t], dy: S.fDy[t] });
+    let cong: Uint8Array | null = null;
+    if (this.fluidReady) {
+      this.fluid.fillNavCongestion(t as 0 | 1, g.cols, g.rows, this.navCong);
+      cong = this.navCong;
+    }
+    if (n > 0) nav.seededField(this.seeds, n, { dist: S.fDist[t], dx: S.fDx[t], dy: S.fDy[t] }, cong);
     S.fieldOk[t] = n > 0 ? 1 : 0;
     this.timing.fields += performance.now() - t0;
   }
@@ -379,13 +476,18 @@ export class SwarmCrowd {
   private substep(ps: BattleParticle[], forms: Formation[], ms: number) {
     const S = this.S;
     this.tick++;
-    if (this.fieldNav && S.kind !== this.fieldNav.g.kind) S.kind.set(this.fieldNav.g.kind);
+    if (this.fieldNav && this.fieldNav.version !== this.lastNavVersion) {
+      this.lastNavVersion = this.fieldNav.version;
+      if (S.kind !== this.fieldNav.g.kind) S.kind.set(this.fieldNav.g.kind);
+      this.fluid.syncKind(this.fieldNav.g.kind, this.fieldNav.g.cols, this.fieldNav.g.rows);
+    }
     for (let t = 0; t < 2; t++) {
       this.sinceField[t] += ms;
       if (this.sinceField[t] >= FIELD_MS) { this.buildField(t); this.sinceField[t] = 0; }
     }
     this.setBlocks(forms);
     this.resetAcc();
+    S.inRange.fill(0);
     S.cmin.fill(EMPTY);
     S.csum.fill(0);
     const t0 = performance.now();
@@ -460,7 +562,10 @@ export class SwarmCrowd {
 
   /** After each tick's walk: turn each block toward its target, measure its outline from its men, rebuild the grids. */
   syncBlocks(ps: BattleParticle[], forms: Formation[], targets: Int32Array) {
-    if (!this.inited) this.init(ps, forms, this.fieldNav);
+    if (!this.inited) {
+      this.init(ps, forms, this.fieldNav);
+      return;
+    }
     const B = this.S.B;
     for (let i = 0; i < B; i++) {
       if (!this.measured[i]) continue;
@@ -478,7 +583,24 @@ export class SwarmCrowd {
     }
     this.book(forms);
     this.outlines(forms);
+    this.solveFluid();
     this.everMeasured = true;
+  }
+
+  private solveFluid() {
+    const t0 = performance.now();
+    const S = this.S;
+    this.fluid.solveFromPerThreadFixed16(S.W, S.fCntW, S.fAreaW, S.fStrW, this.fieldNav?.g.kind ?? null, {
+      gradX: S.fGradX,
+      gradY: S.fGradY,
+      clash: S.fClash,
+      adv0: S.fAdv0,
+      nx: S.fNx,
+      ny: S.fNy,
+      enemyNear: S.fEnemyNear,
+      cong: S.fCong,
+    });
+    this.timing.book += performance.now() - t0;
   }
 
   private outlines(forms: Formation[]) {
@@ -518,6 +640,17 @@ export class SwarmCrowd {
    * which block stands where (between the middles of the nearest cells, so within about 3 m), out to the longest
    * reach; beyond that the gap between their boxes (always nearer than the truth, and already out of every reach).
    */
+  contactMen(i: number, j: number): number {
+    const S = this.S, B = S.B;
+    let n = 0;
+    for (let w = 0; w < S.W; w++) n += S.csum[((w * B + i) * B + j) * 3 + 2];
+    return n;
+  }
+
+  shootersInRange(k: number): number {
+    return k >= 0 && k < this.shootersReady.length ? this.shootersReady[k] : 0;
+  }
+
   menGap(ps: BattleParticle[], i: number, j: number, mid?: { x: number; y: number }): number {
     void ps;
     const S = this.S;
@@ -563,7 +696,12 @@ export class SwarmCrowd {
       if (v < best) { best = v; bx = x; by = y; }
     }
     if (!(best < Infinity)) return { d: Math.max(boxGap, this.maxReachPx), ...midXY };
-    return { d: Math.max(0, best - 1) * cell, x: (bx + 0.5) * cell, y: (by + 0.5) * cell };
+    let d = Math.max(0, best - 1) * cell;
+    if (this.measured[i] && this.measured[j]) {
+      const minSep = Math.max(S.bHold[i], S.bHold[j]) * 2.5;
+      if (d < minSep) d = Math.max(minSep, (best - 0.5) * cell);
+    }
+    return { d, x: (bx + 0.5) * cell, y: (by + 0.5) * cell };
   }
 
   /** Coarse-grid cells (chamfer distance in cells) from block j's cells, over its box widened by the longest reach. */
@@ -621,6 +759,8 @@ export class SwarmCrowd {
     if (!this.inited) return;
     const t0 = performance.now();
     const S = this.S, X = S.x[S.cur], Y = S.y[S.cur];
+    const t4 = this.tier4, t3 = this.tier3, t2 = this.tier2, t1 = this.tier1;
+    const front = S.front, navCols = S.navCols, navRows = S.navRows, navCell = S.navCell;
     for (let k = 0; k < visuals.length; k++) {
       const v = visuals[k];
       if (!v || v.initialCount <= 0) continue;
@@ -628,15 +768,20 @@ export class SwarmCrowd {
       let targetDead = Math.round(v.total * (1 - Math.min(1, count / v.initialCount)));
       if (count > 0) targetDead = Math.min(targetDead, v.total - 1);
       let owed = targetDead - (v.total - v.alive);
+      const m = this.memberCount[k];
+      if (owed <= 0 || m <= 0) continue;
       const list = this.members[k];
+      let n4 = 0, n3 = 0, n2 = 0, n1 = 0;
+      for (let idx = 0; idx < m; idx++) {
+        const r = list[idx];
+        const fr = front[r];
+        if (fr === 4) t4[n4++] = r;
+        else if (fr === 3) t3[n3++] = r;
+        else if (fr === 2) t2[n2++] = r;
+        else if (fr === 1) t1[n1++] = r;
+      }
       let draw = 0;
-      while (owed > 0 && this.memberCount[k] > 0) {
-        let pick = -1;
-        for (let tries = 0; tries < 6; tries++) {
-          const r = list[Math.floor(hash(tick * 7919 + k * 104729 + draw++) * this.memberCount[k])];
-          pick = r;
-          if (S.front[r]) break;
-        }
+      const kill = (pick: number) => {
         this.removeMember(pick);
         const p = ps[pick];
         p.dead = true;
@@ -645,6 +790,76 @@ export class SwarmCrowd {
         if (v.slotOwner[p.slot] === pick) v.slotOwner[p.slot] = -1;
         v.alive--;
         owed--;
+      };
+      while (owed > 0 && (n4 + n3 + n2 + n1) > 0 && this.memberCount[k] > 0) {
+        const hval = hash(tick * 7919 + k * 104729 + draw++);
+        let pick: number;
+        if (n4 > 0) { const j = Math.floor(hval * n4); pick = t4[j]; t4[j] = t4[--n4]; }
+        else if (n3 > 0) { const j = Math.floor(hval * n3); pick = t3[j]; t3[j] = t3[--n3]; }
+        else if (n2 > 0) { const j = Math.floor(hval * n2); pick = t2[j]; t2[j] = t2[--n2]; }
+        else { const j = Math.floor(hval * n1); pick = t1[j]; t1[j] = t1[--n1]; }
+        kill(pick);
+      }
+      if (owed > 0 && this.memberCount[k] > 0) {
+        const tm = forms[k].team === 'PLAYER' ? 0 : 1;
+        const rem = this.memberCount[k];
+        if (S.fieldOk[tm]) {
+          const dist = S.fDist[tm];
+          let minD = Infinity;
+          for (let idx = 0; idx < rem; idx++) {
+            const r = list[idx];
+            const cx = Math.min(navCols - 1, Math.max(0, Math.floor(X[r] / navCell)));
+            const cy = Math.min(navRows - 1, Math.max(0, Math.floor(Y[r] / navCell)));
+            const d = dist[cy * navCols + cx];
+            if (d < minD) minD = d;
+          }
+          if (minD < Infinity) {
+            this.ringCnt.fill(0);
+            for (let idx = 0; idx < rem; idx++) {
+              const r = list[idx];
+              const cx = Math.min(navCols - 1, Math.max(0, Math.floor(X[r] / navCell)));
+              const cy = Math.min(navRows - 1, Math.max(0, Math.floor(Y[r] / navCell)));
+              const d = dist[cy * navCols + cx];
+              const bin = d < Infinity ? Math.min(63, Math.floor(Math.max(0, d - minD) * 0.5)) : 63;
+              this.ringCnt[bin]++;
+            }
+            let maxBin = 63;
+            let acc = 0;
+            for (let b = 0; b < 64; b++) {
+              acc += this.ringCnt[b];
+              if (acc >= owed) { maxBin = b; break; }
+            }
+            this.ringOff[0] = 0;
+            this.ringCur[0] = 0;
+            for (let b = 1; b <= maxBin; b++) {
+              this.ringOff[b] = this.ringOff[b - 1] + this.ringCnt[b - 1];
+              this.ringCur[b] = this.ringOff[b];
+            }
+            for (let idx = 0; idx < rem; idx++) {
+              const r = list[idx];
+              const cx = Math.min(navCols - 1, Math.max(0, Math.floor(X[r] / navCell)));
+              const cy = Math.min(navRows - 1, Math.max(0, Math.floor(Y[r] / navCell)));
+              const d = dist[cy * navCols + cx];
+              const bin = d < Infinity ? Math.min(63, Math.floor(Math.max(0, d - minD) * 0.5)) : 63;
+              if (bin <= maxBin) this.ringBuf[this.ringCur[bin]++] = r;
+            }
+            for (let bin = 0; bin <= maxBin && owed > 0; bin++) {
+              const start = this.ringOff[bin];
+              let len = this.ringCnt[bin];
+              while (owed > 0 && len > 0 && this.memberCount[k] > 0) {
+                const hval = hash(tick * 7919 + k * 104729 + draw++);
+                const j = start + Math.floor(hval * len);
+                const pick = this.ringBuf[j];
+                this.ringBuf[j] = this.ringBuf[start + --len];
+                kill(pick);
+              }
+            }
+          }
+        }
+        while (owed > 0 && this.memberCount[k] > 0) {
+          const hval = hash(tick * 7919 + k * 104729 + draw++);
+          kill(list[Math.floor(hval * this.memberCount[k])]);
+        }
       }
       forms[k].live = v.alive;
     }

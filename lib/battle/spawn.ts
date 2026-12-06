@@ -132,27 +132,6 @@ const refit = (ref: StackLayout, visualCount: number, baseRadius: number): Stack
   return { visualCount, radius: Math.max(0.4, Math.min(baseRadius, (g - 1) / 2)), files, gap: g, width: files * g, depth: Math.ceil(visualCount / files) * g };
 };
 
-/**
- * Where a soldier stands off his grid slot. Everyone is a little off; the men at the flanks and in the last ranks more
- * so (stragglers), and loose troops (zombies, skeletons, peasants) more than drilled ones. The block stops being a ruled grid.
- */
-const standOff = (gap: number, discipline: number, slot: number, files: number, count: number, forwardY: number) => {
-  const looseness = 1.15 - 0.6 * discipline;
-  const file = slot % files;
-  const rank = Math.floor(slot / files);
-  const ranks = Math.max(1, Math.ceil(count / files));
-  const edge = Math.max(0, Math.abs((file + 0.5) / files - 0.5) * 2 - 0.9) / 0.1; // 0 inside, 1 at the flank
-  const tail = Math.max(0, rank / ranks - 0.88) / 0.12;                             // 0 up front, 1 at the very back
-  const head = Math.max(0, 1 - rank / 2.5);                                         // 1 in the front rank
-  const stray = 1 + 3 * Math.max(edge, tail, head * 0.6) * Math.pow(Math.random(), 1.6);
-  // Men at the flanks drift outward, the rear ones backward, the front rank forward and back: a ragged outline.
-  const side = ((file + 0.5) / files < 0.5 ? -1 : 1) * edge * Math.random() * gap * 2.2;
-  return {
-    jx: (Math.random() - 0.5) * gap * looseness * stray + side,
-    jy: (Math.random() - 0.5) * gap * looseness * stray + (-forwardY * tail * Math.random() * gap * 2 + head * (Math.random() - 0.5) * gap * 1.5),
-  };
-};
-
 export interface SpawnInput {
   playerArmy: ArmyStack[];
   enemyArmy: ArmyStack[];
@@ -184,28 +163,49 @@ export interface SpawnResult {
 }
 
 export const spawnParticles = (input: SpawnInput): SpawnResult => {
-  const particles: BattleParticle[] = [];
-  const formations: Formation[] = [];
-  const stacks: StackVisualIndex = new Map();
-  const visuals: StackVisual[] = [];
+  const shapes = input.shapes;
   const layoutCtx = makeLayoutContext(input.playerArmy, input.enemyArmy, {
     width: input.width, height: input.height, dpr: input.dpr ?? 1, maxPerSide: input.maxPerSide, quality: input.quality, mPerPx: input.mPerPx,
   });
   const mPerPx = input.mPerPx ?? FIELD_DEPTH_M / input.height;
-  const pos = { x: 0, y: 0 };
-  const shapes = input.shapes;
   const ratio = shapes ? dotRatio(input.playerArmy, input.enemyArmy, input.quality) : 1;
+  const layoutsByTeam: Record<Team, Record<string, StackLayout>> = {
+    PLAYER: shapes ? {} : computeLayouts(input.playerArmy, 'PLAYER', layoutCtx),
+    ENEMY: shapes ? {} : computeLayouts(input.enemyArmy, 'ENEMY', layoutCtx),
+  };
+  const realCache = new Map<string, ReturnType<typeof realLayout>>();
+  let totalParticles = 0;
+  for (const army of [input.playerArmy, input.enemyArmy]) {
+    for (const stack of army) {
+      if (!UNIT_DEFINITIONS[stack.defId] || stack.count <= 0) continue;
+      const shape = shapes?.[stack.uid];
+      if (shape) {
+        const r = realLayout(stack, shape, ratio, mPerPx);
+        realCache.set(stack.uid, r);
+        totalParticles += r.visualCount;
+      } else {
+        const team: Team = army === input.playerArmy ? 'PLAYER' : 'ENEMY';
+        totalParticles += layoutsByTeam[team][stack.uid].visualCount;
+      }
+    }
+  }
+  const particles = new Array<BattleParticle>(totalParticles);
+  let pIdx = 0;
+  const formations: Formation[] = [];
+  const stacks: StackVisualIndex = new Map();
+  const visuals: StackVisual[] = [];
+  const pos = { x: 0, y: 0 };
 
   const initSide = (army: ArmyStack[], team: Team) => {
     const teamColor = team === 'PLAYER' ? input.playerColor : input.enemyColor;
     const forwardY = team === 'PLAYER' ? -1 : 1;
-    const layouts = shapes ? {} as Record<string, StackLayout> : computeLayouts(army, team, layoutCtx);
+    const layouts = layoutsByTeam[team];
 
     army.forEach(stack => {
       const def = UNIT_DEFINITIONS[stack.defId];
       if (!def || stack.count <= 0) return;
       const shape = shapes?.[stack.uid];
-      const real = shape ? realLayout(stack, shape, ratio, mPerPx) : null;
+      const real = shape ? (realCache.get(stack.uid) ?? realLayout(stack, shape, ratio, mPerPx)) : null;
       const layout: StackLayout = real
         ? { visualCount: real.visualCount, radius: real.radius, files: real.files, gap: real.gap, width: real.widthPx, depth: real.depthPx }
         : layouts[stack.uid];
@@ -257,27 +257,51 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
         live: layout.visualCount,
         state: 'HOLDING',
         contact: Infinity,
-        contactPx: Math.max(2, (RULES.meleeReach * REACH_BASE_M * 0.6) / mPerPx),
+        contactPx: real ? Math.max(0.25, (RULES.meleeReach * REACH_BASE_M * 0.6) / mPerPx) : Math.max(2, (RULES.meleeReach * REACH_BASE_M * 0.6) / mPerPx),
         chargePx: RULES.chargeDistanceM / mPerPx,
         volleyCooldown: Math.random() * 1000,
       };
       formations.push(formation);
 
       const slotOwner = new Int32Array(layout.visualCount).fill(-1);
-      for (let slot = 0; slot < layout.visualCount; slot++) {
+      const count = layout.visualCount;
+      const files = layout.files;
+      const gap = layout.gap;
+      const ranks = Math.max(1, Math.ceil(count / files));
+      const invFiles = 1 / files;
+      const invRanks = 1 / ranks;
+      const looseness = 1.15 - 0.6 * formation.discipline;
+      for (let slot = 0; slot < count; slot++) {
         slotPosition(formation, slot, pos);
-        slotOwner[slot] = particles.length;
-        particles.push({
-          id: particles.length,
+        const id = pIdx;
+        slotOwner[slot] = id;
+        const px = pos.x + (Math.random() - 0.5) * 2;
+        const py = pos.y + (Math.random() - 0.5) * 2;
+        const file = slot % files;
+        const rank = Math.floor(slot * invFiles);
+        const cxRatio = (file + 0.5) * invFiles;
+        const edge = Math.max(0, Math.abs(cxRatio - 0.5) * 2 - 0.9) * 10;
+        const tail = Math.max(0, rank * invRanks - 0.88) / 0.12;
+        const head = Math.max(0, 1 - rank * 0.4);
+        const rStray = Math.random();
+        const mOff = Math.max(edge, tail, head * 0.6);
+        const stray = mOff > 0 ? 1 + 3 * mOff * Math.pow(rStray, 1.6) : 1;
+        const side = (cxRatio < 0.5 ? -1 : 1) * edge * Math.random() * gap * 2.2;
+        const spreadGap = gap * looseness * stray;
+        const jx = (Math.random() - 0.5) * spreadGap + side;
+        const jy = (Math.random() - 0.5) * spreadGap + (-forwardY * tail * Math.random() * gap * 2 + head * (Math.random() - 0.5) * gap * 1.5);
+        particles[pIdx++] = {
+          id,
           stackId: stack.uid,
           stackIndex: index,
           slot,
           defId: stack.defId,
-          x: pos.x + (Math.random() - 0.5) * 2,
-          y: pos.y + (Math.random() - 0.5) * 2,
+          x: px,
+          y: py,
           vx: 0,
           vy: 0,
-          ...standOff(layout.gap, formation.discipline, slot, layout.files, layout.visualCount, forwardY),
+          jx,
+          jy,
           lag: 0.55 + Math.random() * 0.9,
           phase: Math.random() * Math.PI * 2,
           team,
@@ -287,7 +311,7 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
           dead: false,
           role,
           isFlying,
-        });
+        };
       }
 
       const visual: StackVisual = { team, stackIndex: index, slotOwner, alive: layout.visualCount, total: layout.visualCount, initialCount: stack.count };

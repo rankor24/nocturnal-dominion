@@ -20,7 +20,7 @@ export const sliceOf = (n: number, k: number, P: number) => [Math.floor((n * k) 
 
 export const runSlice = (S: SwarmState, phase: number, k: number, P: number, tick: number, ms: number) => {
   const [a, b] = sliceOf(S.n, k, P);
-  if (phase === 0) kClear(S, a, b);
+  if (phase === 0) kClear(S, a, b, k);
   else if (phase === 1) kDeposit(S, a, b, k);
   else kWalk(S, a, b, k, tick, ms);
 };

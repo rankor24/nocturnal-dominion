@@ -207,25 +207,45 @@ export const MapBattleView = ({
     const map = mapRef.current;
     if (!map || !ready) return;
     let changed = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const read = () => {
       const layer = layerRef.current;
       if (!layer) return;
       if (!map.getTerrain()) { layer.setHeights(null); return; }
       const mapping = new FieldMapping(live.current.field.place);
       const { fieldWidth: w, fieldHeight: h } = mapping.p;
-      const cols = 41, rows = Math.max(2, Math.round((cols - 1) * (h / w)) + 1);
+      const cols = Math.min(129, Math.max(49, Math.ceil(mapping.p.widthM / 18) + 1));
+      const rows = Math.max(2, Math.round((cols - 1) * (h / w)) + 1);
       const data = new Float32Array(cols * rows);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
         data[j * cols + i] = map.queryTerrainElevation(mapping.toLngLat((i / (cols - 1)) * w, (j / (rows - 1)) * h)) ?? 0;
       }
+      changed = false;
       layer.setHeights({ cols, rows, width: w, height: h, data });
     };
-    const onData = (e: maplibregl.MapSourceDataEvent) => { if (e.sourceId === 'dem') changed = true; };
-    const onIdle = () => { if (changed) { changed = false; read(); } };
+    const schedule = () => {
+      changed = true;
+      if (timer) return;
+      timer = setTimeout(() => { timer = null; read(); }, 150);
+    };
+    const onData = (e: maplibregl.MapSourceDataEvent) => { if (e.sourceId === 'dem') schedule(); };
+    const onIdle = () => {
+      if (!changed) return;
+      if (timer) { clearTimeout(timer); timer = null; }
+      read();
+    };
     map.on('sourcedata', onData);
+    map.on('terrain', schedule);
+    map.on('moveend', schedule);
     map.on('idle', onIdle);
     read();
-    return () => { map.off('sourcedata', onData); map.off('idle', onIdle); };
+    return () => {
+      if (timer) clearTimeout(timer);
+      map.off('sourcedata', onData);
+      map.off('terrain', schedule);
+      map.off('moveend', schedule);
+      map.off('idle', onIdle);
+    };
   }, [field, ready]);
 
   // ---- choosing the field: drag the middle to move it, a corner to resize it (the opposite corner stays), the ring to turn it ----
@@ -306,17 +326,35 @@ export const MapBattleView = ({
   const wasEditing = useRef(editingField);
   useEffect(() => {
     const map = mapRef.current;
+    let cancelled = false;
+    let rafId = 0;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let idleCb: (() => void) | null = null;
     if (map && ready && wasEditing.current !== editingField) {
       const w = containerRef.current?.clientWidth || 800;
       if (!editingField) {
         // The whole field is in view while it is chosen, so the tiles under it are loaded.
         const mapping = new FieldMapping(live.current.field.place);
-        const read = () => live.current.onGround?.(buildGround(map, mapping, undefined, new Set(live.current.ruins)));
-        if (map.areTilesLoaded()) read(); else map.once('idle', read);
+        const read = () => {
+          if (cancelled) return;
+          live.current.onGround?.(buildGround(map, mapping, undefined, new Set(live.current.ruins)));
+        };
+        if (map.areTilesLoaded()) {
+          rafId = requestAnimationFrame(() => { timerId = setTimeout(read, 0); });
+        } else {
+          idleCb = read;
+          map.once('idle', read);
+        }
       }
       map.easeTo({ ...(editingField ? editCameraFor(mappingRef.current, w) : cameraFor(mappingRef.current, w, 35)), duration: 800 });
     }
     wasEditing.current = editingField;
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+      if (idleCb && map) map.off('idle', idleCb);
+    };
   }, [editingField, ready]);
 
   // A fresh suggestion: show the whole area round the target, find open ground in it, then come back to the field.

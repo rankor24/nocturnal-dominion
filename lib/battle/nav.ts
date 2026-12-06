@@ -70,6 +70,8 @@ export class Nav {
   readonly g: GroundData;
   /** Simulation tick, set by the battle: decides when a cached route is stale. */
   tick = 0;
+  /** Bumps whenever ground obstacles/rubble change via refresh(). */
+  version = 0;
   /** Cells to the nearest closed cell (capped), for keeping to the middle of streets. */
   private clearance: Float32Array;
   /** For a closed cell: the nearest open cell (where a soldier who wandered in is pushed back to). Open cells: itself. */
@@ -126,6 +128,7 @@ export class Nav {
     }
     this.fields.clear();
     this.dialCost = null;
+    this.version++;
   }
 
   private cellIndex(x: number, y: number): number {
@@ -190,12 +193,12 @@ export class Nav {
    * soldier can read his own way where he stands instead of following one point of his block.
    * `into` is reused when given (same size), so a field rebuilt every second allocates nothing.
    */
-  seededField(seeds: ArrayLike<number>, count: number, into?: SeededField): SeededField {
+  seededField(seeds: ArrayLike<number>, count: number, into?: SeededField, congestion?: Uint8Array | null): SeededField {
     const { cols, rows, kind } = this.g;
     const n = cols * rows;
     const f = into && into.dist.length === n ? into : { dist: new Float32Array(n), dx: new Float32Array(n), dy: new Float32Array(n) };
     const dist = f.dist;
-    this.dial(seeds, count, dist);
+    this.dial(seeds, count, dist, congestion ?? null);
     // Walking direction: down the slope of the field, averaged over the 8 neighbours so it turns smoothly. A step is
     // allowed where `dial` allowed it (open, on the grid, no corner cut), and the pull toward a neighbour is
     // weighted by how much lower it lies.
@@ -259,7 +262,7 @@ export class Nav {
    * ms for this field, measured on the Esplanade ground). Same costs as `spread`: roads cheap, rubble dear, walls avoided.
    * `dist` gets the cost in cells (Infinity: no way).
    */
-  private dial(seeds: ArrayLike<number>, count: number, dist: Float32Array) {
+  private dial(seeds: ArrayLike<number>, count: number, dist: Float32Array, congestion: Uint8Array | null = null) {
     const { cols, rows, kind } = this.g;
     const n = cols * rows;
     if (!this.dialCost || this.dialCost.length !== n * 8) {
@@ -283,7 +286,7 @@ export class Nav {
     }
     const cost = this.dialCost, step = this.dialStep, idist = this.dialDist;
     idist.fill(0x7fffffff);
-    const B = 64; // more than the largest step cost (about 27)
+    const B = 64; // more than the largest step cost (~27 static + <=20 congestion)
     const buckets: number[][] = this.dialBuckets.length === B ? this.dialBuckets : (this.dialBuckets = Array.from({ length: B }, () => []));
     for (const b of buckets) b.length = 0;
     let pending = 0;
@@ -307,7 +310,8 @@ export class Nav {
           const w = cost[base + e];
           if (w === 0) continue;
           const j = i + step[e];
-          const nd = d + w;
+          const extra = congestion ? (congestion[j] > 20 ? 20 : congestion[j]) : 0;
+          const nd = d + w + extra;
           if (nd < idist[j]) { idist[j] = nd; buckets[nd % B].push(j); pending++; }
         }
       }

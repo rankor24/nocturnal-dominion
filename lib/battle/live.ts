@@ -9,6 +9,7 @@ import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
 import { Nav } from './nav';
+import { FlowCrowd } from './flowCrowd';
 import { SwarmCrowd } from './swarm';
 import { isSiege, Ruins } from './ruin';
 import { createRng, Rng } from './rng';
@@ -211,8 +212,25 @@ export class LiveBattle {
   private startCount = new Float64Array(0);
   private flanked = new Uint8Array(0);
   private mainFoe = new Int32Array(0);
+  private weightBuf = new Float32Array(0);
   /** Tick of the last blow or arrow that hurt anyone (real size: no clock, only "nobody can reach anybody" ends it). */
   private lastBlow = 0;
+
+  private blockPressureWeights(): Float32Array {
+    const forms = this.sim.formations;
+    const n = forms.length;
+    if (this.weightBuf.length !== n) this.weightBuf = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (!this.alive(i)) { this.weightBuf[i] = 0; continue; }
+      const f = forms[i];
+      const s = this.stackOf[i];
+      const hp = unitHp(s);
+      const dmg = UNIT_DEFINITIONS[s.defId]?.baseStats.damage ?? 10;
+      const mor = this.real ? this.pm[i] / 100 : this.morale[f.team] / 100;
+      this.weightBuf[i] = Math.sqrt(Math.max(1, hp)) * (0.6 + 0.04 * Math.min(40, dmg)) * (0.35 + 0.65 * Math.max(0, mor));
+    }
+    return this.weightBuf;
+  }
 
   /** The ground a regiment covers. Its depth follows its real head-count, so a shrinking block lets the enemy in. */
   private rect(f: Formation): Rect {
@@ -393,6 +411,7 @@ export class LiveBattle {
     for (let k = 0; k < SUBSTEPS; k++) stepFormations(forms, this.target, null, RULES.tickMs / SUBSTEPS, this.nav);
     // Free walk: the men walk this tick's 100 ms, then each block is measured again from where they now stand.
     if (flow) {
+      if (flow instanceof FlowCrowd || flow instanceof SwarmCrowd) flow.setBlockWeights(this.blockPressureWeights());
       flow.step(this.sim.particles, forms, RULES.tickMs, this.nav);
       flow.syncBlocks(this.sim.particles, forms, this.target);
     }
@@ -449,11 +468,15 @@ export class LiveBattle {
         const shareSum = touching.reduce((a, c) => a + c.share, 0);
         const scale = shareSum > 1 ? 1 / shareSum : 1; // never more than the whole front
         let best = 0;
+        const capPairs = flow instanceof SwarmCrowd && flow.measured[i];
         for (const c of touching) {
           // A lone opponent that our wider front overhangs gets our wings round his flanks too.
           const wrap = touching.length === 1 ? this.wrapShare(rects[i], rects[c.j]) : { flank: 0, rear: 0 };
           const side = this.attackSide(rects[i], rects[c.j], forms[c.j]);
-          blows.push({ t: c.j, perSec: men * RULES.meleePerSecond * (c.share * scale * side + wrap.flank * ATTACK.FLANK + wrap.rear * ATTACK.REAR) });
+          const pairMen = capPairs && (flow as SwarmCrowd).measured[c.j]
+            ? Math.min(men, Math.max(1, Math.max((flow as SwarmCrowd).contactMen(i, c.j), (flow as SwarmCrowd).contactMen(c.j, i)) * RULES.fightingRanks))
+            : men;
+          blows.push({ t: c.j, perSec: pairMen * RULES.meleePerSecond * (c.share * scale * side + wrap.flank * ATTACK.FLANK + wrap.rear * ATTACK.REAR) });
           if (side > ATTACK.FRONT || wrap.flank > 0 || wrap.rear > 0) this.flanked[c.j] = 1;
           if (role === 'MELEE' && c.share > best) { best = c.share; this.mainFoe[i] = c.j; }
         }
@@ -461,9 +484,14 @@ export class LiveBattle {
         const g = this.gapIJ(rects, i, this.target[i]);
         const reachM = reachOf(f.defId) * REACH_BASE_M;
         if (g <= reachM) {
-          if (this.ruins && isSiege(f.defId)) this.ruins.siege(rects[this.target[i]], s.count, dt);
-          const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));
-          blows.push({ t: this.target[i], perSec: s.count * (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * accuracy });
+          const shooters = flow instanceof SwarmCrowd && flow.measured[i]
+            ? Math.min(s.count, flow.shootersInRange(i))
+            : s.count;
+          if (shooters > 0) {
+            if (this.ruins && isSiege(f.defId)) this.ruins.siege(rects[this.target[i]], shooters, dt);
+            const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));
+            blows.push({ t: this.target[i], perSec: shooters * (role === 'MAGIC' ? RULES.magicPerSecond : RULES.rangedPerSecond) * accuracy });
+          }
         }
       }
       if (blows.length === 0) {

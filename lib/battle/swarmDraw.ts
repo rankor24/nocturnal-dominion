@@ -43,7 +43,7 @@ void main() {
   float g = alive ? clamp((u_tick - a_moved + u_frac) / max(1.0, a_span), 0.0, 1.0) : 1.0;
   vec2 p = mix(vec2(a_px, a_py), vec2(a_cx, a_cy), g);
   vec2 blk = u_block[int(a_blk)];
-  float z = (alive ? blk.y : 0.08) + heightAt(p);
+  float z = (alive ? blk.y : 0.28) + heightAt(p);
   float size = alive ? blk.x : blk.x * 0.9;
   gl_Position = u_matrix * vec4(p, z, 1.0);
   gl_PointSize = clamp(u_k * size / gl_Position.w, 1.5, 28.0);
@@ -151,9 +151,16 @@ export const createSwarmDraw = (gl: WebGL2RenderingContext) => {
       if (heights && texFor !== heights) {
         texFor = heights;
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, heights.cols, heights.rows, 0, gl.RED, gl.FLOAT, heights.data);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       }
       gl.uniform1i(U.heights, 0);
       gl.uniform4f(U.hdim, heights ? heights.cols : 0, heights ? heights.rows : 0, heights ? heights.width : 1, heights ? heights.height : 1);
