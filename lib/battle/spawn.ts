@@ -4,6 +4,7 @@ import { planRows, ROW_SPAN, RowPlan } from './deploy';
 import { Formation, slotPosition } from './formations';
 import { getFormationDiscipline, getUnitRole, isUnitFlying } from './roles';
 import { packColor, shade } from './color';
+import { DOT_LOOK, dotTones, toneOf } from './dotColor';
 import { reachOf, RULES } from './rules';
 import { DEFAULT_FIELD, FIELD_DEPTH_M, FIELD_WIDTH_M, REACH_BASE_M, unitMps } from './movement';
 import { dotRatio, facingOf, PieceShape, realLayout } from './host';
@@ -216,9 +217,11 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
       const cy = deploy ? deploy.y * input.height : (team === 'PLAYER' ? input.height - 50 : 50);
       const role = getUnitRole(stack.defId);
       const isFlying = isUnitFlying(stack.defId);
-      // Same team colour, lighter for shooters and lighter still for flyers, so a block's job reads at a glance.
-      const color = shade(teamColor, isFlying ? 0.5 : role === 'RANGED' ? 0.38 : role === 'MAGIC' ? 0.2 : 0);
-      const color32 = packColor(color);
+      // Far-zoom dots: the unit's own colour tinted to its side (dotColor.ts). Where that is off, or for a unit without a
+      // picture: the team colour, lighter for shooters and lighter still for flyers, so a block's job reads at a glance.
+      const tones = DOT_LOOK ? dotTones(stack.defId, teamColor, isFlying || role === 'RANGED' ? 0.04 : role === 'MAGIC' ? 0.02 : 0) : null;
+      const colors = tones ?? [shade(teamColor, isFlying ? 0.5 : role === 'RANGED' ? 0.38 : role === 'MAGIC' ? 0.2 : 0)];
+      const colors32 = colors.map(c => packColor(c));
       const reach = reachOf(stack.defId);
       const index = formations.length;
 
@@ -305,8 +308,8 @@ export const spawnParticles = (input: SpawnInput): SpawnResult => {
           lag: 0.55 + Math.random() * 0.9,
           phase: Math.random() * Math.PI * 2,
           team,
-          color,
-          color32,
+          color: colors[tones ? toneOf(slot) : 0],
+          color32: colors32[tones ? toneOf(slot) : 0],
           radius: layout.radius,
           dead: false,
           role,
