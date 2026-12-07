@@ -347,7 +347,8 @@ const drawImpactRing = (ctx: CanvasRenderingContext2D, ex: Explosion) => {
 
 /** The seraphim's flash: a white-gold burst, rays and two shock rings. */
 const drawFlash = (ctx: CanvasRenderingContext2D, ex: Explosion) => {
-  // FLASH_K: seen in the flat view at full prototype size the flash was about 200 px across (25 soldiers); 0.62 keeps it near the old 40 px radius.
+  // FLASH_K: at full prototype size the rays and rings reached about 230 px across in the flat view (soldiers are 8 px tall).
+  // With 0.62 the glow is about 95 px across and the rays and rings about 140 px (from the constants below; the old look was an 80 px ring).
   const u = 1 - ex.life, k = seedOf(ex.x, ex.y), F = (ex.maxRadius / 40) * S * FLASH_K, dt = u * FLASH_SECONDS;
   const gold = '#fde68a', deep = '#f59e0b';
   glow(ctx, ex.x, ex.y, 85 * F, '#fff7d6', 1 - seg(dt, 0.1, 1.0));
