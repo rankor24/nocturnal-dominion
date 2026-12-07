@@ -5,8 +5,8 @@
  * A fallen building leaves a lumpy mound of broken masonry on its own footprint (painted as brick, stone, plaster and
  * timber in the shader), loose pieces (blocks, wall slabs, beams, roof tiles) that fall and come to rest on it, and
  * dust: a surge rolling out along the streets, billows, a haze that hangs on, small kicks under men walking over it.
- * The kicks read the soldiers' records, which move only in battles of up to 20,000 men: above that the mass free walk
- * keeps positions on the graphics card (lib/battle/swarm.ts present), so there are no kicks there yet.
+ * The kicks ask the battle where a man stands now (BattleSim.posOf). In the huge battles run on the graphics card the
+ * answer is approximate: a spot inside his regiment, not his own.
  * The same mound heights go to the battle layer, so soldiers climb over the rubble instead of wading through it.
  */
 import type * as maplibregl from 'maplibre-gl';
@@ -624,15 +624,16 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
     kickWait = 0;
     const sim = opts.sim();
     if (!sim || !ruins.length || !ground) return;
-    const men = sim.particles;
+    const men = sim.particles, at = { x: 0, y: 0 };
     let made = 0;
     for (let k = 0; k < 700 && made < 12 && men.length; k++) {
-      const d = men[(Math.random() * men.length) | 0];
+      const i = (Math.random() * men.length) | 0, d = men[i];
       if (d.dead || d.isFlying) continue;
-      const cell = cellAt(d.x, d.y);
+      if (sim.posOf) sim.posOf(i, at); else { at.x = d.x; at.y = d.y; }
+      const cell = cellAt(at.x, at.y);
       if (cell < 0 || !fallen[cell]) continue;
       made++;
-      puff({ x: d.x, y: d.y, z: standAt(d.x, d.y) + 0.35,vx: rnd(-0.5, 0.5) / 1000 / mpp, vy: rnd(-0.5, 0.5) / 1000 / mpp, vz: 0.0005, size: 1.1, grow: 0.0022, age: 0, life: rnd(700, 1100), alpha: 0.3, color: dustColor(), rot: rnd(0, 6.28), drag: 0 });
+      puff({ x: at.x, y: at.y, z: standAt(at.x, at.y) + 0.35, vx:rnd(-0.5, 0.5) / 1000 / mpp, vy: rnd(-0.5, 0.5) / 1000 / mpp, vz: 0.0005, size: 1.1, grow: 0.0022, age: 0, life: rnd(700, 1100), alpha: 0.3, color: dustColor(), rot: rnd(0, 6.28), drag: 0 });
     }
   };
 
