@@ -19,6 +19,8 @@ import { createRng, Rng } from './rng';
 import { getUnitRole } from './roles';
 import { damageMultiplierAgainst, effectiveDefense, finalizeArmy, moraleLoss, shouldRout, unitHp } from './resolve';
 import { fightingMen, moraleWeight, reachOf, RULES } from './rules';
+import { fireLines, type FireLines } from './ballistics';
+import { shotKindOf } from './simulation';
 import type { BattleEndReason, CombatLogEntry, Engagement, Team } from './types';
 
 /**
@@ -96,6 +98,14 @@ export interface LiveResult {
 interface Rect { l: number; r: number; t: number; b: number; w: number; d: number; x: number; y: number; fx: number; fy: number; aligned: boolean }
 
 type Pt = [number, number];
+
+/** Real shooting: a block's lines of fire are looked at again after this many ticks (it has marched under a metre). */
+const FIRE_REFRESH = 5;
+const CLEAR: FireLines = { flat: 1, lob: 0, blockerCell: -1 };
+/** A place in a block: `u` across its front (0 left end .. 1 right end), `v` from its front rank (0) to its last (1). */
+const pointOn = (r: Rect, u: number, v: number, out: number[]) => {
+  out.push(r.x - r.fy * (u - 0.5) * r.w - r.fx * v * r.d, r.y + r.fx * (u - 0.5) * r.w - r.fy * v * r.d);
+};
 const cornersOf = (r: Rect): Pt[] => {
   const rx = -r.fy, ry = r.fx, hw = r.w / 2;
   return [
@@ -237,6 +247,35 @@ export class LiveBattle {
   private weightBuf = new Float32Array(0);
   /** Tick of the last blow or arrow that hurt anyone (real size: no clock, only "nobody can reach anybody" ends it). */
   private lastBlow = 0;
+
+  // ------------------------------------------------------------------ real shooting (`?fire=real`)
+
+  /** Lines of fire per pair of regiments (shooter x n + target), looked at again every FIRE_REFRESH ticks. */
+  private readonly fireSeen = new Map<number, { tick: number; lines: FireLines }>();
+  private readonly fireFrom: number[] = [];
+  private readonly fireTo: number[] = [];
+
+  /**
+   * How regiment `i` can shoot at regiment `j` over the ground as it stands: the share of its lines of fire that are
+   * flat and clear, the share that must be raised over a roof, and the building in the way of most of the rest.
+   * Lines run from ten places in the shooter's block (five across its front rank, five across its middle) to six in
+   * the target's. Open field, the switch off, or a flyer at either end: everything is clear. No dice.
+   */
+  private linesOfFire(rects: Rect[], i: number, j: number): FireLines {
+    const forms = this.sim.formations;
+    if (!MOTION.realFire || !this.nav || forms[i].isFlying || forms[j].isFlying) return CLEAR;
+    const key = i * forms.length + j;
+    let seen = this.fireSeen.get(key);
+    if (seen && this.tick - seen.tick < FIRE_REFRESH) return seen.lines;
+    if (!seen) { seen = { tick: 0, lines: { flat: 1, lob: 0, blockerCell: -1 } }; this.fireSeen.set(key, seen); }
+    seen.tick = this.tick;
+    const a = rects[i], b = rects[j];
+    const from = this.fireFrom, to = this.fireTo;
+    from.length = 0; to.length = 0;
+    for (const v of [0, 0.5]) for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) pointOn(a, u, v, from);
+    for (const v of [0.25, 0.75]) for (const u of [0.2, 0.5, 0.8]) pointOn(b, u, v, to);
+    return fireLines(this.nav.g, this.mx, shotKindOf(forms[i].defId), from, to, seen.lines);
+  }
 
   private blockPressureWeights(): Float32Array {
     const forms = this.sim.formations;
@@ -543,7 +582,7 @@ export class LiveBattle {
     // march and blocking below would follow the picture (frame rate, arrows in the air) instead of the rules' own
     // head-count. Reset it from the counts, as the end of every tick does, so a watched battle equals its auto-resolve.
     // Also with the new effects: hero spells change when drawn soldiers fall, and that must not reach the rules.
-    if (MOTION.ownCount || FX_V2) {
+    if (MOTION.ownCount || FX_V2 || MOTION.realFire) {
       for (let i = 0; i < n; i++) {
         const v = this.sim.stacks.get(forms[i].uid);
         const c = this.stackOf[i].count;
@@ -562,7 +601,8 @@ export class LiveBattle {
     for (let i = 0; i < n; i++) {
       if (!this.alive(i)) { this.target[i] = -1; continue; }
       const f = forms[i];
-      const shooter = getUnitRole(f.defId) !== 'MELEE';
+      const role1 = getUnitRole(f.defId);
+      const shooter = role1 !== 'MELEE';
       const reachM = reachOf(f.defId) * REACH_BASE_M;
       let best = -1;
       let bestGap = Infinity;
@@ -571,10 +611,24 @@ export class LiveBattle {
         let g = this.gapIJ(rects, i, j);
         // Shooters prefer whoever they can already hit; everyone sticks to his foe unless another is clearly closer.
         if (shooter && g > reachM) g += 10_000;
+        // Real shooting: of those in range, one they can see before one behind houses.
+        else if (shooter && role1 === 'RANGED' && MOTION.realFire) {
+          const l = this.linesOfFire(rects, i, j);
+          if (l.flat + l.lob < RULES.fireHideShare) g += 5_000;
+        }
         if (j === this.target[i]) g *= 0.75;
         if (g < bestGap) { bestGap = g; best = j; }
       }
       this.target[i] = best;
+      // Real shooting: in range of a target the houses hide, the regiment walks on until it can shoot (formations.ts).
+      if (MOTION.realFire) {
+        let hidden = false;
+        if (role1 === 'RANGED' && best >= 0 && this.nav) {
+          const l = this.linesOfFire(rects, i, best);
+          hidden = l.flat + l.lob < (f.noFire ? RULES.fireSeeShare : RULES.fireHideShare);
+        }
+        f.noFire = hidden;
+      }
     }
 
     // 2. March, in fixed sub-steps.
@@ -596,7 +650,7 @@ export class LiveBattle {
         if (!this.alive(i) || t < 0) { f.state = 'HOLDING'; f.contact = Infinity; continue; }
         const g = this.gapIJ(rects, i, t);
         const shooter = getUnitRole(f.defId) !== 'MELEE';
-        const reach = shooter ? reachOf(f.defId) * REACH_BASE_M : meleeReachM;
+        const reach = shooter && !f.noFire ? reachOf(f.defId) * REACH_BASE_M : meleeReachM;
         f.state = g <= reach ? (shooter ? 'HOLDING' : 'ENGAGED') : 'ADVANCING';
         f.contact = Math.max(0, g) / this.mx;
       }
@@ -655,9 +709,20 @@ export class LiveBattle {
         const g = this.gapIJ(rects, i, this.target[i]);
         const reachM = reachOf(f.defId) * REACH_BASE_M;
         if (g <= reachM) {
-          const shooters = flow instanceof SwarmCrowd && flow.measured[i]
+          let shooters = flow instanceof SwarmCrowd && flow.measured[i]
             ? Math.min(s.count, flow.shootersInRange(i))
             : s.count;
+          // Real shooting: only the men with a way to shoot count, and a shot raised over a roof counts for less.
+          // Guns whose shot is stopped by a building pound that building instead.
+          if (role === 'RANGED' && MOTION.realFire && this.nav) {
+            const l = this.linesOfFire(rects, i, this.target[i]);
+            const stopped = shooters * Math.max(0, 1 - l.flat - l.lob);
+            if (this.ruins && isSiege(f.defId) && stopped > 0 && l.blockerCell >= 0) {
+              const g0 = this.nav.g, cx = (l.blockerCell % g0.cols) * g0.cell, cy = Math.floor(l.blockerCell / g0.cols) * g0.cell;
+              this.ruins.siege({ l: cx, r: cx + g0.cell, t: cy, b: cy + g0.cell }, stopped, dt);
+            }
+            shooters *= l.flat + l.lob * RULES.lobAccuracy;
+          }
           if (shooters > 0) {
             if (this.ruins && isSiege(f.defId)) this.ruins.siege(rects[this.target[i]], shooters, dt);
             const accuracy = 1 - 0.5 * Math.min(1, g / Math.max(1, reachM));

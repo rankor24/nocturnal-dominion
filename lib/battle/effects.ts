@@ -46,8 +46,10 @@ export class ProjectilePool {
   skin: Uint8Array;
   /** Real flight (`?fire=real`): how far along its path (0..1) the shot gets; below 1 it ends in a wall or a roof. */
   stop: Float32Array;
-  /** Real flight: 1 = comes down where it was shot to. 0 = follows its target block (the old arrows). */
+  /** Real flight: 1 = flies on until it meets the ground, 2 = ends in a building. 0 = follows its target block (the old arrows). */
   loose: Uint8Array;
+  /** Real flight: from this point of its path on it is low enough to strike a standing man. */
+  low: Float32Array;
 
   constructor(cap: number) {
     cap = Math.max(16, cap);
@@ -58,7 +60,7 @@ export class ProjectilePool {
     this.target = new Int32Array(cap); this.slot = new Int32Array(cap);
     this.kind = new Uint8Array(cap); this.team = new Uint8Array(cap);
     this.skin = new Uint8Array(cap);
-    this.stop = new Float32Array(cap); this.loose = new Uint8Array(cap);
+    this.stop = new Float32Array(cap); this.loose = new Uint8Array(cap); this.low = new Float32Array(cap);
   }
 
   /** Double the room, keeping every projectile in flight. */
@@ -68,7 +70,7 @@ export class ProjectilePool {
     const i32 = (a: Int32Array) => { const b = new Int32Array(cap); b.set(a); return b; };
     const u8 = (a: Uint8Array) => { const b = new Uint8Array(cap); b.set(a); return b; };
     this.sx = f32(this.sx); this.sy = f32(this.sy); this.ex = f32(this.ex); this.ey = f32(this.ey);
-    this.t = f32(this.t); this.rate = f32(this.rate); this.arc = f32(this.arc); this.stop = f32(this.stop);
+    this.t = f32(this.t); this.rate = f32(this.rate); this.arc = f32(this.arc); this.stop = f32(this.stop); this.low = f32(this.low);
     this.target = i32(this.target); this.slot = i32(this.slot);
     this.kind = u8(this.kind); this.team = u8(this.team); this.skin = u8(this.skin); this.loose = u8(this.loose);
     this.cap = cap;
@@ -78,18 +80,19 @@ export class ProjectilePool {
   add(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number): number {
     const dist = Math.hypot(ex - sx, ey - sy);
     const f = FLIGHT[kind];
-    return this.put(kind, team, sx, sy, ex, ey, target, slot, 1 / Math.max(MIN_FLIGHT_MS, dist / f.speed), Math.min(MAX_ARC_PX, dist * f.arc), 1, 0);
+    return this.put(kind, team, sx, sy, ex, ey, target, slot, 1 / Math.max(MIN_FLIGHT_MS, dist / f.speed), Math.min(MAX_ARC_PX, dist * f.arc), 1, 0, 1);
   }
 
   /**
-   * A shot on its real path (lib/battle/ballistics.ts): comes down at (ex, ey) after `flightMs`, peaking `arcPx`
-   * above the ground, or ends in a building at `stop` of the way. Returns its index.
+   * A shot on its real path (lib/battle/ballistics.ts). It is back at the height it left the bow at (ex, ey) after
+   * `flightMs`, having peaked `arcPx` above that, and flies on, sinking, to `stop` of that stretch (above 1: the
+   * ground a little further on; `wall`: a building). From `low` on it can strike a man. Returns its index.
    */
-  addLoose(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number, flightMs: number, arcPx: number, stop: number): number {
-    return this.put(kind, team, sx, sy, ex, ey, target, slot, 1 / Math.max(1, flightMs), arcPx, stop, 1);
+  addLoose(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number, flightMs: number, arcPx: number, stop: number, low: number, wall: boolean): number {
+    return this.put(kind, team, sx, sy, ex, ey, target, slot, 1 / Math.max(1, flightMs), arcPx, stop, wall ? 2 : 1, low);
   }
 
-  private put(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number, rate: number, arc: number, stop: number, loose: number): number {
+  private put(kind: ProjectileKind, team: 0 | 1, sx: number, sy: number, ex: number, ey: number, target: number, slot: number, rate: number, arc: number, stop: number, loose: number, low: number): number {
     if (this.n >= this.cap) this.grow();
     const i = this.n++;
     this.sx[i] = sx; this.sy[i] = sy; this.ex[i] = ex; this.ey[i] = ey;
@@ -99,7 +102,7 @@ export class ProjectilePool {
     this.target[i] = target; this.slot[i] = slot;
     this.kind[i] = kind; this.team[i] = team;
     this.skin[i] = 0;
-    this.stop[i] = stop; this.loose[i] = loose;
+    this.stop[i] = stop; this.loose[i] = loose; this.low[i] = low;
     return i;
   }
 
@@ -113,7 +116,7 @@ export class ProjectilePool {
     this.target[i] = this.target[last]; this.slot[i] = this.slot[last];
     this.kind[i] = this.kind[last]; this.team[i] = this.team[last];
     this.skin[i] = this.skin[last];
-    this.stop[i] = this.stop[last]; this.loose[i] = this.loose[last];
+    this.stop[i] = this.stop[last]; this.loose[i] = this.loose[last]; this.low[i] = this.low[last];
   }
 }
 

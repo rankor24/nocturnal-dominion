@@ -60,6 +60,11 @@ export interface Formation {
   /** px. Ground melee runs the last RULES.chargeDistanceM metres. */
   chargePx: number;
   volleyCooldown: number;
+  /** Real shooting (`?fire=real`, lib/battle/simulation.ts): shots this block's archers owe, and ms since it last shot. */
+  fireDebt?: number;
+  fireIdle?: number;
+  /** Real shooting, set by the rules (lib/battle/live.ts): in range, but buildings hide the target. It walks on. */
+  noFire?: boolean;
 }
 
 
@@ -72,6 +77,15 @@ export const slotPosition = (f: Formation, slot: number, out: { x: number; y: nu
   const back = Math.floor(slot / f.files) * f.gapY;
   out.x = f.x - f.fy * lateral - f.fx * back;
   out.y = f.y + f.fx * lateral - f.fy * back;
+};
+
+/** The slot whose place (x, y) falls on, or -1 when the point is off the block's front or sides (it may be past the
+ *  last rank: the caller checks that a man stands there). The reverse of `slotPosition`. */
+export const slotAt = (f: Formation, x: number, y: number): number => {
+  const dx = x - f.x, dy = y - f.y;
+  const file = Math.round((-dx * f.fy + dy * f.fx) / f.gap + (f.files - 1) / 2);
+  const rank = Math.round(-(dx * f.fx + dy * f.fy) / f.gapY);
+  return file < 0 || file >= f.files || rank < 0 ? -1 : rank * f.files + file;
 };
 
 /*
@@ -299,7 +313,8 @@ export const stepFormations = (formations: Formation[], engaged: Int32Array, rou
     if (f.real && f.state !== 'ENGAGED') turnToward(f, target, ms);
 
     const isShooter = f.role !== 'MELEE';
-    const stopAt = isShooter ? f.range : f.contactPx;
+    // A shooter stops in range. Real shooting: one whose target is hidden by buildings walks on until it sees it.
+    const stopAt = isShooter && !f.noFire ? f.range : f.contactPx;
     f.contact = Math.max(0, dist - stopAt);
     if (dist <= stopAt) {
       f.state = isShooter ? 'HOLDING' : 'ENGAGED';

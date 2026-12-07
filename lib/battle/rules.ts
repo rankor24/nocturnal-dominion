@@ -52,6 +52,16 @@ export const RULES = {
   magicPowerWeight: 2,
   /** A shooter caught in melee fights hand to hand at this share of a melee regiment's strength. */
   shooterInMelee: 0.5,
+  /**
+   * Real shooting (`?fire=real`, lib/battle/motion.ts). A regiment shoots with the share of its lines of fire that
+   * get through (lib/battle/ballistics.ts). All three numbers are first GUESSES (agent, 2026-12-07), not Boris's:
+   *  - a shot raised over a roof is shot blind and comes down steep, so it counts this much of a flat shot;
+   *  - a regiment that can shoot along fewer than `fireHideShare` of its lines walks on to find its target, and stops
+   *    again once `fireSeeShare` of them are open (two numbers, so it does not dither at a corner).
+   */
+  lobAccuracy: 0.5,
+  fireHideShare: 0.2,
+  fireSeeShare: 0.35,
   /** Ground melee runs the last stretch to the enemy (metres) at this multiple of its marching pace. */
   chargeDistanceM: 40,
   chargeSpeedMult: 2,

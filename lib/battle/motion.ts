@@ -18,6 +18,7 @@ const url = typeof window !== 'undefined' ? new URLSearchParams(window.location.
 
 export const LINES_DEFAULT = false;
 export const STREET_FIX_DEFAULT = false;
+export const REAL_FIRE_DEFAULT = false;
 
 const lines = LINES_DEFAULT || url?.get('motion') === 'lines';
 /** `flow`: free walk (lib/battle/flowCrowd.ts): every soldier on foot walks the streets by himself and the rules measure
@@ -42,4 +43,15 @@ export const MOTION = {
    *  real-size battles; never in the game. */
   allDots: false,
   streetFix: STREET_FIX_DEFAULT || (url?.has('streetfix') ?? false),
+  /**
+   * Real shooting (Boris, 2026-12-07: "improve realism of archer firing and building blocking or firing over them").
+   * URL `?fire=real`. Off in the game until he has seen it.
+   *  - Picture (lib/battle/simulation.ts): every drawn archer looses by himself, about one arrow in ten seconds; each
+   *    shot flies its real path (lib/battle/ballistics.ts), flat when the way is clear, raised over a roof when it is
+   *    not; with a little aim error, so some come down short, long or in a wall. A man with no way to shoot holds.
+   *  - Rules (lib/battle/live.ts): a regiment shoots with the share of its lines of fire that are clear; shots raised
+   *    over a roof count less (RULES.lobAccuracy); a regiment that cannot see its target walks on until it can. This
+   *    changes results wherever buildings stand between shooters and their target. On open ground nothing changes.
+   */
+  realFire: REAL_FIRE_DEFAULT || url?.get('fire') === 'real',
 };
