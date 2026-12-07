@@ -28,6 +28,14 @@
         "--strictPort"
       ],
       "port": 3022
+    },
+    {
+      "name": "vfx-v2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "C:/Users/Boris/.claude/work/nd-vfx-v2/serve.py"
+      ],
+      "port": 3043
     }
   ]
 }
