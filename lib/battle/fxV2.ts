@@ -54,6 +54,8 @@ const DECAY_TONGUE = 0.014;
 /** Prototype seconds that one full life of each effect stands for. */
 export const CLOUD_SECONDS = 1.9;
 export const FLASH_SECONDS = 1.1;
+/** Size of the seraph flash against the prototype (flat view only). */
+const FLASH_K = 0.62;
 export const RING_SECONDS = 0.6;
 
 export const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -345,16 +347,22 @@ const drawImpactRing = (ctx: CanvasRenderingContext2D, ex: Explosion) => {
 
 /** The seraphim's flash: a white-gold burst, rays and two shock rings. */
 const drawFlash = (ctx: CanvasRenderingContext2D, ex: Explosion) => {
-  const u = 1 - ex.life, k = seedOf(ex.x, ex.y), F = (ex.maxRadius / 40) * S, dt = u * FLASH_SECONDS;
+  // FLASH_K: seen in the flat view at full prototype size the flash was about 200 px across (25 soldiers); 0.62 keeps it near the old 40 px radius.
+  const u = 1 - ex.life, k = seedOf(ex.x, ex.y), F = (ex.maxRadius / 40) * S * FLASH_K, dt = u * FLASH_SECONDS;
   const gold = '#fde68a', deep = '#f59e0b';
   glow(ctx, ex.x, ex.y, 85 * F, '#fff7d6', 1 - seg(dt, 0.1, 1.0));
   glow(ctx, ex.x, ex.y, 110 * F, deep, 0.5 * (1 - seg(dt, 0, 0.9)));
-  const ra = 1 - seg(dt, 0.1, 1.0), spin = dt * 0.35, grow = eo(seg(dt, 0, 0.25));
+  const ra = 1 - seg(dt, 0.1, 0.8), spin = dt * 0.35, grow = eo(seg(dt, 0, 0.25));
   ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = rgba('#fff0b8', 0.5 * ra);
+  // Rays fade to nothing at their tips (a flat fill read as a hard-edged pinwheel).
+  const rg = ctx.createRadialGradient(ex.x, ex.y, 0, ex.x, ex.y, Math.max(1, 125 * F * grow));
+  rg.addColorStop(0, rgba('#fffbe6', 0.85 * ra));
+  rg.addColorStop(0.45, rgba('#fff0b8', 0.3 * ra));
+  rg.addColorStop(1, rgba('#fff0b8', 0));
+  ctx.fillStyle = rg;
   ctx.beginPath();
   for (let i = 0; i < 14; i++) {
-    const an = (i / 14) * TAU + spin, L = (70 + 55 * h2(i, k)) * F * grow, wd = 0.035 + 0.05 * h2(i, 3);
+    const an = (i / 14) * TAU + spin + (h2(i, k + 5) - 0.5) * 0.25, L = (55 + 70 * h2(i, k)) * F * grow, wd = 0.02 + 0.035 * h2(i, 3);
     ctx.moveTo(ex.x, ex.y);
     ctx.lineTo(ex.x + Math.cos(an - wd) * L, ex.y + Math.sin(an - wd) * L);
     ctx.lineTo(ex.x + Math.cos(an + wd) * L, ex.y + Math.sin(an + wd) * L);
@@ -522,13 +530,15 @@ export const updateAndDrawEffectsV2 = (ctx: CanvasRenderingContext2D, fx: Battle
     ctx.globalAlpha = 1;
   }
 
-  let clouds = 0;
-  for (const ex of fx.explosions) if (ex.type === 'CLOUD') clouds++;
+  let clouds = 0, flashes = 0;
+  for (const ex of fx.explosions) { if (ex.type === 'CLOUD') clouds++; else if (ex.type === 'FLASH') flashes++; }
   const lod = clouds > 24 ? 2 : clouds > 8 ? 1 : 0;
+  // Many seraphim striking at once: each flash gets fainter so the light adds up to a glow, not a white screen.
+  const flashAlpha = Math.min(1, 2.4 / Math.sqrt(Math.max(1, flashes)));
   for (const ex of fx.explosions) {
     if (ex.life <= 0) continue;
     if (ex.type === 'CLOUD') drawBlast(ctx, ex, lod > 0 ? 1 : 0);
-    else if (ex.type === 'FLASH') drawFlash(ctx, ex);
+    else if (ex.type === 'FLASH') { ctx.globalAlpha = flashAlpha; drawFlash(ctx, ex); ctx.globalAlpha = 1; }
     else drawImpactRing(ctx, ex);
   }
   ctx.globalAlpha = 1;
