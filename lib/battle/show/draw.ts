@@ -5,8 +5,8 @@
  * ground (circles squashed by the camera tilt) and anything with height rises straight up the screen.
  */
 import type { ProjectilePool } from '../effects';
-import { CHARGE_S, SPELLS, THEMES, type Theme } from './defs';
-import { novaRadius } from './direct';
+import { CHARGE_S, spellDef } from '../spells';
+import { THEMES, type Theme } from './defs';
 import type { Act, Cast, Pt, ShowState } from './state';
 
 export interface View {
@@ -217,7 +217,7 @@ const castCircle = (ctx: Ctx, th: Theme, x: number, y: number, rx: number, ry: n
 
 const drawCast = (ctx: Ctx, view: View, c: Cast, arrows: ProjectilePool | null) => {
   const th = THEMES[c.theme];
-  const T = c.t, end = SPELLS.find(s => s.id === c.spell)!.seconds, out = 1 - seg(T, end - 0.45, end);
+  const T = c.t, def = spellDef(c.spell), end = def.seconds, out = 1 - seg(T, end - 0.45, end);
   const ppm = view.ppm * c.scale;
   /** Base size of one piece, px. */
   const u = Math.max(1.8, Math.min(9, ppm * 0.55));
@@ -255,11 +255,13 @@ const drawCast = (ctx: Ctx, view: View, c: Cast, arrows: ProjectilePool | null) 
       for (let i = 0; i < 4; i++) { const m = alongField(lerp(8, distM + 14, (i + 0.5) / 4)), p = view.p(m.x, m.y); impact(ctx, th, p[0], p[1], fr1(dt * 1.6 + i * 0.27) * 0.6, 2.6 * ppm * a * seg(head, i / 4, (i + 1) / 4), c.seed + i, 6); }
     }
   } else if (c.spell === 'nova') {
-    const rM = novaRadius(c) / (c.metre * c.scale), k = seg(dt, 0, 0.85), r = rM * eo(k) * ppm, a = (1 - seg(dt, 0.75, 1.5));
+    const k = seg(dt, 0, 0.85), r = def.reachM * eo(k) * ppm, a = (1 - seg(dt, 0.75, 1.5));
+    const toSpot = (v: number): [number, number] => [lerp(hand[0], to[0], v), lerp(hand[1], to[1], v) - Math.sin(Math.PI * v) * up(7)];
+    if (dt >= -0.25 && dt < 0.1) { const s = cl((dt + 0.25) / 0.3); blob(ctx, th, toSpot(s)[0], toSpot(s)[1], u * 2, 1, T); }
     if (dt >= 0 && a > 0) {
-      const circle = (v: number): [number, number] => [from[0] + Math.cos(v * TAU) * r, from[1] + Math.sin(v * TAU) * r * view.squash];
-      stain(ctx, th, from[0], from[1], r * 0.8, r * 0.8 * view.squash, 0.5 * out, c.seed);
-      ring(ctx, from[0], from[1], r * 0.86, r * 0.86 * view.squash, th.mid, 0.6 * a, u * 1.4);
+      const circle = (v: number): [number, number] => [to[0] + Math.cos(v * TAU) * r, to[1] + Math.sin(v * TAU) * r * view.squash];
+      stain(ctx, th, to[0], to[1], r * 0.8, r * 0.8 * view.squash, 0.5 * out, c.seed);
+      ring(ctx, to[0], to[1], r * 0.86, r * 0.86 * view.squash, th.mid, 0.6 * a, u * 1.4);
       stream(ctx, th, circle, 0, 1, u * 1.8, a, T, 7, TAU * r, 0.35);
       const n = Math.min(80, Math.ceil((TAU * r) / (u * 3.2)));
       for (let i = 0; i < n; i++) {
@@ -268,9 +270,9 @@ const drawCast = (ctx: Ctx, view: View, c: Cast, arrows: ProjectilePool | null) 
         mote(ctx, th, p[0], p[1] - h, u * (0.8 + 0.5 * h2(i, 4)), -Math.PI / 2 + (h2(i, 5) - 0.5), a, i, T);
       }
     }
-    impact(ctx, th, from[0], from[1], dt, 4 * ppm, c.seed, 14);
+    impact(ctx, th, to[0], to[1], dt, 4 * ppm, c.seed, 14);
   } else if (c.spell === 'storm') {
-    const grow = seg(T, 1.0, 1.5), a = grow * (1 - seg(T, 3.3, 3.8)), R = 12 * ppm, top = up(18);
+    const grow = seg(T, 1.0, 1.5), a = grow * (1 - seg(T, 3.3, 3.8)), R = def.reachM * ppm, top = up(18);
     const k = T - CHARGE_S;
     const rise = (v: number): [number, number] => [lerp(hand[0], to[0], v), lerp(hand[1], to[1] - top, v) - Math.sin(Math.PI * v) * up(8)];
     if (k >= 0 && k < 0.7) stream(ctx, th, rise, Math.max(0, k / 0.4 - 0.7), Math.min(1, k / 0.4), u * 1.2, 1 - seg(k, 0.4, 0.7), T, 9, Math.hypot(to[0] - hand[0], to[1] - hand[1]) + top, 1);
@@ -335,24 +337,24 @@ const drawCast = (ctx: Ctx, view: View, c: Cast, arrows: ProjectilePool | null) 
     glow(ctx, from[0], from[1] - up(1), 7 * ppm * (1 + 0.1 * Math.sin(T * 12)), th.hot, 0.6 * fed);
     for (let i = 0; i < 8; i++) { const ph = fr1(h2(i, c.seed) + T * 1.1); mote(ctx, th, from[0] + (h2(i, 3) - 0.5) * 8 * ppm, from[1] - ph * up(7), u * 0.8, -Math.PI / 2, fed * (1 - ph), i, T); }
   } else {
-    const a = seg(T, 0.5, CHARGE_S) * (1 - seg(T, 3.5, 3.95)), R = 9 * ppm * (0.85 + 0.15 * eo(seg(T, 0.5, 1.1))), H = R * 0.85, cy = from[1];
+    const a = seg(T, 0.5, CHARGE_S) * (1 - seg(T, end - 0.5, end - 0.05)), R = def.reachM * ppm * (0.85 + 0.15 * eo(seg(T, 0.5, 1.1))), H = R * 0.6, cy = to[1], wx = to[0];
     if (a > 0) {
       ctx.save(); ctx.globalAlpha *= a;
-      const g = ctx.createRadialGradient(from[0], cy - H * 0.4, R * 0.3, from[0], cy - H * 0.3, R * 1.05);
+      const g = ctx.createRadialGradient(wx, cy - H * 0.4, R * 0.3, wx, cy - H * 0.3, R * 1.05);
       g.addColorStop(0, rgba(th.mid, 0.05)); g.addColorStop(0.8, rgba(th.mid, 0.28)); g.addColorStop(1, rgba(th.hot, 0.5));
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(from[0], cy, R, H, 0, Math.PI, TAU); ctx.ellipse(from[0], cy, R, R * view.squash * 0.7, 0, 0, Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(wx, cy, R, H, 0, Math.PI, TAU); ctx.ellipse(wx, cy, R, R * view.squash * 0.7, 0, 0, Math.PI); ctx.fill();
       ctx.restore();
-      ring(ctx, from[0], cy, R, R * view.squash * 0.7, th.hot, 0.95 * a, 2);
+      ring(ctx, wx, cy, R, R * view.squash * 0.7, th.hot, 0.95 * a, 2);
       ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(th.core, 0.8 * a); ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(from[0], cy, R, H, 0, Math.PI, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(wx, cy, R, H, 0, Math.PI, TAU); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < 22; i++) { const an = (i / 22) * TAU + T * 1.5, high = h2(i, c.seed) * 0.8; mote(ctx, th, from[0] + Math.cos(an) * R * Math.sqrt(1 - high * high), cy + Math.sin(an) * R * view.squash * 0.6 - high * H, u * 0.9, an + Math.PI / 2, a * (Math.sin(an) > 0 ? 1 : 0.5), i, T); }
+      for (let i = 0; i < 22; i++) { const an = (i / 22) * TAU + T * 1.5, high = h2(i, c.seed) * 0.8; mote(ctx, th, wx + Math.cos(an) * R * Math.sqrt(1 - high * high), cy + Math.sin(an) * R * view.squash * 0.6 - high * H, u * 0.9, an + Math.PI / 2, a * (Math.sin(an) > 0 ? 1 : 0.5), i, T); }
       // Enemy missiles reaching the shield spark on it (they still fall as the rules decide).
       if (arrows) for (let i = 0, shown = 0; i < arrows.n && shown < 10; i++) {
         if (arrows.team[i] !== 1) continue;
         const k = arrows.t[i], x = lerp(arrows.sx[i], arrows.ex[i], k), y = lerp(arrows.sy[i], arrows.ey[i], k);
-        const p = view.p(x, y), dd = Math.hypot(p[0] - from[0], (p[1] - cy) / Math.max(0.4, view.squash));
+        const p = view.p(x, y), dd = Math.hypot(p[0] - wx, (p[1] - cy) / Math.max(0.4, view.squash));
         if (dd > R * 0.8 && dd < R * 1.2) { impact(ctx, th, p[0], p[1] - H * 0.4, 0.1, u * 2, i, 5); shown++; }
       }
     }

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArmyStack, FACTION_COLORS, FactionId, GraphicsQuality, TerritoryTier } from '../../types';
 import { useGameStore } from '../../store/gameStore';
 import { MapBattleView } from '../battle/MapBattleView';
+import { SpellBar, useSpellCasting } from '../battle/SpellBar';
+import { FX_V2 } from '../../lib/battle/fxLook';
 import { makeField, geometryOf, Battlefield, fitZoom, suggestFieldSize } from '../../lib/battle/battlefield';
 import { autoHostDeploy, suggestHostField, toEngine } from '../../lib/battle/host';
 import { autoDeploy } from '../../lib/battle/deploy';
@@ -480,6 +482,10 @@ export const MapBattlePage = () => {
     };
   }, [snapshot, stepManual, fight, stepTicks, camera]);
 
+  // Hero spells (switched on with ?fx=v2), as in the game's battle screen.
+  const casting = FX_V2 && phase === 'COMBAT' && live && !live.ended ? live : null;
+  const spells = useSpellCasting(casting);
+
   const player = now?.player ?? armies.player;
   const enemy = now?.enemy ?? armies.enemy;
   const b = live;
@@ -493,9 +499,14 @@ export const MapBattlePage = () => {
         phase={phase} deploymentPositions={engine.positions} onUpdatePosition={() => {}} engagements={now?.engagements ?? []}
         playbackSpeed={speed} routingTeam={null} selectedUid={null} onSelectStack={() => {}} field={field}
         editingField={editing} onGround={onGround} ruins={NO_RUINS} battleRuins={now?.ruins ?? NO_RUINS} ground={ground}
-        liveSim={live?.sim ?? null} shapes={engine.shapes}
+        liveSim={live?.sim ?? null} shapes={engine.shapes} aim={spells.aim}
       />
       <canvas ref={trailsCanvas} className="absolute inset-0 w-full h-full pointer-events-none z-10" />
+      {casting && (
+        <div className="absolute bottom-14 left-0 right-0 z-20 flex justify-center px-2 pointer-events-none">
+          <div className="pointer-events-auto max-w-full"><SpellBar battle={casting} armed={spells.armed} onArm={spells.setArmed} /></div>
+        </div>
+      )}
       {preparing && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 pointer-events-none">
           <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-black/90 border border-gray-700 text-sm text-yellow-400 shadow-xl">

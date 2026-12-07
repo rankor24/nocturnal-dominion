@@ -10,7 +10,5 @@ export const FX_V2_DEFAULT = false;
 
 export const FX_V2: boolean = FX_V2_DEFAULT || url?.get('fx') === 'v2';
 
-/** With fx=v2: `hero=test` lets spells be seen in an army with no hero; `spell=` and `theme=` hold one of each. */
-export const HERO_TEST: boolean = url?.get('hero') === 'test';
-export const SPELL_PICK: string | null = url?.get('spell') ?? null;
+/** With fx=v2: `theme=` shows hero spells in another look than your lord's. */
 export const THEME_PICK: string | null = url?.get('theme') ?? null;

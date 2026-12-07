@@ -6,6 +6,8 @@ import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
 import { MOTION } from './motion';
 import { FX_V2 } from './fxLook';
+import { castOrigin, CHARGE_S, DRAIN_RAISE, Pt as Spot, SpellDef, SpellGeom, SpellId, spellDef, spellScale, touches, WARD_CUT } from './spells';
+import type { Cast } from './show/state';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
@@ -135,6 +137,21 @@ const clone = (army: ArmyStack[]) => army.map(s => ({ ...s, upgrades: [...(s.upg
 const total = (army: ArmyStack[]) => army.reduce((a, s) => a + Math.max(0, s.count), 0);
 const nameOf = (s: ArmyStack) => UNIT_DEFINITIONS[s.defId]?.name ?? s.defId;
 
+/** A hero spell in progress. */
+interface ActiveSpell {
+  def: SpellDef;
+  geom: SpellGeom;
+  tick0: number;
+  bite: number;
+  /** Hit points it has taken so far, counted against its cap. */
+  spent: number;
+  /** Men it has killed, and men it has raised. */
+  men: number;
+  raised: number;
+  /** Its drawing, when the battle is being watched. */
+  picture: Cast | null;
+}
+
 export class LiveBattle {
   readonly sim = new BattleSim();
   readonly armies: Record<Team, ArmyStack[]>;
@@ -147,6 +164,7 @@ export class LiveBattle {
 
   private readonly rng: Rng;
   private readonly initialHp = new Map<string, number>();
+  private readonly enemyStartHp: number;
   private readonly initialUnits: Record<Team, number>;
   /** The army stack each regiment (by formation index) stands for. */
   private readonly stackOf: ArmyStack[];
@@ -154,6 +172,7 @@ export class LiveBattle {
   /** Metres per px of the field, across and along. */
   private readonly mx: number;
   private readonly my: number;
+  private readonly fieldWidth: number;
   private result: LiveResult | null = null;
   /** Routes round buildings and water; null on an open field. */
   readonly nav: Nav | null;
@@ -167,11 +186,13 @@ export class LiveBattle {
     this.armies = { PLAYER: clone(o.player), ENEMY: clone(o.enemy) };
     this.initialArmies = { PLAYER: clone(o.player), ENEMY: clone(o.enemy) };
     [...this.armies.PLAYER, ...this.armies.ENEMY].forEach(s => this.initialHp.set(s.uid, s.totalHp));
+    this.enemyStartHp = this.armies.ENEMY.reduce((a, s) => a + s.totalHp, 0);
     this.initialUnits = { PLAYER: total(this.armies.PLAYER), ENEMY: total(this.armies.ENEMY) };
     const q = BATTLE_QUALITY[o.quality];
     const field = o.field ?? DEFAULT_FIELD;
     this.mx = field.mPerPx;
     this.my = field.mPerPx;
+    this.fieldWidth = field.widthPx;
     this.real = !!o.shapes;
     this.sim.spawn({
       playerArmy: this.armies.PLAYER, enemyArmy: this.armies.ENEMY, positions: o.positions, mPerPx: field.mPerPx,
@@ -359,6 +380,154 @@ export class LiveBattle {
     return along < -b.d * 0.5 ? ATTACK.REAR : ATTACK.FRONT;
   }
 
+  // ------------------------------------------------------------------ hero spells (lib/battle/spells.ts)
+  // Only a player's tap casts one. Auto-resolve, FINISH and the forecast never cast; a spell already in flight still lands.
+
+  private spells: ActiveSpell[] = [];
+  private readonly readyAt = new Map<SpellId, number>();
+  private casts = 0;
+
+  /** Battle seconds until the spell can be cast again (0 = ready). */
+  cooldownOf(id: SpellId): number {
+    return Math.max(0, ((this.readyAt.get(id) ?? 0) - this.tick) * RULES.tickMs / 1000);
+  }
+
+  /** The lord's spot for a cast at `to`: his own unit if he has one in the army, else your block nearest the spot. */
+  castGeometry(to: Spot): SpellGeom | null {
+    const forms = this.sim.formations;
+    let stand: Spot | null = null, best = Infinity;
+    for (let i = 0; i < forms.length; i++) {
+      const f = forms[i];
+      if (f.team !== 'PLAYER' || !this.alive(i)) continue;
+      const r = this.rect(f);
+      const mid = { x: r.x - r.fx * r.d / 2, y: r.y - r.fy * r.d / 2 };
+      const score = f.defId === 'vampire_lord_hero' ? -1 : Math.hypot(mid.x - to.x, mid.y - to.y) + (f.isFlying ? 1e6 : 0);
+      if (score < best) { best = score; stand = mid; }
+    }
+    if (!stand) return null;
+    const metre = 1 / this.mx;
+    const scale = spellScale(this.fieldWidth, this.mx);
+    return { from: castOrigin(stand, to, metre, scale), to: { x: to.x, y: to.y }, metre, scale };
+  }
+
+  /** Cast at a spot on the field (field px). False when it is still cooling down or nobody is left to cast. */
+  cast(id: SpellId, x: number, y: number, theme = 0): boolean {
+    if (this.ended || this.cooldownOf(id) > 0) return false;
+    const geom = this.castGeometry({ x, y });
+    if (!geom) return false;
+    const def = spellDef(id);
+    const seed = ++this.casts;
+    let picture: Cast | null = null;
+    if (this.sim.fx.show) {
+      // Drain pulls from spots spread over its circle.
+      const sources = id !== 'drain' ? [] : Array.from({ length: 9 }, (_, i) => {
+        const r = def.reachM * geom.metre * geom.scale * Math.sqrt((i + 0.5) / 9);
+        return { x: x + Math.cos(i * 2.4) * r, y: y + Math.sin(i * 2.4) * r };
+      });
+      picture = { spell: id, theme, t: 0, ...geom, sources, hits: [], seed };
+      this.sim.fx.show.casts.push(picture);
+    }
+    this.spells.push({ def, geom, tick0: this.tick, bite: 0, spent: 0, men: 0, raised: 0, picture });
+    this.readyAt.set(id, this.tick + Math.round((def.cooldown * 1000) / RULES.tickMs));
+    return true;
+  }
+
+  /** Share of a block's ground under the spell at that moment. */
+  private covered(s: ActiveSpell, bite: number, r: Rect): number {
+    let hit = 0;
+    for (let i = 0; i < 16; i++) {
+      const u = ((i + 0.5) / 16 - 0.5) * r.w;
+      for (let j = 0; j < 8; j++) {
+        const v = ((j + 0.5) / 8) * r.d;
+        if (touches(s.def.id, s.geom, bite, r.x - r.fy * u - r.fx * v, r.y + r.fx * u - r.fy * v)) hit++;
+      }
+    }
+    return hit / 128;
+  }
+
+  /** This tick's spell damage added to the blows (and the ward's shelter taken off them). */
+  private strikeSpells(rects: Rect[], dmgTo: Float64Array, hits: { a: number; t: number; dmg: number }[]) {
+    const forms = this.sim.formations;
+    const struck: { spell: ActiveSpell; bite: number; t: number; dmg: number }[] = [];
+    for (const s of this.spells) {
+      const age = ((this.tick - s.tick0) * RULES.tickMs) / 1000;
+      if (s.def.id === 'ward') {
+        if (age < CHARGE_S) continue;
+        for (let t = 0; t < forms.length; t++) {
+          if (forms[t].team !== 'PLAYER' || !this.alive(t)) continue;
+          const keep = 1 - WARD_CUT * this.covered(s, 0, rects[t]);
+          if (keep >= 1) continue;
+          dmgTo[t] *= keep;
+          for (const h of hits) if (h.t === t) h.dmg *= keep;
+        }
+        continue;
+      }
+      while (s.bite < s.def.bites.length && age >= s.def.bites[s.bite]) {
+        const bite = s.bite++;
+        const share = s.def.lethality / (s.def.sweep ? 1 : s.def.bites.length);
+        const first = struck.length;
+        let total = 0;
+        for (let t = 0; t < forms.length; t++) {
+          if (forms[t].team !== 'ENEMY' || !this.alive(t)) continue;
+          const dmg = this.stackOf[t].totalHp * this.covered(s, bite, rects[t]) * share;
+          if (dmg <= 0) continue;
+          total += dmg;
+          struck.push({ spell: s, bite, t, dmg });
+        }
+        // Never more than the cast's share of the enemy army; what one moment leaves unused carries to the next.
+        const allowed = Math.max(0, (s.def.cap * this.enemyStartHp * (bite + 1)) / s.def.bites.length - s.spent);
+        const trim = total > allowed ? allowed / total : 1;
+        for (let n = first; n < struck.length; n++) {
+          struck[n].dmg *= trim;
+          dmgTo[struck[n].t] += struck[n].dmg;
+        }
+        s.spent += total * trim;
+      }
+    }
+    return struck;
+  }
+
+  /** Drain: put some of the taken life back into your own fallen, never above the strength you came with. */
+  private raiseDead(hp: number): number {
+    const forms = this.sim.formations;
+    const missing = forms.map((f, i) => (f.team === 'PLAYER' && this.alive(i)
+      ? Math.max(0, (this.initialHp.get(f.uid) ?? 0) - this.stackOf[i].totalHp) : 0));
+    const all = missing.reduce((a, b) => a + b, 0);
+    if (all <= 0) return 0;
+    const give = Math.min(1, hp / all);
+    let men = 0;
+    for (let i = 0; i < forms.length; i++) {
+      if (missing[i] <= 0) continue;
+      const s = this.stackOf[i];
+      const before = s.count;
+      s.totalHp = Math.min(this.initialHp.get(s.uid)!, s.totalHp + missing[i] * give);
+      s.count = Math.max(before, Math.min(Math.round(this.startCount[i]), Math.ceil(s.totalHp / unitHp(s))));
+      men += s.count - before;
+    }
+    return men;
+  }
+
+  /** Count what each spell did this tick, tell the picture where to drop men, and close spells that are over. */
+  private settleSpells(struck: { spell: ActiveSpell; bite: number; t: number; dmg: number }[], killsOf: Float64Array, dmgTo: Float64Array, log: CombatLogEntry[]) {
+    const forms = this.sim.formations;
+    const falls: { uid: string; kills: number; spell: ActiveSpell; bite: number }[] = [];
+    for (const h of struck) {
+      const kills = dmgTo[h.t] > 0 ? Math.round((killsOf[h.t] * h.dmg) / dmgTo[h.t]) : 0;
+      h.spell.men += kills;
+      if (kills > 0) falls.push({ uid: forms[h.t].uid, kills, spell: h.spell, bite: h.bite });
+      if (h.spell.def.id === 'drain') h.spell.raised += this.raiseDead(h.dmg * DRAIN_RAISE);
+    }
+    this.spells = this.spells.filter(s => {
+      const age = ((this.tick - s.tick0) * RULES.tickMs) / 1000;
+      if (age < s.def.seconds) return true;
+      if (s.def.id !== 'ward') {
+        log.push({ tick: this.tick, type: 'info', message: `Your lord's ${s.def.name} cuts down ${s.men.toLocaleString('en-US')}${s.raised > 0 ? ` and raises ${s.raised.toLocaleString('en-US')} of your fallen` : ''}.` });
+      }
+      return false;
+    });
+    return falls;
+  }
+
   // ------------------------------------------------------------------ one tick
 
   /** Advance one tick (RULES.tickMs). `draw` = feed the soldiers on the map (off for auto-resolve). */
@@ -512,6 +681,8 @@ export class LiveBattle {
       }
     }
 
+    const struck = this.spells.length ? this.strikeSpells(rects, dmgTo, hits) : [];
+
     const lost: Record<Team, number> = { PLAYER: 0, ENEMY: 0 };
     const destroyed: Record<Team, number> = { PLAYER: 0, ENEMY: 0 };
     const killsOf = new Float64Array(n);
@@ -539,6 +710,8 @@ export class LiveBattle {
         as.totalHp = Math.min(as.count * unitHp(as), as.totalHp + h.dmg * RULES.lifestealRatio);
       }
     }
+    const falls = this.spells.length ? this.settleSpells(struck, killsOf, dmgTo, log) : [];
+
     // Each block shrinks with its head-count at once (the drawn soldiers catch up over the next frames), and a destroyed
     // regiment leaves the field: no ghost block keeps blocking or holding anyone.
     for (let i = 0; i < n; i++) {
@@ -592,6 +765,12 @@ export class LiveBattle {
     // Feed the picture: the soldiers die as the counts fall, at the front of the blocks that are hit.
     if (draw || this.ended) {
       this.sim.queueLosses(this.armies.PLAYER, this.armies.ENEMY);
+      // The men a spell killed fall where it hit, not at the front.
+      for (const f of falls) {
+        const v = this.sim.stacks.get(f.uid);
+        if (!f.spell.picture || !v || v.initialCount <= 0) continue;
+        this.sim.fx.show!.falls.push({ uid: f.uid, n: Math.max(1, Math.round((f.kills * v.total) / v.initialCount)), cast: f.spell.picture, bite: f.bite });
+      }
       this.sim.setEngagements(this.ended ? [] : engagements);
     }
     if (!draw) return null;

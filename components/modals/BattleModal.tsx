@@ -12,6 +12,8 @@ import { ArmyStrengthPanel } from '../battle/ArmyStrengthPanel';
 import { BattleLogDrawer } from '../battle/BattleLogDrawer';
 import { StackInfoCard } from '../battle/StackInfoCard';
 import { DeployTray } from '../battle/DeployTray';
+import { SpellBar, useSpellCasting } from '../battle/SpellBar';
+import { FX_V2 } from '../../lib/battle/fxLook';
 
 export const BattleModal = () => {
     const {
@@ -57,6 +59,10 @@ export const BattleModal = () => {
         : undefined), [handDeploy, pieces, enemyPlaces, selectedPieces, selectPieces, placeSelected, movePiece]);
     // On the map the fight is simulated live; on the flat canvas it is pre-computed by the calculator.
     useEffect(() => { if (isActive) setLiveMode(useMap); }, [isActive, useMap, setLiveMode]);
+
+    // Hero spells (switched on with ?fx=v2): only in a live fight, which is the map view.
+    const casting = FX_V2 && useMap && isFighting && battleOutcome === 'NONE' ? live : null;
+    const spells = useSpellCasting(casting);
 
     const [viewingLog, setViewingLog] = useState(false);
     const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
@@ -245,6 +251,7 @@ export const BattleModal = () => {
                         target={territory ? { lat: territory.lat, lng: territory.lng } : null}
                         liveSim={live?.sim ?? null}
                         deploy={deploy}
+                        aim={spells.aim}
                     />
                 )}
                 {handDeploy && <DeployTray />}
@@ -286,8 +293,9 @@ export const BattleModal = () => {
             {renderResultScreen()}
 
             {/* Controls Bar */}
-            <div className={`absolute bottom-0 left-0 right-0 z-20 px-2 pt-6 pb-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent flex justify-center pointer-events-none ${battleOutcome !== 'NONE' ? 'hidden' : ''}`}>
-                <div className="pointer-events-auto"><BattleControls onToggleLog={() => setViewingLog(v => !v)} logOpen={viewingLog} choosingField={useMap && !fieldConfirmed} /></div>
+            <div className={`absolute bottom-0 left-0 right-0 z-20 px-2 pt-6 pb-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent flex flex-col items-center gap-2 pointer-events-none ${battleOutcome !== 'NONE' ? 'hidden' : ''}`}>
+                {casting && <div className="pointer-events-auto max-w-full"><SpellBar battle={casting} armed={spells.armed} onArm={spells.setArmed} /></div>}
+                <div className="pointer-events-auto max-w-full"><BattleControls onToggleLog={() => setViewingLog(v => !v)} logOpen={viewingLog} choosingField={useMap && !fieldConfirmed} /></div>
             </div>
         </div>
     );

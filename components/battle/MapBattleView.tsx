@@ -17,7 +17,9 @@ import type { GroundData } from '../../lib/battle/ground';
 import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { FX_V2 } from '../../lib/battle/fxLook';
+import { outline } from '../../lib/battle/spells';
 import { ShowOverlay } from './ShowOverlay';
+import type { SpellAim } from './SpellBar';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
 import { facingOf, footprintM, HostPlace, PieceShape } from '../../lib/battle/host';
 import { DeployPiece, pieceContains, pieceCorners, placeAlong } from '../../lib/battle/pieces';
@@ -75,6 +77,8 @@ interface Props {
     onPlace: (a: { x: number; y: number }, b: { x: number; y: number }) => void;
     onMove: (id: string, xM: number, yM: number) => void;
   };
+  /** A hero spell is picked (components/battle/SpellBar.tsx): the pointer shows its reach and a tap casts it. */
+  aim?: SpellAim | null;
 }
 
 const TIME_BASE_SPEED = 0.3;
@@ -104,7 +108,7 @@ export const MapBattleView = ({
   playerArmy, enemyArmy, isPaused, playerColor, enemyColor, phase, deploymentPositions, onUpdatePosition,
   engagements, playbackSpeed, routingTeam, selectedUid, onSelectStack, field, liveSim = null,
   editingField = false, onFieldChange, target = null, onGround, scoutNonce = 0,
-  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null, shapes, deploy,
+  ruins = NO_RUINS, battleRuins = NO_RUINS, ground = null, shapes, deploy, aim = null,
 }: Props) => {
   // The simulation grid laid on this field (lib/battle/movement.ts FieldGeometry): px across, px deep, metres per px.
   const W = field.place.fieldWidth;
@@ -173,6 +177,12 @@ export const MapBattleView = ({
       map.addSource('deploy-draft', { type: 'geojson', data: EMPTY_FEATURES });
       map.addLayer({ id: 'deploy-draft-fill', type: 'fill', source: 'deploy-draft', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#facc15', 'fill-opacity': 0.25 } });
       map.addLayer({ id: 'deploy-draft-line', type: 'line', source: 'deploy-draft', paint: { 'line-color': '#facc15', 'line-width': 2.5, 'line-dasharray': [2, 1] } });
+      if (FX_V2) {
+        // The ground a picked spell will reach, under the soldiers.
+        map.addSource('spell-aim', { type: 'geojson', data: EMPTY_FEATURES });
+        map.addLayer({ id: 'spell-aim-fill', type: 'fill', source: 'spell-aim', paint: { 'fill-color': '#fde68a', 'fill-opacity': 0.22 } });
+        map.addLayer({ id: 'spell-aim-line', type: 'line', source: 'spell-aim', paint: { 'line-color': '#fde68a', 'line-width': 2 } });
+      }
       const layer = createMapBattleLayer('battle');
       layerRef.current = layer;
       map.addLayer(layer);
@@ -600,6 +610,40 @@ export const MapBattleView = ({
       window.removeEventListener('mouseup', onUp);
     };
   }, [ready]);
+
+  // ---- combat: aiming a hero spell ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !aim) return;
+    const source = () => map.getSource('spell-aim') as maplibregl.GeoJSONSource | undefined;
+    /** The field spot under the pointer, kept on the field. */
+    const spot = (e: maplibregl.MapMouseEvent) => {
+      const p = mappingRef.current.fromLngLat(e.lngLat.lng, e.lngLat.lat);
+      return { x: Math.max(0, Math.min(live.current.W, p.x)), y: Math.max(0, Math.min(live.current.H, p.y)) };
+    };
+    const show = (e: maplibregl.MapMouseEvent) => {
+      const p = spot(e);
+      const g = aim.geometry(p.x, p.y);
+      if (!g) return;
+      const ring = outline(aim.spell, g).map(q => mappingRef.current.toLngLat(q.x, q.y));
+      source()?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } });
+    };
+    const tap = (e: maplibregl.MapMouseEvent) => {
+      const p = spot(e);
+      aim.cast(p.x, p.y);
+    };
+    map.on('mousemove', show);
+    map.on('click', tap);
+    map.getCanvas().style.cursor = 'crosshair';
+    return () => {
+      map.off('mousemove', show);
+      map.off('click', tap);
+      // The map may already be gone when the battle screen closes.
+      if (mapRef.current !== map) return;
+      source()?.setData(EMPTY_FEATURES);
+      map.getCanvas().style.cursor = '';
+    };
+  }, [ready, aim]);
 
   // ---- combat: spawn the soldiers when the fight starts ----
   useEffect(() => {

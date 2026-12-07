@@ -1,7 +1,8 @@
 /**
- * What the show layer can draw: ten hero-spell themes, seven spell shapes and each unit's own attack.
- * Ported from the proposal page (docs/prototypes/battle-vfx-v2.html). Picture only: nothing here has damage numbers.
+ * What the show layer can draw: ten hero-spell themes and each unit's own attack.
+ * Ported from the proposal page (docs/prototypes/battle-vfx-v2.html). Picture only: spell damage lives in ../spells.ts.
  */
+import { THEME_PICK } from '../fxLook';
 
 export interface Theme {
   id: string;
@@ -32,26 +33,14 @@ export const THEMES: Theme[] = [
   { id: 'plague', name: 'Plague', hot: '#b8e02a', mid: '#6a9a12', deep: '#263a08', core: '#f0ffb0', smoke: '#1a220c', mote: 'bubble', body: 'liquid', kill: 'ash', grav: 0.35 },
 ];
 
-export type SpellId = 'bolt' | 'lance' | 'nova' | 'storm' | 'erupt' | 'drain' | 'ward';
-export interface SpellDef {
-  id: SpellId;
-  name: string;
-  /** Seconds the whole spell is on screen. */
-  seconds: number;
-  /** Most dots it may be seen to kill (only deaths the rules already owe that block). */
-  dots: number;
-}
-export const SPELLS: SpellDef[] = [
-  { id: 'bolt', name: 'Bolt', seconds: 2.6, dots: 16 },
-  { id: 'lance', name: 'Lance', seconds: 3.2, dots: 24 },
-  { id: 'nova', name: 'Nova', seconds: 3.0, dots: 30 },
-  { id: 'storm', name: 'Storm', seconds: 4.2, dots: 36 },
-  { id: 'erupt', name: 'Eruption', seconds: 3.4, dots: 26 },
-  { id: 'drain', name: 'Drain', seconds: 3.8, dots: 20 },
-  { id: 'ward', name: 'Ward', seconds: 4.0, dots: 0 },
-];
-/** Seconds the hero gathers the spell before it goes. */
-export const CHARGE_S = 0.9;
+/** The look of each lord's spells (Boris, 2026-12-07: the Raven Lord gets black shadow). */
+export const LORD_THEME: Record<string, string> = { blood_lord: 'blood', cold_lord: 'ice', cannibal_cook: 'blades', raven_lord: 'dark' };
+
+/** Index into THEMES for a lord; `?theme=` overrides it for looking at the others. */
+export const themeFor = (lordId: string): number => {
+  const id = THEME_PICK ?? LORD_THEME[lordId] ?? 'blood';
+  return Math.max(0, THEMES.findIndex(t => t.id === id));
+};
 
 /** A unit's own attack, drawn over the front rank while its block is locked in melee. */
 export interface Swing {
