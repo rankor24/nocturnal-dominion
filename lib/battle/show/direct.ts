@@ -30,12 +30,13 @@ const contactAt = { x: 0, y: 0 };
 /**
  * Huge battles on the graphics card walk freely and only block totals come back, so a block's ranks say nothing about
  * who is at the front: picking from them puts strokes all through the block. The crowd does report where two blocks
- * touch. Returns how many men are in contact and leaves the middle of that contact in `contactAt`; null for flyers and
- * for every other kind of battle, which swing from their front ranks.
+ * touch. Returns how many men are in contact and leaves the middle of that contact in `contactAt`; null when it cannot
+ * say (flyers on either side are never counted as touching) and in every other kind of battle, which swing from their
+ * front ranks.
  */
 const contactMen = (sim: BattleSim, f: Formation, ti: number): number | null => {
   const flow = sim.crowd.flow;
-  if (sim.crowd.mode !== 'flow' || !('gpuDrawBuffers' in flow) || !flow.gpuDrawBuffers || f.isFlying) return null;
+  if (sim.crowd.mode !== 'flow' || !('gpuDrawBuffers' in flow) || !flow.gpuDrawBuffers || f.isFlying || sim.formations[ti].isFlying) return null;
   const men = flow.contactMen(f.index, ti);
   if (men > 0) flow.menGap(sim.particles, f.index, ti, contactAt);
   return men;
