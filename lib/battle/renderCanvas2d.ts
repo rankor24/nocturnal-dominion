@@ -1,5 +1,6 @@
 import { ArmyStack, UNIT_DEFINITIONS } from '../../types';
 import type { PixelLayer } from './pixelLayer';
+import { ATLAS_COLS, ATLAS_TILE, getMoonlitAtlas, unitAtlasIndex, unitAtlasScale } from './unitAtlas';
 import { PLAYER_FRONT_MAX_Y } from './deploy';
 import { likelyTarget } from './resolve';
 import { getUnitRole } from './roles';
@@ -128,6 +129,51 @@ export const plotParticles = (layer: PixelLayer, particles: BattleParticle[], dp
     const p = particles[i];
     if (p.dead) continue;
     layer.plot(p.x, p.y, dotSize(p.radius, dpr) + (stride > 1 ? 1 : 0), p.color32);
+  }
+};
+
+const sortedScratch: BattleParticle[] = [];
+
+/**
+ * Draw living soldiers and fallen corpses from the cached Moonlit Rim Phalanx 128x128 sprite atlas
+ * on the 2D fallback canvas (Y-sorted back-to-front, with flyers drawn over ground troops).
+ */
+export const drawUnitSprites2d = (
+  ctx: CanvasRenderingContext2D,
+  particles: BattleParticle[],
+  formations: Formation[],
+  timeSec: number,
+) => {
+  const atlas = getMoonlitAtlas();
+  sortedScratch.length = 0;
+  for (let i = 0; i < particles.length; i++) sortedScratch.push(particles[i]);
+  sortedScratch.sort((a, b) => {
+    const la = a.dead ? 0 : a.isFlying ? 2 : 1;
+    const lb = b.dead ? 0 : b.isFlying ? 2 : 1;
+    return la !== lb ? la - lb : a.y - b.y;
+  });
+
+  ctx.imageSmoothingEnabled = true;
+  for (let i = 0; i < sortedScratch.length; i++) {
+    const p = sortedScratch[i];
+    const uid = unitAtlasIndex(p.defId);
+    const scale = unitAtlasScale(p.defId);
+    const state = p.dead ? 2 : (Math.floor(timeSec * 4.5 + p.phase) & 1);
+    const tileIdx = uid * 3 + state;
+    const sx = (tileIdx % ATLAS_COLS) * ATLAS_TILE;
+    const sy = Math.floor(tileIdx / ATLAS_COLS) * ATLAS_TILE;
+    const sz = Math.max(12, p.radius * 4.8 * (p.isFlying ? Math.max(1.35, scale) : scale));
+    const form = formations[p.stackIndex];
+    const flip = form ? form.fx < -0.15 : p.team === 'ENEMY';
+    if (flip) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(atlas, sx, sy, ATLAS_TILE, ATLAS_TILE, -sz * 0.5, -sz * 0.81, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.drawImage(atlas, sx, sy, ATLAS_TILE, ATLAS_TILE, p.x - sz * 0.5, p.y - sz * 0.81, sz, sz);
+    }
   }
 };
 

@@ -11,7 +11,7 @@ import { PixelLayer } from '../lib/battle/pixelLayer';
 import { BattleSim } from '../lib/battle/battleSim';
 import { computeLayouts, makeLayoutContext } from '../lib/battle/spawn';
 import { CorpseLayer } from '../lib/battle/corpseLayer';
-import { dotSize, drawBanners, drawDeployment, plotParticles } from '../lib/battle/renderCanvas2d';
+import { dotSize, drawBanners, drawDeployment, drawUnitSprites2d, plotParticles } from '../lib/battle/renderCanvas2d';
 import { ClashHeat } from '../lib/battle/clashHeat';
 
 interface BattleCanvasProps {
@@ -292,12 +292,14 @@ export const BattleCanvas = ({
 
             heatRef.current.step(battleMs);
             heatRef.current.draw(ctx, width, height);
-            corpses.drawTo(ctx, width, height);
+            const useSprites2d = particles.length <= 4500 && strideRef.current === 1;
+            if (!useSprites2d) corpses.drawTo(ctx, width, height);
             dots.clear();
             fx.gore.updateAndPlot(dots, timeScale);
-            plotParticles(dots, particles, dpr, strideRef.current);
+            if (!useSprites2d) plotParticles(dots, particles, dpr, strideRef.current);
             dots.flush();
             dots.drawTo(ctx, width, height);
+            if (useSprites2d) drawUnitSprites2d(ctx, particles, sim.formations, timestamp * 0.001);
 
             const effectsStart = performance.now();
             updateAndDrawEffects(ctx, fx, timeScale, qualityConfig.maxEffects);
