@@ -158,7 +158,8 @@ export const impactBlood = () => GORE_RED;
 
 /** The visual of one magic cast, dragon breath or seraph strike. Arrows and shells go through the pool. */
 export const emitAttack = (fx: BattleEffects, p: BattleParticle, tx: number, ty: number, dist: number) => {
-  if (p.defId.includes('dragon')) {
+  // 'dracolich' does not contain 'dragon', so in the old look it fires the lich beam; the new look gives it its breath.
+  if (p.defId.includes('dragon') || (FX_V2 && p.defId === 'dracolich')) {
     const angle = Math.atan2(ty - p.y, tx - p.x);
     const breathColor = p.defId.includes('dracolich') ? '#7e22ce' : '#84cc16';
     fx.shake += 1.5;
