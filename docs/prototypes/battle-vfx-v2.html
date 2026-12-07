@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nocturnal Dominion · combat effects v2</title><style>
+<title>Nocturnal Dominion · combat effects v2 + hero spells</title><style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #0f0d11; color: #e8dfd2; font: 14px/1.45 system-ui, 'Segoe UI', sans-serif; }
@@ -29,12 +29,25 @@ p.lead { margin: 0 0 12px; color: #a99c8c; max-width: 900px; }
 .uhead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12.5px; }
 .uhead span { color: #a99c8c; }
 #err { color: #ff8a8a; }
+#spellgrid, #themegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 12px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+h2.sub { color: #e8dfd2; font-size: 14px; margin-top: 20px; }
+header a { color: #d6b56a; text-decoration: none; font-size: 13px; }
 </style></head><body>
 <header><h1>Combat effects: now and improved</h1>
 <button id="play">Pause</button>
 <span>Speed</span><button data-speed="1" class="on">1×</button><button data-speed="0.5">½×</button><button data-speed="0.25">¼×</button>
-<span id="err"></span></header>
+<a href="#spells">Hero spells</a><a href="#effects">Unit effects</a><span id="err"></span></header>
 <main>
+<h2 id="spells">Hero spells (new proposal)</h2>
+<p class="lead">Seven spells. Each one is drawn once, and the hero's theme restyles all seven: what the spell is made of, its colours, and what it does to the men it hits. Pick a theme.</p>
+<div class="vbar" id="thbar"></div>
+<p class="cap" id="thsrc" style="margin:0 0 10px"></p>
+<div id="spellgrid"></div>
+<h2 class="sub">One spell in all ten themes</h2>
+<div class="vbar" id="spbar"></div>
+<div id="themegrid"></div>
+<span id="effects"></span>
 <h2>The 8 effects from the recording</h2>
 <p class="lead">Left of each pair is the effect as recorded. Right is the reworked one, using the same unit pictures the game draws.</p>
 <div id="compare"></div>
@@ -3725,6 +3738,488 @@ function drawAll(force) {
 let last = performance.now();
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (state.playing) state.T += dt * state.speed; drawAll(false); requestAnimationFrame(frame); }
 build(); if (!q.has('strip') && !q.has('roster')) { drawAll(true); requestAnimationFrame(frame); }
+
+</script>
+<script>
+// ===== Hero spells: seven spell shapes, each written once and restyled by the hero's theme =====
+// Uses the helpers of new.js (glow, ring, line, burst, spr, victim, cyc ...). Wrapped so no name can clash with it.
+(() => {
+const SPW = 400, SPH = 178, SGY = 148, SU = 9, HERO = 'vampire_lord_hero', HX = 50;
+const FOES = [[252, 0, 'town_guard'], [276, -7, 'peasant_militia'], [300, 3, 'crusader'], [324, -6, 'crossbowman'], [348, 2, 'town_guard'], [374, -5, 'peasant_militia']]
+  .map(([x, dy, id], i) => ({ x, dy, id, seed: i + 1 }));
+const DRAW_ORDER = FOES.map((f, i) => i).sort((a, b) => FOES[a].dy - FOES[b].dy);
+const fr1 = x => ((x % 1) + 1) % 1, FCX = 313;
+
+// body: how the main mass of a spell is drawn (liquid / light / smoke / solid pieces / swarm of creatures)
+// mote: the small piece the spell is made of.  kill: what it does to a soldier.  blast: what a heavy hit does.
+const THEMES = [
+  { id: 'blood', adj: 'Blood', src: 'you named it · the game has the research "Blood Sorcery"', hot: '#ff3b30', mid: '#b3101a', deep: '#4a060b', core: '#ffc2b8', smoke: '#2a0d10', mote: 'drop', body: 'liquid', kill: 'fall', blast: 'fling', grav: 1 },
+  { id: 'ice', adj: 'Frost', src: 'you named it', hot: '#8fd8ff', mid: '#4aa3e0', deep: '#143a66', core: '#f2fbff', smoke: '#1a2a3d', mote: 'shard', body: 'solid', kill: 'freeze', grav: 1, resid: '#8fd8ff' },
+  { id: 'dark', adj: 'Shadow', src: 'you named it · the game has the research "Void Manipulation"', hot: '#b06cff', mid: '#5b21b6', deep: '#12091f', core: '#ead9ff', smoke: '#0c0714', mote: 'smoke', body: 'smoke', kill: 'ash', grav: -0.3, puffc: '#07040c', puffa: 0.92, rim: 2.1 },
+  { id: 'fire', adj: 'Fire', src: 'you named it · the game has the research "Draconic Rites"', hot: '#ff8a1f', mid: '#e0380b', deep: '#5c1404', core: '#fff1b8', smoke: '#241410', mote: 'flame', body: 'light', kill: 'ash', blast: 'fling', grav: -0.9 },
+  { id: 'blades', adj: 'Razor', src: 'you named it (slicing) · the game has the item "Vorpal Scythe"', hot: '#e8eef5', mid: '#9aa7b8', deep: '#3a4352', core: '#ffffff', smoke: '#1c2028', mote: 'blade', body: 'solid', kill: 'fall', grav: 0, resid: '#5c0f14' },
+  { id: 'bats', adj: 'Bat', src: 'my proposal · classic vampire', hot: '#f43f5e', mid: '#7a1830', deep: '#1a0a10', core: '#ffc0cb', smoke: '#150b10', mote: 'bat', body: 'swarm', kill: 'fall', grav: 0, resid: '#5c0f14' },
+  { id: 'mist', adj: 'Mist', src: 'my proposal · classic vampire (turning to mist, moonlight)', hot: '#cfe8f3', mid: '#8fb3c7', deep: '#35505f', core: '#ffffff', smoke: '#22323b', mote: 'smoke', body: 'smoke', kill: 'ash', grav: -0.2, puffc: '#c4dbe6', puffa: 0.4, cloud: '#9db9c7', rim: 1 },
+  { id: 'soul', adj: 'Soul', src: 'my proposal · the game has the research "Soul Harvesting"', hot: '#5eead4', mid: '#14b8a6', deep: '#0a3d3a', core: '#eafffb', smoke: '#0c2422', mote: 'wisp', body: 'light', kill: 'fall', grav: -0.6 },
+  { id: 'bone', adj: 'Bone', src: 'my proposal · the game has the research "Skeletal Mastery"', hot: '#f1e8d5', mid: '#c9bca2', deep: '#5a5142', core: '#fffdf5', smoke: '#2a261f', mote: 'bone', body: 'solid', kill: 'fall', blast: 'fling', grav: 1, resid: '#5c0f14' },
+  { id: 'plague', adj: 'Plague', src: 'my proposal · the game has the research "Forbidden Alchemy"', hot: '#b8e02a', mid: '#6a9a12', deep: '#263a08', core: '#f0ffb0', smoke: '#1a220c', mote: 'bubble', body: 'liquid', kill: 'ash', grav: 0.35 },
+];
+
+// ---------- the small pieces ----------
+function mote(ctx, th, x, y, s, ang, a, sd, T) {
+  if (a <= 0.02) return; a = Math.min(1, a);
+  const m = th.mote;
+  if (m === 'smoke') { const k = th.id === 'mist' ? 1.35 : 1; if (th.rim > 1) glow(ctx, x, y, s * 3.4, th.hot, a * 0.4); glow(ctx, x, y, s * 2.6 * k, th.puffc, a * th.puffa, false); glow(ctx, x, y, s * (th.rim > 1 ? 0.9 : 1.3), th.rim > 1 ? th.core : th.hot, a * (th.rim > 1 ? 0.75 : 0.3)); return; }
+  if (m === 'flame') { glow(ctx, x, y, s * 2.5, th.mid, a * 0.6); glow(ctx, x, y, s * 1.35, th.hot, a * 0.9); glow(ctx, x, y, s * 0.6, th.core, a); return; }
+  if (m === 'wisp') {
+    const c = Math.cos(ang), n = Math.sin(ang);
+    for (let j = 5; j >= 1; j--) { const wv = Math.sin(T * 10 + j * 0.9 + sd) * s * 0.14 * j; glow(ctx, x - c * j * s * 0.85 - n * wv, y - n * j * s * 0.85 + c * wv, s * (1.5 - j * 0.2), th.mid, a * (0.62 - j * 0.1)); }
+    glow(ctx, x, y, s * 1.7, th.hot, a); glow(ctx, x, y, s * 0.85, th.core, a);
+    if (s > 3) { ctx.fillStyle = rgba('#06201d', 0.8 * a); ctx.fillRect(x + c * s * 0.1 - 1.3, y - 0.9, 1, 1.3); ctx.fillRect(x + c * s * 0.1 + 0.5, y - 0.9, 1, 1.3); }
+    return;
+  }
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha *= a;
+  if (m === 'drop') {
+    ctx.rotate(ang); ctx.fillStyle = th.mid;
+    ctx.beginPath(); ctx.moveTo(s * 1.1, 0); ctx.quadraticCurveTo(s * 0.7, s * 0.85, -s * 1.8, 0); ctx.quadraticCurveTo(s * 0.7, -s * 0.85, s * 1.1, 0); ctx.fill();
+    ctx.fillStyle = th.core; ctx.globalAlpha *= 0.8; ctx.beginPath(); ctx.arc(s * 0.35, -s * 0.16, s * 0.24, 0, TAU); ctx.fill();
+  } else if (m === 'shard') {
+    ctx.rotate(ang); ctx.fillStyle = th.mid;
+    ctx.beginPath(); ctx.moveTo(s * 1.9, 0); ctx.lineTo(s * 0.2, s * 0.6); ctx.lineTo(-s * 1.3, 0); ctx.lineTo(s * 0.2, -s * 0.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = th.hot; ctx.beginPath(); ctx.moveTo(s * 1.9, 0); ctx.lineTo(s * 0.2, -s * 0.6); ctx.lineTo(-s * 1.3, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = rgba(th.core, 0.8); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(s * 1.9, 0); ctx.lineTo(-s * 1.3, 0); ctx.stroke();
+  } else if (m === 'blade') {
+    ctx.rotate(ang); ctx.fillStyle = th.hot;
+    ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 1.5); ctx.quadraticCurveTo(s * 1.9, 0, -s * 0.3, s * 1.5); ctx.quadraticCurveTo(s * 0.9, 0, -s * 0.3, -s * 1.5); ctx.fill();
+    ctx.strokeStyle = rgba(th.mid, 0.7); ctx.lineWidth = 0.5; ctx.stroke();
+  } else if (m === 'bat') {
+    const f = Math.sin(T * 26 + sd * 13), up = s * (0.25 + 0.95 * f);
+    if (Math.cos(ang) < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = '#b3203f'; ctx.strokeStyle = rgba('#12060a', 0.9); ctx.lineWidth = 0.6; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.35); ctx.lineTo(-s * 0.25, -s * 0.75); ctx.lineTo(-s * 0.4, -s * 0.3);                    // ear
+    ctx.quadraticCurveTo(-s * 1.2, -s * 0.5 - up, -s * 2.1, -up * 0.6);                                            // wing top
+    ctx.lineTo(-s * 1.5, s * 0.25 - up * 0.3); ctx.lineTo(-s * 1.15, -s * 0.05); ctx.lineTo(-s * 0.7, s * 0.45); ctx.lineTo(-s * 0.3, s * 0.2);
+    ctx.lineTo(0, s * 0.65); ctx.lineTo(s * 0.3, s * 0.2);
+    ctx.lineTo(s * 0.7, s * 0.45); ctx.lineTo(s * 1.15, -s * 0.05); ctx.lineTo(s * 1.5, s * 0.25 - up * 0.3); ctx.lineTo(s * 2.1, -up * 0.6);
+    ctx.quadraticCurveTo(s * 1.2, -s * 0.5 - up, s * 0.4, -s * 0.3); ctx.lineTo(s * 0.25, -s * 0.75); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.fillStyle = th.core; ctx.fillRect(-s * 0.22, -s * 0.28, s * 0.14, s * 0.14); ctx.fillRect(s * 0.1, -s * 0.28, s * 0.14, s * 0.14);
+  } else if (m === 'bone') {
+    ctx.rotate(ang + T * 7 * (h1(sd) - 0.5)); ctx.lineCap = 'round';
+    ctx.strokeStyle = th.deep; ctx.lineWidth = s * 0.75; ctx.beginPath(); ctx.moveTo(-s * 1.4, 0); ctx.lineTo(s * 1.4, 0); ctx.stroke();
+    ctx.strokeStyle = th.hot; ctx.lineWidth = s * 0.5; ctx.stroke();
+    ctx.fillStyle = th.hot; for (const [bx, by] of [[-1.5, -0.32], [-1.5, 0.32], [1.5, -0.32], [1.5, 0.32]]) { ctx.beginPath(); ctx.arc(bx * s, by * s, s * 0.36, 0, TAU); ctx.fill(); }
+  } else if (m === 'bubble') {
+    ctx.fillStyle = rgba(th.mid, 0.5); ctx.strokeStyle = rgba(th.hot, 0.95); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(0, 0, s * 1.05, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = rgba(th.core, 0.9); ctx.beginPath(); ctx.arc(-s * 0.35, -s * 0.4, s * 0.24, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- shared building blocks ----------
+const dim = (ctx, g, a) => { if (a > 0.01) { ctx.fillStyle = rgba('#05040a', a); ctx.fillRect(0, 0, g.W, g.H); } };
+const handOf = g => [HX + R(g, HERO) * 1.55, g.gy - R(g, HERO) * 2.5];
+
+function castCircle(ctx, th, x, y, rx, a, T) {
+  if (a <= 0.01) return;
+  const ry = rx * 0.27;
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.27); glow(ctx, 0, 0, rx * 1.3, th.mid, 0.6); ctx.restore();
+  ring(ctx, x, y, rx, ry, th.hot, 0.9, 1.3); ring(ctx, x, y, rx * 0.72, ry * 0.72, th.hot, 0.5, 0.8);
+  for (let i = 0; i < 8; i++) { const an = T * 1.3 + i * TAU / 8, c = Math.cos(an), s = Math.sin(an); line(ctx, x + c * rx * 0.76, y + s * ry * 0.76, x + c * rx * 0.96, y + s * ry * 0.96, th.core, 0.85, 1, true); }
+  ctx.restore();
+}
+function hero(ctx, g, th, tau, tR, o = {}) {
+  const r = R(g, HERO), w = eo(seg(tau, 0.3, tR)), rel = tau - tR, out = 1 - seg(tau, g.P - 0.4, g.P);
+  const ca = (rel < 0 ? w : o.keep ? 0.8 : Math.max(0, 1 - rel / 0.8)) * out;
+  castCircle(ctx, th, HX, g.gy + 1, r * 2.2, ca, g.T);
+  spr(ctx, HERO, HX, g.gy, r, { state: 0, rot: rel < 0 ? -0.09 * w : 0.13 * Math.exp(-rel * 4.5), dx: rel < 0 ? -2 * w : 3 * Math.exp(-rel * 5),
+    tint: [th.hot, rel < 0 ? 0.16 * w : Math.max(0.5 * Math.exp(-rel * 5), 0.3 * (o.glowing || 0) * out)] });
+}
+// pieces pulled into a point while the hero winds up
+function gather(ctx, th, x, y, w, T, sd, n = 9, rad = 34) {
+  if (w <= 0.02 || w >= 1) return;
+  for (let i = 0; i < n; i++) { const ph = fr1(h2(i, sd) + T * 1.4), an = h2(i, sd + 2) * TAU, d = rad * (1 - ph); mote(ctx, th, x + Math.cos(an) * d, y + Math.sin(an) * d * 0.8, 2.4, an + Math.PI, w * Math.min(1, ph * 3), i + sd, T); }
+}
+// a ball of the theme's stuff (the charge in the hand, the head of a missile)
+function blob(ctx, th, x, y, r, a, T, sd = 1) {
+  if (a <= 0.01 || r <= 0.3) return;
+  const b = th.body;
+  if (b === 'light') { glow(ctx, x, y, r * 2.7, th.mid, a * 0.55); glow(ctx, x, y, r * 1.55, th.hot, a * 0.9); glow(ctx, x, y, r * 0.8, th.core, a); }
+  else if (b === 'liquid') {
+    glow(ctx, x, y, r * 2.3, th.hot, a * 0.3);
+    ctx.save(); ctx.globalAlpha *= a;
+    const wob = (rr, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= 14; i++) { const an = i / 14 * TAU, q = rr * (1 + 0.13 * Math.sin(an * 3 + T * 9 + sd)); i ? ctx.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q) : ctx.moveTo(x + Math.cos(an) * q, y + Math.sin(an) * q); } ctx.fill(); };
+    wob(r * 1.12, th.deep); wob(r * 0.88, th.mid); ctx.fillStyle = rgba(th.core, 0.85); ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.2, 0, TAU); ctx.fill();
+    ctx.restore();
+  } else if (b === 'smoke') {
+    glow(ctx, x, y, r * 2.9, th.hot, a * 0.3 * (th.rim + 0.5));
+    for (let i = 0; i < 5; i++) { const an = T * 2 + i * 1.26 + sd; glow(ctx, x + Math.cos(an) * r * 0.45, y + Math.sin(an) * r * 0.45, r * 1.15, th.puffc, a * th.puffa, false); }
+    glow(ctx, x, y, r * 0.55, th.core, a * 0.6);
+  } else if (b === 'solid') {
+    glow(ctx, x, y, r * 2.3, th.hot, a * 0.35);
+    for (let i = 0; i < 7; i++) { const an = i * TAU / 7 + T * 1.6 + sd; mote(ctx, th, x + Math.cos(an) * r * 0.55, y + Math.sin(an) * r * 0.55, Math.max(2, r * 0.5), an, a, i + sd, T); }
+  } else {
+    glow(ctx, x, y, r * 2.4, th.hot, a * 0.28);
+    for (let i = 0; i < 7; i++) { const hh = 0.6 + h2(i, sd); mote(ctx, th, x + Math.cos(T * 5 * hh + i * 2) * r * 1.1, y + Math.sin(T * 6 * hh + i * 3) * r * 0.9, Math.max(2.2, r * 0.42), Math.cos(T * 5 * hh + i * 2) > 0 ? Math.PI : 0, a, i + sd, T); }
+  }
+}
+// a stream along a path: missile trail, beam, drain line, rising column. Pf(u) gives the point at u (0..1).
+const SCAT = { liquid: 1.3, light: 1.5, smoke: 1.9, solid: 1.6, swarm: 3.4 }, DENS = { liquid: 0.55, light: 0.7, smoke: 0.5, solid: 1.5, swarm: 1.1 }, MSZ = { liquid: 0.34, light: 0.3, smoke: 0.42, solid: 0.46, swarm: 0.6 };
+function stream(ctx, th, Pf, u0, u1, w, a, T, sd, o = {}) {
+  if (a <= 0.01 || u1 - u0 <= 0.004 || w <= 0.15) return;
+  const b = th.body, len = o.len || 300, n = Math.max(3, Math.ceil((u1 - u0) * len / 9)), pts = [];
+  const wobA = w * (b === 'liquid' ? 0.2 : b === 'smoke' ? 0.28 : 0.06);
+  for (let i = 0; i <= n; i++) {
+    const u = lerp(u0, u1, i / n), p = Pf(u), p2 = Pf(u + 0.01), ang = Math.atan2(p2[1] - p[1], p2[0] - p[0]), wb = Math.sin(u * len / 14 - T * 15 + sd) * wobA;
+    pts.push([p[0] - Math.sin(ang) * wb, p[1] + Math.cos(ang) * wb]);
+  }
+  const path = (col, lw, al, dy = 0, add = false) => { ctx.globalCompositeOperation = add ? 'lighter' : 'source-over'; ctx.strokeStyle = rgba(col, al * a); ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] + dy) : ctx.moveTo(p[0], p[1] + dy)); ctx.stroke(); };
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  if (b === 'liquid') { path(th.hot, w * 1.9, 0.14, 0, true); path(th.deep, w, 1); path(th.mid, w * 0.66, 1); path(th.core, w * 0.15, 0.75, -w * 0.17); }
+  else if (b === 'light') { path(th.mid, w * 2.3, 0.2, 0, true); path(th.mid, w * 1.3, 0.45, 0, true); path(th.hot, w * 0.75, 0.9, 0, true); path(th.core, w * 0.3, 1, 0, true); }
+  else if (b === 'smoke') { path(th.hot, w * 2.4, 0.2 * th.rim, 0, true); ctx.globalCompositeOperation = 'source-over'; pts.forEach((p, i) => glow(ctx, p[0], p[1], w * (0.75 + 0.35 * h2(i, sd)), th.puffc, a * th.puffa, false)); path(th.rim > 1 ? th.core : th.hot, w * 0.16, 0.7, 0, true); }
+  else if (b === 'solid') { path(th.hot, w * 1.5, 0.16, 0, true); path(th.core, w * 0.16, 0.6, 0, true); }
+  else path(th.hot, w * 2.2, 0.1, 0, true);
+  ctx.restore();
+  const m = Math.ceil((u1 - u0) * len / 10 * (o.dens ?? DENS[b])), flow = o.flow ?? 1.5;
+  for (let j = 0; j < m; j++) {
+    const fr = fr1(h2(j, sd + 1) + T * flow * (0.7 + 0.6 * h2(j, sd + 2))), u = lerp(u0, u1, fr), p = Pf(u), p2 = Pf(u + 0.01), ang = Math.atan2(p2[1] - p[1], p2[0] - p[0]);
+    const off = (h2(j, sd + 3) - 0.5) * w * SCAT[b] + Math.sin(T * 7 + j) * w * 0.15;
+    mote(ctx, th, p[0] - Math.sin(ang) * off, p[1] + Math.cos(ang) * off, Math.max(2.1, w * MSZ[b] * (0.75 + 0.5 * h2(j, sd + 4))), ang, a * Math.min(1, 5 * fr, 5 * (1 - fr)), j + sd * 31, T);
+  }
+}
+// what happens where a spell lands
+function impact(ctx, th, x, y, dt, S, sd, o = {}) {
+  if (dt < 0 || dt > 1.1) return;
+  const b = th.body, e = eo(seg(dt, 0, 0.35));
+  glow(ctx, x, y, S * (0.8 + 2.4 * eo(seg(dt, 0, 0.16))), th.core, 0.95 * (1 - seg(dt, 0.02, 0.2)));
+  glow(ctx, x, y, S * 2.2 * e, th.hot, 0.75 * (1 - seg(dt, 0.05, 0.55)));
+  if (b === 'smoke' || b === 'liquid') for (let i = 0; i < 6; i++) { const an = h2(i, sd) * TAU, d = S * 1.5 * e * (0.4 + h2(i, sd + 1)); glow(ctx, x + Math.cos(an) * d, y + Math.sin(an) * d * 0.7, S * (0.7 + 0.5 * e), b === 'smoke' ? th.puffc : th.mid, (b === 'smoke' ? th.puffa : 0.6) * (1 - seg(dt, 0.15, 0.9)), false); }
+  if (S > 8) { const e2 = eo(seg(dt, 0, 0.28)); ring(ctx, x, y, S * 2.7 * e2, S * 2.7 * e2 * (o.flat || 1), th.hot, 0.5 * (1 - seg(dt, 0.03, 0.3)), 1.3); burst(ctx, x, y, dt, { n: 14, spd: S * 10, col: th.core, life: 0.32, seed: sd + 5, grav: 0, lw: 1.3, len: 0.05 }); burst(ctx, x, y, dt, { n: 10, spd: S * 6, col: th.hot, life: 0.5, seed: sd + 9, grav: 120, lw: 1.6, len: 0.07 }); }
+  const n = o.n || 16, life = 0.85, grav = th.grav * 170;
+  for (let i = 0; i < n; i++) {
+    const an = o.up ? lerp(-Math.PI * 0.93, -Math.PI * 0.07, h2(i, sd + 2)) : h2(i, sd + 2) * TAU, v = S * (2.4 + 4.2 * h2(i, sd + 3)), vx = Math.cos(an) * v, vy = Math.sin(an) * v;
+    const py = y + vy * dt + 0.5 * grav * dt * dt;
+    mote(ctx, th, x + vx * dt, o.gy != null ? Math.min(py, o.gy) : py, Math.max(2.1, S * (0.16 + 0.12 * h2(i, sd + 4))), Math.atan2(vy + grav * dt, vx), 1 - dt / life, i + sd, dt);
+  }
+}
+function splash(ctx, th, x, y, dt, sd) {
+  const f = 1 - dt / 0.35; if (f <= 0) return;
+  glow(ctx, x, y - 1, 3 + 7 * (1 - f), th.hot, 0.7 * f); ring(ctx, x, y, 2 + 9 * (1 - f), 0.8 + 2.4 * (1 - f), th.core, 0.6 * f, 0.9);
+  burst(ctx, x, y, dt, { n: 4, spd: 55, col: th.hot, life: 0.35, seed: sd, a0: -Math.PI * 0.85, a1: -Math.PI * 0.15, grav: 260, lw: 1 });
+}
+// what is left on the ground
+function residue(ctx, th, x, y, w, a, sd, T) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.fillStyle = rgba(th.resid || th.deep, 0.55 * a);
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(x + (h2(i, sd) - 0.5) * w, y + 1 + (h2(i + 4, sd) - 0.5) * 5, w * (0.22 + 0.2 * h2(i + 8, sd)), 2.2 + 1.6 * h2(i + 2, sd), 0, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  if (th.body === 'light' || th.id === 'ice' || th.id === 'plague' || th.id === 'dark') for (let i = 0; i < 6; i++) glow(ctx, x + (h2(i, sd + 9) - 0.5) * w * 1.3, y - 1 - 3 * h2(i, sd + 5), 2.5 + 2 * h2(i, 3), i % 2 ? th.hot : th.core, a * (0.35 + 0.35 * Math.sin(T * 9 + i * 2.1)));
+}
+// the enemy group. hitT(i) = when soldier i is hit (null = never); o.mode(i) overrides what the hit does
+function foes(ctx, g, th, tau, hitT, o = {}) {
+  for (const i of DRAW_ORDER) { const tH = hitT(i); struck(ctx, g, FOES[i], tau, tH == null ? 1e9 : tH, th, o.mode ? o.mode(i) : null, o); }
+}
+function struck(ctx, g, v, tau, tH, th, force, o = {}) {
+  const dt = tau - tH, mode = force || th.kill, r = R(g, v.id), y = g.gy + v.dy, out = 1 - seg(tau, g.P - 0.4, g.P);
+  if (dt >= 0 && mode === 'freeze') {
+    const hold = 0.75, d2 = dt - hold;
+    if (d2 < 0.16) {
+      spr(ctx, v.id, v.x, y, r, { flip: true, state: 0, alpha: d2 > 0 ? 1 - d2 / 0.16 : 1, tint: [d2 > 0 ? th.core : th.hot, 0.6 + 0.3 * (1 - seg(dt, 0, 0.15))] });
+      glow(ctx, v.x, y - r * 2, r * 2.6, th.core, 0.55 * (1 - seg(dt, 0, 0.3)));
+      for (let i = 0; i < 4; i++) glow(ctx, v.x + (h2(i, v.seed) - 0.5) * r * 2.2, y - h2(i + 3, v.seed) * r * 3.2, 1.6, th.core, 0.9 * Math.abs(Math.sin(dt * 8 + i * 2)));
+    }
+    if (d2 >= 0) {
+      ctx.fillStyle = rgba(th.hot, 0.28 * seg(d2, 0, 0.3) * out); ctx.beginPath(); ctx.ellipse(v.x, y + 1, r * 1.5, r * 0.4, 0, 0, TAU); ctx.fill();
+      for (let i = 0; i < 12; i++) { const an = -Math.PI * h2(i, v.seed + 5), sp = 30 + 60 * h2(i, v.seed + 6), py = Math.min(y, y - r * 2 + Math.sin(an) * sp * d2 + 220 * d2 * d2); mote(ctx, th, v.x + Math.cos(an) * sp * Math.min(d2, 0.7), py, 2.2 + 1.5 * h2(i, 2), an + Math.min(d2, 0.7) * 6, (1 - seg(d2, 0.9, 1.6)) * out, i, g.T); }
+    }
+    return;
+  }
+  victim(ctx, g, v, tau, tH, mode, { dir: 1, col: th.hot, pow: o.pow || 0.75, pre: o.pre ? t => o.pre(t, v) : undefined });
+  if (dt >= 0 && th.id === 'soul' && mode !== 'flinch' && dt < 1.3) mote(ctx, th, v.x + Math.sin(dt * 6) * 3, y - r * 2.4 - dt * 42, 3.4, -Math.PI / 2, 1 - dt / 1.3, v.seed, g.T);
+}
+
+// ============================== THE SEVEN SPELLS ==============================
+// 1. one heavy missile
+function spBolt(ctx, G, th) {
+  const P = 3.6, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.05, fl = 0.3, tI = tR + fl;
+  const hand = handOf(g), tgt = [FOES[0].x - 4, g.gy - 20], w = seg(tau, 0.3, tR), dist = tgt[0] - hand[0];
+  dim(ctx, g, 0.28 * w * (1 - seg(tau, tI, tI + 0.35)));
+  ctx.save(); shake(ctx, tau > tI ? 3.4 * Math.exp(-(tau - tI) * 7) : 0, g.T);
+  residue(ctx, th, tgt[0] + 12, g.gy, 46, seg(tau, tI, tI + 0.3) * (1 - seg(tau, P - 0.5, P)), 3, g.T);
+  foes(ctx, g, th, tau, i => i === 0 ? tI : i === 1 ? tI + 0.07 : i === 2 ? tI + 0.1 : null, { mode: i => i === 0 && th.blast ? th.blast : i === 2 ? 'flinch' : null });
+  hero(ctx, g, th, tau, tR);
+  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 8 * eo(w), 1, g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 5); }
+  const u = (tau - tR) / fl;
+  if (u >= 0 && u <= 1) { const Pf = v => arc(hand, tgt, 12, cl(v)); stream(ctx, th, Pf, Math.max(0, u - 0.4), u, 8, 1, g.T, 3, { len: dist, flow: 0.6 }); const p = Pf(u); blob(ctx, th, p[0], p[1], 9, 1, g.T); }
+  impact(ctx, th, hand[0], hand[1], tau - tR, 7, k + 3, { n: 6 });
+  impact(ctx, th, tgt[0], tgt[1], tau - tI, 19, k, { n: 22, gy: g.gy + 4 });
+  ctx.restore();
+}
+// 2. a beam held through the whole line
+function spLance(ctx, G, th) {
+  const P = 4.2, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.0, tE = 2.5;
+  const hand = handOf(g), end = [g.W + 24, g.gy - 8], w = seg(tau, 0.3, tR);
+  const ext = eo(seg(tau, tR, tR + 0.14)), tail = seg(tau, tE + 0.05, tE + 0.35), wid = 10.5 * (1 - 0.6 * seg(tau, tE, tE + 0.35)) * (1 + 0.12 * Math.sin(g.T * 31));
+  const on = tau >= tR && tail < 1;
+  dim(ctx, g, 0.3 * w * (1 - seg(tau, tE, tE + 0.5)));
+  ctx.save(); shake(ctx, on ? 1.3 : 0, g.T);
+  residue(ctx, th, FCX, g.gy, 120, seg(tau, tR + 0.2, tR + 0.8) * (1 - seg(tau, P - 0.5, P)), 6, g.T);
+  foes(ctx, g, th, tau, i => tR + 0.03 + (FOES[i].x - hand[0]) / (end[0] - hand[0]) * 0.14);
+  hero(ctx, g, th, tau, tR, { keep: tau < tE });
+  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 6 * eo(w), 1, g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 6); }
+  if (on) {
+    const Pf = u => [lerp(hand[0], end[0], u), lerp(hand[1], end[1], u) + Math.sin(u * 9 + g.T * 7) * 1.3];
+    stream(ctx, th, Pf, tail, ext, wid, 1, g.T, 5, { len: 420, flow: 2.4 });
+    if (tail <= 0) blob(ctx, th, hand[0], hand[1], 8, 1, g.T);
+    for (const f of FOES) { const u = (f.x - hand[0]) / (end[0] - hand[0]); if (u < ext && u > tail) glow(ctx, f.x, Pf(u)[1], 9 + 3 * Math.sin(g.T * 23 + f.seed), th.core, 0.35); }
+  }
+  impact(ctx, th, hand[0], hand[1], tau - tR, 9, k, { n: 8 });
+  ctx.restore();
+}
+// 3. a ring rolling out along the ground
+function spNova(ctx, G, th) {
+  const P = 4.0, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.1, V = 300, dt = tau - tR, rr = Math.max(0, dt) * V, alive = 1 - seg(rr, g.W * 0.8, g.W * 1.05);
+  const w = seg(tau, 0.3, tR), r = R(g, HERO), top = [HX, g.gy - r * 4.1];
+  dim(ctx, g, 0.32 * w * (1 - seg(dt, 0, 0.45)));
+  ctx.save(); shake(ctx, dt > 0 ? 3.2 * Math.exp(-dt * 5) : 0, g.T);
+  if (dt > 0) {
+    ctx.fillStyle = rgba(th.resid || th.deep, 0.2 * (1 - seg(dt, 0.4, 2))); ctx.beginPath(); ctx.ellipse(HX, g.gy, rr, rr * 0.2, 0, 0, TAU); ctx.fill();
+    ring(ctx, HX, g.gy, rr * 0.9, rr * 0.18, th.mid, 0.35 * alive, 12); ring(ctx, HX, g.gy, rr * 0.95, rr * 0.19, th.mid, 0.6 * alive, 7); ring(ctx, HX, g.gy, rr, rr * 0.2, th.hot, 0.95 * alive, 3.4); ring(ctx, HX, g.gy, rr, rr * 0.2, th.core, 0.6 * alive, 1.2);
+  }
+  const front = back => {
+    if (dt <= 0 || alive <= 0) return;
+    for (let i = 0; i < 84; i++) {
+      const an = i / 84 * TAU + h2(i, k) * 0.1, s = Math.sin(an); if ((s < 0) !== back) continue;
+      const x = HX + Math.cos(an) * rr, y = g.gy + s * rr * 0.2; if (x < -12 || x > g.W + 12) continue;
+      const near = 0.75 + 0.45 * (s + 1) / 2, hgt = (13 + 34 * h2(i, 3)) * near * (0.35 + 0.65 * alive) * (0.65 + 0.35 * Math.sin(g.T * 12 + i));
+      line(ctx, x, y, x, y - hgt * 0.85, th.hot, 0.3 * alive, 2.2 * near, true);
+      if (th.body === 'light') { glow(ctx, x, y - hgt * 0.4, 10, th.mid, 0.5 * alive); glow(ctx, x, y - hgt * 0.5, 5.5, th.hot, 0.8 * alive); }
+      else if (th.body === 'smoke') glow(ctx, x, y - hgt * 0.4, 10, th.puffc, th.puffa * alive, false);
+      else if (th.body === 'liquid') glow(ctx, x, y - 3, 7, th.mid, 0.6 * alive, false);
+      mote(ctx, th, x, y - hgt, (2.9 + 1.6 * h2(i, 7)) * near, -Math.PI / 2 + Math.cos(an) * 0.8, alive, i, g.T);
+    }
+  };
+  front(true);
+  foes(ctx, g, th, tau, i => tR + (FOES[i].x - HX) / V, { mode: th.blast ? () => th.blast : null, pow: 0.7 });
+  hero(ctx, g, th, tau, tR);
+  if (tau < tR) { blob(ctx, th, top[0], top[1] - 6 * w, 3 + 7 * eo(w), 1, g.T); gather(ctx, th, top[0], top[1] - 6 * w, w, g.T, 8, 11, 40); }
+  impact(ctx, th, HX, g.gy - 16, dt, 18, k, { n: 14, up: true });
+  front(false);
+  ctx.restore();
+}
+// 4. a cloud over the enemy, and what falls out of it
+function cloud(ctx, th, cx, cy, hw, a, T, k) {
+  if (a <= 0.01) return;
+  if (th.body === 'swarm') {
+    glow(ctx, cx, cy, hw * 1.1, th.hot, 0.14 * a);
+    for (let i = 0; i < 28; i++) { const hh = h2(i, 41), an = T * (1.4 + hh) * (i % 2 ? 1 : -1) + i * 1.7; mote(ctx, th, cx + Math.cos(an) * hw * (0.35 + 0.65 * hh), cy + Math.sin(an * 1.3) * 13, 3.1 + hh, Math.sin(an) * (i % 2 ? 1 : -1) < 0 ? 0 : Math.PI, a, i, T); }
+    return;
+  }
+  for (let i = 0; i < 6; i++) glow(ctx, cx + (i / 5 - 0.5) * hw * 1.8, cy + 6, 30, th.mid, 0.45 * a);
+  for (let i = 0; i < 11; i++) { const x = cx + (i / 10 - 0.5) * hw * 2 + Math.sin(T * 0.7 + i) * 4, y = cy + (h2(i, 21) - 0.5) * 12 - Math.sin(i / 10 * Math.PI) * 7; glow(ctx, x, y, (19 + 11 * h2(i, 22)) * (0.5 + 0.5 * a), th.cloud || th.smoke, 0.95 * a, false); }
+  for (let i = 0; i < 9; i++) { const x = cx + (i / 8 - 0.5) * hw * 1.8 + Math.sin(T * 1.1 + i * 2) * 5, y = cy + 9 + 4 * h2(i, 23); glow(ctx, x, y, 11 + 6 * h2(i, 24), th.cloud ? th.hot : th.deep, 0.8 * a, false); glow(ctx, x, y + 3, 9, th.mid, 0.3 * a); }
+  for (let i = 0; i < 6; i++) { const tk = Math.floor(T * 8), fl = h2(tk, i + k); if (fl > 0.55) glow(ctx, cx + (h2(i, tk) - 0.5) * hw * 1.7, cy + 4, 16 + 14 * fl, th.hot, a * (fl - 0.35)); }
+  if (th.body === 'solid') for (let i = 0; i < 11; i++) mote(ctx, th, cx + (i / 10 - 0.5) * hw * 1.8, cy + 14 + Math.sin(T * 3 + i) * 2, 3.3, Math.PI / 2 + 0.2, a, i, T);
+}
+function spStorm(ctx, G, th) {
+  const P = 4.8, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.0, t0 = 1.5, t1 = 3.3, cx = FCX, cy = 26, hw = 76;
+  const hand = handOf(g), form = seg(tau, 0.7, 1.5) * (1 - seg(tau, 3.4, 4.1)), perm = [2, 0, 4, 1, 5, 3];
+  dim(ctx, g, 0.4 * form);
+  ctx.save();
+  cloud(ctx, th, cx, cy, hw, form, g.T, k);
+  residue(ctx, th, cx, g.gy, 120, seg(tau, 1.7, 3.2) * (1 - seg(tau, P - 0.5, P)), 4, g.T);
+  foes(ctx, g, th, tau, i => 1.8 + perm[i] * 0.27);
+  hero(ctx, g, th, tau, tR, { keep: tau < t1 });
+  if (tau > 0.5 && tau < t1) {
+    const a = seg(tau, 0.5, 0.9) * (1 - seg(tau, t1 - 0.3, t1));
+    const E = [cx - hw * 0.9, cy + 4], Cq = [hand[0] + 30, cy - 30];
+    stream(ctx, th, u => { const v = 1 - u; return [v * v * hand[0] + 2 * v * u * Cq[0] + u * u * E[0], v * v * hand[1] + 2 * v * u * Cq[1] + u * u * E[1]]; }, 0, seg(tau, 0.5, 1.0), 3.4, a * 0.9, g.T, 2, { len: 260, flow: 1.2 });
+    blob(ctx, th, hand[0], hand[1], 4.5, a, g.T);
+  }
+  const N = 62, fall = 0.36;
+  for (let i = 0; i < N; i++) {
+    const ts = t0 + h2(i, 11) * (t1 - t0), d = tau - ts; if (d < 0 || d > fall + 0.35) continue;
+    const x0 = cx + (h2(i, 12) - 0.5) * hw * 1.9, x1 = x0 + 22, y1 = g.gy + (h2(i, 13) - 0.5) * 12, y0 = cy + 6;
+    if (d <= fall) {
+      const u = d / fall, x = lerp(x0, x1, u), y = lerp(y0, y1, u * u * 0.4 + u * 0.6), ang = Math.atan2(y1 - y0, x1 - x0);
+      line(ctx, x - Math.cos(ang) * 15, y - Math.sin(ang) * 15, x, y, th.hot, 0.38, 1.2, true);
+      if (th.mote === 'blade') { const c = Math.cos(ang), sn = Math.sin(ang); line(ctx, x - c * 11, y - sn * 11, x, y, th.core, 1, 1.7); line(ctx, x - c * 8 - sn * 2.6, y - sn * 8 + c * 2.6, x - c * 8 + sn * 2.6, y - sn * 8 - c * 2.6, th.mid, 1, 1.3); }
+      else mote(ctx, th, x, y, 3.3 + 1.5 * h2(i, 14), ang, 1, i, g.T);
+    } else splash(ctx, th, x1, y1, d - fall, i);
+  }
+  ctx.restore();
+}
+// 5. the ground bursts open in a row
+function spike(ctx, th, x, gy, h, w, sd, T, a) {
+  const b = th.body;
+  if (b === 'solid') {
+    glow(ctx, x, gy - h * 0.5, h * 0.75, th.hot, 0.18 * a);
+    ctx.save(); ctx.globalAlpha *= a; ctx.lineJoin = 'round';
+    for (const i of [0, 2, 1]) {
+      const hh = h * (i === 1 ? 1 : 0.55 + 0.25 * h2(i, sd)), bx = x + (i - 1) * w * 0.42, tilt = (i - 1) * 0.3 + (h2(i, sd + 2) - 0.5) * 0.3;
+      const tx = bx + Math.sin(tilt) * hh, ty = gy - Math.cos(tilt) * hh, bw = w * (th.mote === 'blade' ? 0.1 : th.mote === 'bone' ? 0.16 : 0.27);
+      const bend = th.mote === 'bone' ? (i - 1 || (h2(sd, 3) > 0.5 ? 1 : -1)) * -w * 0.75 : 0, mx = (bx + tx) / 2 + bend, my = (gy + ty) / 2;
+      ctx.fillStyle = th.mid; ctx.beginPath(); ctx.moveTo(bx - bw, gy); ctx.quadraticCurveTo(mx - bw * 0.6, my, tx, ty); ctx.quadraticCurveTo(mx + bw * 0.6, my, bx + bw, gy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = th.hot; ctx.beginPath(); ctx.moveTo(bx - bw, gy); ctx.quadraticCurveTo(mx - bw * 0.6, my, tx, ty); ctx.quadraticCurveTo(mx, my, bx, gy); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba(th.mote === 'bone' ? th.deep : th.core, 0.75); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(bx - bw, gy); ctx.quadraticCurveTo(mx - bw * 0.6, my, tx, ty); ctx.quadraticCurveTo(mx + bw * 0.6, my, bx + bw, gy); ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  const lean = (h2(sd, 5) - 0.5) * 0.4, cxAt = u => x + Math.sin(u * 4 + sd + T * (b === 'liquid' ? 2 : 4)) * w * 0.16 * u + lean * h * u;
+  if (b === 'swarm') { stream(ctx, th, u => [cxAt(u), gy - h * u], 0, 1, w * 0.5, a, T, sd, { len: h * 1.3, flow: 1.9, dens: 1.3 }); return; }
+  if (b === 'liquid') {
+    // a geyser: wide at the foot, narrowing, spray off the top
+    glow(ctx, x, gy - h * 0.5, h * 0.7, th.hot, 0.16 * a);
+    ctx.save(); ctx.globalAlpha *= a;
+    const shape = (k, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= 10; i++) { const u = i / 10; ctx.lineTo(cxAt(u) - w * k * (0.5 - 0.36 * u), gy - h * u); } for (let i = 10; i >= 0; i--) { const u = i / 10; ctx.lineTo(cxAt(u) + w * k * (0.5 - 0.36 * u), gy - h * u); } ctx.fill(); };
+    shape(1, th.deep); shape(0.68, th.mid);
+    ctx.strokeStyle = rgba(th.core, 0.7); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i <= 9; i++) { const u = i / 10; ctx.lineTo(cxAt(u) - w * 0.16 * (1 - u), gy - h * u); } ctx.stroke();
+    ctx.fillStyle = rgba(th.deep, 0.8); ctx.beginPath(); ctx.ellipse(x, gy + 1, w * 0.75, 2.6, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 7; i++) { const ph = fr1(h2(i, sd) + T * 1.5), an = lerp(-2.5, -0.64, h2(i, sd + 1)), v = h * 0.75; mote(ctx, th, cxAt(1) + Math.cos(an) * v * ph * 0.6, gy - h + Math.sin(an) * v * ph * 0.6 + 0.9 * h * ph * ph, 2.3 + h2(i, 3), Math.atan2(Math.sin(an) + 3 * ph, Math.cos(an)), a * (1 - ph), i + sd, T); }
+    return;
+  }
+  // fire, souls, shadow, mist: a pillar built from soft layers
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8, px = cxAt(u), py = gy - h * u, rr = w * (0.62 - 0.36 * u) * (0.9 + 0.2 * Math.sin(T * 13 + i + sd));
+    if (b === 'light') { glow(ctx, px, py, rr * 2, th.mid, 0.5 * a); glow(ctx, px, py, rr * 1.15, th.hot, 0.85 * a); if (u < 0.6) glow(ctx, px, py, rr * 0.55, th.core, 0.9 * a); }
+    else { glow(ctx, px, py, rr * 2.4, th.hot, 0.22 * th.rim * a); glow(ctx, px, py, rr * 1.35, th.puffc, th.puffa * a, false); if (th.rim > 1 && i % 2 === 0) glow(ctx, px, py, rr * 0.5, th.hot, 0.55 * a); }
+  }
+  for (let i = 0; i < 8; i++) { const ph = fr1(h2(i, sd) + T * 1.3); mote(ctx, th, cxAt(ph) + (h2(i, sd + 2) - 0.5) * w * 0.9, gy - h * (0.15 + 1.05 * ph), 2.4 + 1.2 * h2(i, 6), -Math.PI / 2, a * Math.sin(ph * Math.PI), i + sd, T); }
+}
+function spErupt(ctx, G, th) {
+  const P = 4.2, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.0, x0 = HX + 40, step = 25, NS = 14, gap = 0.055, tDown = 2.7;
+  const w = seg(tau, 0.3, tR), dt = tau - tR;
+  dim(ctx, g, 0.28 * w * (1 - seg(dt, 0, 0.5)));
+  ctx.save(); shake(ctx, dt > 0 && dt < NS * gap + 0.2 ? 2.4 : 0, g.T);
+  if (dt > 0) { const fx = Math.min(x0 + (dt / gap) * step, g.W), a = 1 - seg(tau, tDown, tDown + 0.9); line(ctx, HX + 16, g.gy + 2, fx, g.gy + 2, '#050308', 0.8 * a, 2.6); line(ctx, HX + 16, g.gy + 2, fx, g.gy + 2, th.hot, 0.75 * a, 1, true); }
+  const spikeAt = j => {
+    const d = tau - (tR + j * gap); if (d < 0) return;
+    const x = x0 + j * step, big = x > 236 ? 1.3 : 0.8, sink = 1 - seg(tau, tDown + j * 0.03, tDown + 0.45 + j * 0.03), h = (26 + 26 * h2(j, k + 3)) * big * eo(seg(d, 0, 0.1)) * sink;
+    if (h > 0.6) spike(ctx, th, x, g.gy + (j % 2 ? -3 : 5), h, 15 * big, j + 1, g.T, Math.min(1, sink * 2.5));
+    if (d < 0.5) { glow(ctx, x, g.gy, 11, th.hot, 0.6 * (1 - d / 0.5)); burst(ctx, x, g.gy, d, { n: 5, spd: 85, col: th.hot, life: 0.4, seed: j, a0: -2.6, a1: -0.5, grav: 300 }); }
+  };
+  for (let j = 0; j < NS; j++) if (j % 2) spikeAt(j);
+  foes(ctx, g, th, tau, i => tR + Math.max(0, Math.round((FOES[i].x - x0) / step)) * gap + 0.04, { mode: th.blast ? () => th.blast : null, pow: 0.95 });
+  hero(ctx, g, th, tau, tR);
+  if (tau < tR) { blob(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), 3 + 5 * w, 1, g.T); gather(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), w, g.T, 9, 8, 26); }
+  impact(ctx, th, HX + 18, g.gy, dt, 12, k, { n: 8, up: true });
+  for (let j = 0; j < NS; j++) if (!(j % 2)) spikeAt(j);
+  ctx.restore();
+}
+// 6. pull the life out of a group and feed the hero
+function spDrain(ctx, G, th) {
+  const P = 4.6, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 1.0, tEnd = 3.1;
+  const hand = handOf(g), tD = i => 2.2 + i * 0.14, power = seg(tau, tR + 0.35, tEnd), out = 1 - seg(tau, P - 0.45, P), r = R(g, HERO), hc = [HX, g.gy - r * 2];
+  dim(ctx, g, 0.32 * seg(tau, 0.3, tR) * (1 - seg(tau, tEnd, tEnd + 0.5)));
+  ctx.save();
+  glow(ctx, hc[0], hc[1], r * (2 + 2.6 * power), th.mid, 0.5 * power * out); glow(ctx, hc[0], hc[1], r * (1.2 + 1.4 * power), th.hot, 0.35 * power * out);
+  foes(ctx, g, th, tau, tD, { pre: (t, v) => { const s = seg(t, tR + 0.25, tD(v.seed - 1)); return { tint: [th.deep, 0.65 * s], dx: Math.sin(g.T * 46 + v.seed) * 1.1 * s, sy: 1 - 0.06 * s }; } });
+  hero(ctx, g, th, tau, tR, { keep: tau < tEnd, glowing: power });
+  FOES.forEach((f, i) => {
+    const rr = R(g, f.id), A = [f.x - 3, g.gy + f.dy - rr * 2.4], C = [(A[0] + hand[0]) / 2, Math.min(A[1], hand[1]) - 26 - i * 13];
+    const Pf = u => { const v = 1 - u; return [v * v * A[0] + 2 * v * u * C[0] + u * u * hand[0], v * v * A[1] + 2 * v * u * C[1] + u * u * hand[1]]; };
+    const head = seg(tau, tR + i * 0.05, tR + 0.4 + i * 0.05), tail = seg(tau, tD(i), tD(i) + 0.4);
+    if (tau >= tR && tail < 1) { stream(ctx, th, Pf, tail, head, 4.3, 1, g.T, i * 3 + 1, { len: 280, flow: 1.3 }); if (tail <= 0) glow(ctx, A[0], A[1], 6 + 2 * Math.sin(g.T * 20 + i), th.hot, 0.6 * head); }
+  });
+  if (tau > tR && tau < tEnd + 0.3) blob(ctx, th, hand[0], hand[1], 4 + 4 * power, 1 - seg(tau, tEnd, tEnd + 0.3), g.T);
+  for (let i = 0; i < 10; i++) { const ph = fr1(h2(i, 31) + g.T * 0.8); mote(ctx, th, HX + (h2(i, 32) - 0.5) * r * 3.4, g.gy - ph * r * 4.6, 2.4, -Math.PI / 2, power * out * Math.sin(ph * Math.PI), i, g.T); }
+  const dp = tau - tEnd; if (dp > 0 && dp < 0.7) { const e = eo(dp / 0.7); ring(ctx, hc[0], hc[1], r * 1.5 + 80 * e, r * 1.5 + 70 * e, th.hot, 0.5 * (1 - dp / 0.7), 1.6); ring(ctx, hc[0], hc[1], r * 1.2 + 55 * e, r * 1.2 + 48 * e, th.mid, 0.4 * (1 - dp / 0.7), 5); burst(ctx, hc[0], hc[1], dp, { n: 16, spd: 150, col: th.core, life: 0.45, seed: k, grav: 0, lw: 1.3, len: 0.06 }); glow(ctx, hc[0], hc[1], r * 3 * (1 + dp), th.core, 0.6 * (1 - dp / 0.4)); }
+  ctx.restore();
+}
+// 7. a shield around the hero that stops arrows
+function spWard(ctx, G, th) {
+  const P = 4.6, [k, tau] = cyc(G.T, P), g = { ...G, P, k }, tR = 0.9, tEnd = 3.6, b = th.body;
+  const r = R(g, HERO), C = [HX + 2, g.gy - r * 1.9], up = eo(seg(tau, tR, tR + 0.3)), a = up * (1 - seg(tau, tEnd, tEnd + 0.5)), rx = r * 3.1 * up, ry = r * 3.5 * up;
+  const shots = [[1.5, 3], [1.58, 0], [1.66, 5], [1.95, 4], [2.02, 1], [2.1, 2], [2.4, 0], [2.48, 3], [2.56, 5], [2.85, 1], [2.92, 4], [3.0, 2]].map((q2, j) => [...q2, j]), fl = 0.42;
+  ctx.save();
+  const orbit = back => {
+    if (a <= 0.01) return;
+    const n = b === 'swarm' ? 18 : b === 'light' ? 9 : 12;
+    for (let i = 0; i < n; i++) {
+      const dir = i % 2 ? 1 : -1, an = g.T * (1.8 + 0.5 * (i % 3)) * dir + i * TAU / n, z = Math.sin(an); if ((z < 0) !== back) continue;
+      const band = (i % 3 - 1) * ry * 0.45, x = C[0] + Math.cos(an) * rx * (1 - Math.abs(band) / (ry + 0.01) * 0.35), y = C[1] + band + z * rx * 0.16;
+      mote(ctx, th, x, y, 2.6 + (z + 1) * 0.5, -Math.sin(an) * dir >= 0 ? 0 : Math.PI, a * (back ? 0.5 : 1), i, g.T);
+    }
+  };
+  orbit(true);
+  if (a > 0.01) { glow(ctx, C[0], C[1], ry * 1.3, th.mid, 0.32 * a); ctx.fillStyle = rgba(th.mid, 0.12 * a); ctx.beginPath(); ctx.ellipse(C[0], C[1], rx, ry, 0, 0, TAU); ctx.fill(); }
+  foes(ctx, g, th, tau, () => null);
+  hero(ctx, g, th, tau, tR, { keep: tau < tEnd });
+  if (tau < tR) { const w = seg(tau, 0.3, tR); gather(ctx, th, C[0], C[1], w, g.T, 4, 12, 46); }
+  if (a > 0.01) {
+    const sa = { liquid: 0.9, light: 0.85, smoke: 0.4, solid: 0.8, swarm: 0.3 }[b];
+    ctx.save(); ctx.globalCompositeOperation = b === 'liquid' ? 'source-over' : 'lighter';
+    ctx.strokeStyle = rgba(th.hot, sa * a); ctx.lineWidth = b === 'liquid' ? 2.4 : 1.7; ctx.beginPath(); ctx.ellipse(C[0], C[1], rx, ry, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = rgba(th.core, 0.65 * a); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(C[0], C[1], rx * 0.86, ry * 0.88, 0, -2.5, -1.3); ctx.stroke();
+    ctx.restore();
+    if (b === 'solid') for (let i = 0; i < 14; i++) { const an = i * TAU / 14 + g.T * 0.3; mote(ctx, th, C[0] + Math.cos(an) * rx, C[1] + Math.sin(an) * ry, 3.3, an, a, i, g.T); }
+    else if (b === 'smoke') for (let i = 0; i < 14; i++) { const an = i * TAU / 14 - g.T * 0.4; glow(ctx, C[0] + Math.cos(an) * rx, C[1] + Math.sin(an) * ry, 7, th.puffc, th.puffa * a * 0.8, false); }
+    else if (b === 'liquid') for (let i = 0; i < 8; i++) { const ph = fr1(h2(i, 51) + g.T * 0.45), an = -Math.PI / 2 + (i % 2 ? 1 : -1) * ph * Math.PI * 0.55; mote(ctx, th, C[0] + Math.cos(an) * rx, C[1] + Math.sin(an) * ry, 2.6, Math.PI / 2 + (i % 2 ? 0.5 : -0.5), a * Math.sin(ph * Math.PI), i, g.T); }
+    else if (b === 'light') for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + g.T * 0.8; glow(ctx, C[0] + Math.cos(an) * rx, C[1] + Math.sin(an) * ry, 5 + 2 * Math.sin(g.T * 9 + i), th.hot, 0.6 * a); }
+  }
+  orbit(false);
+  for (const [ts, fi, j] of shots) {
+    const d = tau - ts; if (d < 0 || d > fl + 0.6) continue;
+    const f = FOES[fi], rr = R(g, f.id), A = [f.x - 8, g.gy + f.dy - rr * 2.6], an = -0.75 + 0.95 * h2(j, 61), hit = [C[0] + Math.cos(an) * rx, C[1] + Math.sin(an) * ry];
+    if (d <= fl) { const u = d / fl, p = arc(A, hit, 10, u); drawArrow(ctx, p[0], p[1], arcAng(A, hit, 10, u), 9, '#e6dcc8', '#ffffff', 1, 1.3); }
+    else if (a > 0.01) {
+      const e = d - fl; impact(ctx, th, hit[0], hit[1], e, 6, j + k, { n: 6 }); ring(ctx, hit[0], hit[1], 3 + 12 * e / 0.6, 3 + 12 * e / 0.6, th.core, 0.7 * (1 - e / 0.6), 1);
+      for (let s = 0; s < 2; s++) { const px = hit[0] + 3 + (8 + 12 * s) * e, py = Math.min(g.gy, hit[1] + 150 * e * e - 22 * e * s), ro = e * (7 + 5 * s) + s; line(ctx, px - Math.cos(ro) * 3, py - Math.sin(ro) * 3, px + Math.cos(ro) * 3, py + Math.sin(ro) * 3, '#d9cdb9', 1 - e / 0.6, 1); }
+    }
+  }
+  ctx.restore();
+}
+
+const SPELLS = [
+  ['bolt', 'Bolt', spBolt, 'One heavy missile from the hand. It kills what it hits and staggers the men beside it.'],
+  ['lance', 'Lance', spLance, 'A beam held for a second and a half that goes through the whole line.'],
+  ['nova', 'Nova', spNova, 'A ring that rolls out along the ground from the hero in every direction.'],
+  ['storm', 'Storm', spStorm, 'A cloud gathers over the enemy and it rains down on an area for two seconds.'],
+  ['erupt', 'Eruption', spErupt, 'The ground bursts open in a row that runs from the hero under the enemy.'],
+  ['drain', 'Drain', spDrain, 'Pulls the life out of a whole group and feeds it to the hero.'],
+  ['ward', 'Ward', spWard, 'A shield around the hero. Arrows break on it.'],
+];
+
+// ============================== PAGE ==============================
+const sel = { theme: 0, spell: 0 };
+const drawSpell = (ctx, si, ti, T) => { backdrop(ctx, SPW, SPH, SGY); ctx.save(); SPELLS[si][2](ctx, { T, W: SPW, H: SPH, gy: SGY, u: SU }, THEMES[ti]); ctx.restore(); };
+
+function saveSheet() {
+  // check sheet. ?spellsheet=<name>&spell=<id>&themes=0,1,2&times=1,1.3,...   or   &spell=all&theme=3 (rows = the seven spells)
+  const ts = (q.get('times') || '0.9,1.3,1.6,2.4').split(',').map(Number), K = +(q.get('k') || 1), all = q.get('spell') === 'all';
+  const rows = all ? SPELLS.map((s, si) => [si, +(q.get('theme') || 0)]) : (q.get('themes') || '0,1,2,3,4').split(',').map(t => [Math.max(0, SPELLS.findIndex(s => s[0] === q.get('spell'))), +t]);
+  const big = el('canvas'); big.width = ts.length * (SPW * K + 4); big.height = rows.length * (SPH * K + 22);
+  const gg = big.getContext('2d'); gg.fillStyle = '#fff'; gg.fillRect(0, 0, big.width, big.height); gg.font = '14px sans-serif';
+  rows.forEach(([si, ti], r) => ts.forEach((t, c) => {
+    const cv = el('canvas'); cv.width = SPW * K; cv.height = SPH * K; const cx = cv.getContext('2d'); cx.setTransform(K, 0, 0, K, 0, 0); drawSpell(cx, si, ti, t);
+    gg.drawImage(cv, c * (SPW * K + 4), r * (SPH * K + 22) + 20); gg.fillStyle = '#000'; gg.fillText(THEMES[ti].adj + ' ' + SPELLS[si][1] + '   t = ' + t + ' s', c * (SPW * K + 4) + 4, r * (SPH * K + 22) + 15);
+  }));
+  big.toBlob(bl => fetch('/save?name=' + q.get('spellsheet'), { method: 'POST', body: bl }).then(() => { document.title = 'saved ' + q.get('spellsheet'); }));
+}
+
+function buildSpells() {
+  const grid = document.getElementById('spellgrid'), tgrid = document.getElementById('themegrid'), thbar = document.getElementById('thbar'), spbar = document.getElementById('spbar'), src = document.getElementById('thsrc');
+  if (!grid || q.has('strip') || q.has('roster')) return;
+  const t1 = [], t2 = [], b1 = [], b2 = [];
+  SPELLS.forEach((sp, si) => { const card = el('div', 'card'), h = el('h3'), c = el('canvas', 'newc'); card.append(h, c, el('p', 'cap', sp[3])); grid.append(card); t1.push(h); jobs.push({ canvas: c, run: T => drawSpell(fit(c, SPW, SPH), si, sel.theme, T + si * 0.6) }); });
+  THEMES.forEach((th, ti) => { const card = el('div', 'card'), h = el('h3'), c = el('canvas', 'newc'); card.append(h, c); tgrid.append(card); t2.push(h); jobs.push({ canvas: c, run: T => drawSpell(fit(c, SPW, SPH), sel.spell, ti, T + ti * 0.35) }); });
+  const refresh = () => {
+    t1.forEach((h, si) => { h.textContent = THEMES[sel.theme].adj + ' ' + SPELLS[si][1]; });
+    t2.forEach((h, ti) => { h.textContent = THEMES[ti].adj + ' ' + SPELLS[sel.spell][1]; });
+    src.textContent = 'Where the ' + THEMES[sel.theme].adj + ' theme comes from: ' + THEMES[sel.theme].src + '.';
+    b1.forEach((b, i) => b.classList.toggle('on', i === sel.theme)); b2.forEach((b, i) => b.classList.toggle('on', i === sel.spell));
+  };
+  THEMES.forEach((th, ti) => { const b = el('button'), d = el('span', 'dot'); d.style.background = th.hot; b.append(d, th.adj); b.addEventListener('click', () => { sel.theme = ti; refresh(); }); thbar.append(b); b1.push(b); });
+  SPELLS.forEach((sp, si) => { const b = el('button', null, sp[1]); b.addEventListener('click', () => { sel.spell = si; refresh(); }); spbar.append(b); b2.push(b); });
+  refresh();
+}
+if (q.has('spellsheet')) saveSheet(); else { buildSpells(); if (!q.has('strip') && !q.has('roster')) drawAll(true); }
+})();
 
 </script>
 </body></html>
