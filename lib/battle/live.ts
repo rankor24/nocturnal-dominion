@@ -5,6 +5,7 @@ import { BattleSim } from './battleSim';
 import type { DeployPositions } from './deploy';
 import { Formation, stepFormations, widthOf } from './formations';
 import { MOTION } from './motion';
+import { FX_V2 } from './fxLook';
 import { DEFAULT_FIELD, FieldGeometry, REACH_BASE_M } from './movement';
 import type { PieceShape } from './host';
 import { GroundData, hasObstacles } from './ground';
@@ -372,7 +373,8 @@ export class LiveBattle {
     // Own count (trial, lib/battle/motion.ts): between ticks the drawn soldiers die one by one and lower f.live, so the
     // march and blocking below would follow the picture (frame rate, arrows in the air) instead of the rules' own
     // head-count. Reset it from the counts, as the end of every tick does, so a watched battle equals its auto-resolve.
-    if (MOTION.ownCount) {
+    // Also with the new effects: hero spells change when drawn soldiers fall, and that must not reach the rules.
+    if (MOTION.ownCount || FX_V2) {
       for (let i = 0; i < n; i++) {
         const v = this.sim.stacks.get(forms[i].uid);
         const c = this.stackOf[i].count;
