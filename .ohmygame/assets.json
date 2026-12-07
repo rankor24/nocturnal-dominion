@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "assets": {
+    "479c668a-25b2-4832-abb7-e6f02f85e769": {
+      "name": "{CD7520D0-54B6-43C5-BAF6-9A19D564FF51}.png",
+      "path": ".ohmygame/local/references/{CD7520D0-54B6-43C5-BAF6-9A19D564FF51}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "9b92353c-186e-4c16-b60b-5af8b39c4a9e": {
+      "name": "{2FD85C7A-FD78-44F5-8854-B825442337AD}.png",
+      "path": ".ohmygame/local/references/{2FD85C7A-FD78-44F5-8854-B825442337AD}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "06659064-255e-4943-9537-66867468da53": {
+      "name": "{3D2C467C-1CDE-47E0-810D-930A12FE2A50}.png",
+      "path": ".ohmygame/local/references/{3D2C467C-1CDE-47E0-810D-930A12FE2A50}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "c5eb5f76-a39b-4760-b68e-163f4e87412d": {
+      "name": "{0AE3BCE1-9846-4824-BC57-B84B905E9FAA}.png",
+      "path": ".ohmygame/local/references/{0AE3BCE1-9846-4824-BC57-B84B905E9FAA}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "e50a852e-c41f-4a8f-8721-50036c404713": {
+      "name": "{0B6E4DDF-6B6B-481F-8EB4-EB413F567A18}.png",
+      "path": ".ohmygame/local/references/{0B6E4DDF-6B6B-481F-8EB4-EB413F567A18}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "26538fb7-65f6-44f7-aa82-96736221a6ac": {
+      "name": "image.png",
+      "path": ".ohmygame/local/references/image.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "2add770f-723a-4848-b922-1b3eba3711e1": {
+      "name": "image-3.png",
+      "path": ".ohmygame/local/references/image-3.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "157b006c-6a5d-408a-8f3a-d9eff3f77954": {
+      "name": "{0F4B3665-8BEE-4286-9A5E-DA3D33966287}.png",
+      "path": ".ohmygame/local/references/{0F4B3665-8BEE-4286-9A5E-DA3D33966287}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "84c48eca-b5cc-4bc0-b2f3-b466cd1d918c": {
+      "name": "{557FDD4D-8C1D-4FFA-87E4-FB3B84C800AF}.png",
+      "path": ".ohmygame/local/references/{557FDD4D-8C1D-4FFA-87E4-FB3B84C800AF}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "96cb3479-8af5-42c4-9157-59fd02ae8954": {
+      "name": "{72E1A006-F36D-4547-8983-4A0347A8CAF4}.png",
+      "path": ".ohmygame/local/references/{72E1A006-F36D-4547-8983-4A0347A8CAF4}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "21993ea7-08c8-4213-bc80-8d123060ed6f": {
+      "name": "{34E99F53-F11A-4C34-9F82-46A9B6DB3B71}.png",
+      "path": ".ohmygame/local/references/{34E99F53-F11A-4C34-9F82-46A9B6DB3B71}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "b8ce5b6f-1e5a-4cb7-8a04-6c2560b6b719": {
+      "name": "{CB483CB7-7B8C-437F-B37E-D8CB38A0BCCE}.png",
+      "path": ".ohmygame/local/references/{CB483CB7-7B8C-437F-B37E-D8CB38A0BCCE}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    },
+    "cdf70d2b-615b-4d62-8174-8fd25743b670": {
+      "name": "{29DDAF52-BD27-4F9E-88B5-59443A26A8FE}.png",
+      "path": ".ohmygame/local/references/{29DDAF52-BD27-4F9E-88B5-59443A26A8FE}.png",
+      "origin": "uploaded",
+      "purpose": "reference"
+    }
+  }
+}

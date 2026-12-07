@@ -1,0 +1,15 @@
+# Canvas workspace
+
+The canvas edits ordinary project files. Documents are Markdown, and media files are ordinary project files: OhMyGame keeps the media it generates or copies in under .ohmygame/media/. Other files imported on the canvas are kept beside that media, under files/, and shown as file nodes.
+
+| File | Content |
+| --- | --- |
+| index.json | Board IDs/names, document and table IDs/titles, and mainDocumentId |
+| boards/<id>.json | Node IDs, positions, text/document/table/group sizes, optional titles/descriptions, content and references; a node without a position is placed automatically |
+| documents/<id>.md | Canonical document body |
+| tables/<id>.json | Typed columns and rows with stable IDs; cells keyed by column ID |
+| assets.json | Asset IDs, names, project-relative file paths, descriptions and generation prompts |
+| schemas/ | Exact persisted file contracts |
+| jobs.json | Generation history managed by the application |
+
+Read AGENTS.md for editing conventions. Asset paths are relative to the project root; Markdown image links are relative to the document file. Node IDs need only be unique within their board; asset, document and table IDs are shared across the canvas workspace.

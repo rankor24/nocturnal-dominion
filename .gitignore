@@ -27,3 +27,6 @@ android-native/local.properties
 *.njsproj
 *.sln
 *.sw?
+
+# OhMyGame: uploaded attachments and references stay on this PC
+.ohmygame/local/

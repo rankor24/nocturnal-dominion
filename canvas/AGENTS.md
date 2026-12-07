@@ -1,0 +1,25 @@
+# Canvas workspace
+
+These files are the project's Design and Asset Canvas. Read the canvas with canvas_read and change boards with canvas_edit, which fill in IDs, defaults and layout, keep references whole and check each change; the editor shows it at once. Don't write board files by hand.
+
+- index.json lists boards, documents, optional tables, and the main document. Keep IDs stable; names and titles may change.
+- boards/<id>.json contains nodes and their content. Every node may have a title and a description of its purpose. Document bodies live in documents/<id>.md, referenced by documentId. Table data lives in tables/<id>.json, referenced by tableId; register tables in index.json. Keep row/column IDs stable and match cells to their column types.
+- Give nodes meaningful titles. Descriptions explain their intended role; do not describe unseen image pixels as verified facts.
+- For game work, identify reference mockups and production assets in node titles/descriptions. Record production assets' intended gameplay use in the design document; reference mockups do not fulfill those requirements.
+- assets.json maps asset IDs to names, workspace-relative paths, optional descriptions and generation prompts. Use the same ID for the same asset across boards. References with type "library" resolve through this manifest.
+- Read actual image files with read when judging their appearance. A name, description, or generation prompt is not proof of what the image shows.
+- promptSource references a text or document node. Text and document nodes accept references to text, document, image, or image asset nodes as AI source material. images, references, and source declare dependencies; their canvas lines are derived. Do not duplicate these relationships in edges.
+- A generation or text node keeps what it asks its model for in data.params: the settings of its kind, such as an image node's resolution and aspectRatio, beside any its model declares (inspect_media_models lists them).
+- For background removal, use an image node with data.backgroundRemoval:true, an empty prompt, exactly one image reference, and a model from list_background_removal_models. Keep its required data.params resolution and aspectRatio; processing ignores them and preserves source dimensions and colors. Do not add a promptSource or image preset. Generate through generate_canvas_media for shared, resumable jobs. This is separate from prompted AI redraw cutout.
+- Resume a failed or cancelled media task through its saved job's Retry action. Calling generate_canvas_media again for a failed node creates new work, so do not use a new call to replace an uncertain paid task. Ordinary image recovery requires a provider that explicitly supports it.
+- An audio node makes speech, sound effects or music; its model decides which. A model whose capabilities set readsText speaks the prompt word for word, and one that sets requiresVoice needs a voiceId from its provider's voice list; the others follow the prompt as a description. Options a model doesn't advertise are ignored. Generation metadata is saved beside the audio. Keep provider-specific credentials out of canvas files; select models by provider/id and only use options advertised by that model's capabilities.
+- To add local media, register its workspace-relative path in assets.json and reference its ID from an asset node or an existing generation node.
+- A file node points at any other project file by its project-relative path (data.path), such as a source file, font, archive or editor project; with directory: true it points at a folder whose structure matters, such as an asset pack. Files and folders imported on the canvas live under .ohmygame/media/files/. Read them in place; to use one in the game, copy it into the game's own files as with any media. Update the path if you move them.
+- Do not trigger generation merely by editing a prompt or adding a reference. A game-creation request includes its needed media unless the user narrows the scope. Use generate_canvas_media with the saved boardId and nodeIds for generation; it uses the node settings and shared generation history.
+- A plugin node (type "plugin") runs a project plugin's code: data.node names it as publisher/name:node, data.params holds its settings, data.inputs maps each input ID to node or asset references, and its output is data.assetId or data.text. Keep data.node as it is, and generate it with generate_canvas_media like other generation nodes.
+- Removing a node or board keeps its documents, tables, and assets. Remove references to a deleted node from the same board.
+- An editor-context block identifies the current board and selected nodes. Read the referenced files before editing, and preserve other user changes.
+
+## Asset records
+
+canvas/assets.json is no longer read. Asset IDs, names and workspace-relative paths are recorded in .ohmygame/assets.json as `{ "version": 2, "assets": { "<id>": { "name", "path", ... } } }`; where this file says assets.json, use that file.
