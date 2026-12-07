@@ -24,6 +24,23 @@ const frontDot = (sim: BattleSim, f: Formation, ranks: number): { x: number; y: 
   return null;
 };
 
+/** How far to either side of the middle of a contact the strokes spread, metres. */
+const CONTACT_SPREAD_M = 10;
+const contactAt = { x: 0, y: 0 };
+/**
+ * Huge battles on the graphics card walk freely and only block totals come back, so a block's ranks say nothing about
+ * who is at the front: picking from them puts strokes all through the block. The crowd does report where two blocks
+ * touch. Returns how many men are in contact and leaves the middle of that contact in `contactAt`; null for flyers and
+ * for every other kind of battle, which swing from their front ranks.
+ */
+const contactMen = (sim: BattleSim, f: Formation, ti: number): number | null => {
+  const flow = sim.crowd.flow;
+  if (sim.crowd.mode !== 'flow' || !('gpuDrawBuffers' in flow) || !flow.gpuDrawBuffers || f.isFlying) return null;
+  const men = flow.contactMen(f.index, ti);
+  if (men > 0) flow.menGap(sim.particles, f.index, ti, contactAt);
+  return men;
+};
+
 const swings = (sim: BattleSim, show: ShowState, s: number) => {
   const engaged = sim.engagedTargets;
   for (const f of sim.formations) {
@@ -35,9 +52,13 @@ const swings = (sim: BattleSim, show: ShowState, s: number) => {
     if (left > 0) { show.swingIn[f.index] = left; continue; }
     show.swingIn[f.index] = SWING_EVERY_S * (0.7 + Math.random() * 0.6) * (style.seconds > 0.5 ? 2 : 1);
     const heavy = style.kind === 'smash' || style.kind === 'wail' || style.kind === 'swoop';
-    const n = Math.max(1, Math.min(heavy ? 2 : 6, Math.round(Math.min(f.files, sim.visuals[f.index].alive) / (heavy ? 30 : 9))));
+    const men = contactMen(sim, f, ti);
+    if (men === 0) continue;
+    const usual = Math.max(1, Math.min(heavy ? 2 : 6, Math.round(Math.min(f.files, sim.visuals[f.index].alive) / (heavy ? 30 : 9))));
+    const n = men === null ? usual : Math.min(usual, Math.ceil(men / 8));
     for (let i = 0; i < n && show.acts.length < MAX_ACTS; i++) {
-      const d = frontDot(sim, f, 2);
+      const side = men === null ? 0 : ((Math.random() - 0.5) * 2 * CONTACT_SPREAD_M) / show.mpp;
+      const d = men === null ? frontDot(sim, f, 2) : { x: contactAt.x - f.fy * side, y: contactAt.y + f.fx * side };
       if (!d) break;
       const reach = style.m / show.mpp;
       show.acts.push({
