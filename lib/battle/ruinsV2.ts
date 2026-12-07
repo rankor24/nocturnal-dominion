@@ -144,27 +144,27 @@ vec2 lumps(vec2 p) {
 }
 void main() {
   if (v_cover < 0.03) discard;
-  vec2 w = v_m.xy + vec2(vnoise(v_m.xy * 1.7), vnoise(v_m.xy * 1.7 + 41.0)) * 0.35;   // crooked edges
+  vec2 w = v_m.xy + vec2(0.8, 0.6) * v_m.z + vec2(vnoise(v_m.xy * 1.7), vnoise(v_m.xy * 1.7 + 41.0)) * 0.35;   // crooked edges, no smear down steep sides
   vec2 fine = lumps(w / 0.36);
   vec2 big = lumps(mat2(0.8, -0.6, 0.6, 0.8) * w / 1.15);
   bool large = big.y > 0.80 && big.x > 0.10;                                           // slabs lying among the small stuff
   float id = large ? fract(big.y * 7.31) : fine.y;
   float gap = smoothstep(0.02, 0.28, large ? big.x - 0.08 : fine.x);
-  vec3 mat = id < 0.30 ? vec3(0.27, 0.16, 0.13)   // brick
-           : id < 0.52 ? vec3(0.18, 0.12, 0.11)   // burnt brick
-           : id < 0.76 ? vec3(0.20, 0.18, 0.19)   // stone
-           : id < 0.88 ? vec3(0.29, 0.25, 0.23)   // plaster
-           :             vec3(0.12, 0.08, 0.07);  // timber
-  vec3 col = mat * mix(0.50, 1.0, gap) * (0.85 + 0.3 * vnoise(v_m.xy * 6.0));
+  vec3 mat = id < 0.30 ? vec3(0.37, 0.21, 0.16)   // brick
+           : id < 0.52 ? vec3(0.25, 0.16, 0.14)   // burnt brick
+           : id < 0.76 ? vec3(0.28, 0.25, 0.25)   // stone
+           : id < 0.88 ? vec3(0.41, 0.35, 0.31)   // plaster
+           :             vec3(0.16, 0.10, 0.08);  // timber
+  vec3 col = mat * mix(0.62, 1.0, gap) * (0.70 + 0.6 * vnoise(v_m.xy * 6.0));
   float far = clamp(length(fwidth(v_m.xy)) * 2.4 - 0.45, 0.0, 1.0);                    // lumps under a pixel: their average
-  col = mix(col, vec3(0.18, 0.135, 0.13), far);
+  col = mix(col, vec3(0.27, 0.20, 0.18), far);
   float drift = smoothstep(0.34, 0.72, vnoise(v_m.xy * 0.28) * 0.7 + vnoise(v_m.xy * 0.9) * 0.3);
-  col = mix(col, vec3(0.185, 0.160, 0.165) * (0.9 + 0.25 * vnoise(v_m.xy * 3.0)), drift * 0.80);
+  col = mix(col, vec3(0.29, 0.25, 0.24) * (0.8 + 0.45 * vnoise(v_m.xy * 3.0)), drift * 0.70);
   vec3 n = normalize(cross(dFdx(v_m), dFdy(v_m)));
   if (n.z < 0.0) n = -n;
-  col *= 0.42 + 0.78 * max(dot(n, u_light), 0.0);
-  col *= vec3(0.97, 0.93, 1.03);                                  // the city's night light
-  col *= mix(0.68, 1.10, clamp(v_h / 1.5, 0.0, 1.0));             // darker in the hollows
+  col *= 0.24 + 1.30 * max(dot(n, u_light), 0.0);
+  col *= vec3(0.98, 0.94, 1.03);                                  // the city's night light
+  col *= mix(0.55, 1.18, clamp(v_h / 2.4, 0.0, 1.0));             // darker in the hollows
   col = mix(vec3(0.17, 0.145, 0.165), col, smoothstep(0.40, 0.95, v_cover));  // the edge is a skirt of dust
   outColor = vec4(col, smoothstep(0.03, 0.55, v_cover));
 }`;
@@ -202,7 +202,7 @@ in vec3 v_color;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(cross(dFdx(v_m), dFdy(v_m)));
-  vec3 col = v_color * (0.38 + 0.78 * max(dot(n, u_light), 0.0));
+  vec3 col = v_color * (0.34 + 1.20 * max(dot(n, u_light), 0.0));
   col *= vec3(0.97, 0.93, 1.03);
   outColor = vec4(col, 1.0);
 }`;
@@ -220,6 +220,9 @@ out vec4 v_color;
 out float v_rot;
 void main() {
   gl_Position = u_matrix * vec4(a_pos, 1.0);
+  // a cloud has body: test its depth from its upper side, so the street does not slice it flat along the bottom
+  vec4 top = u_matrix * vec4(a_pos + vec3(0.0, 0.0, a_size * 0.6), 1.0);
+  gl_Position.z = top.z / max(0.0001, top.w) * gl_Position.w;
   gl_PointSize = clamp(u_k * a_size / max(0.0001, gl_Position.w), 1.0, u_max);
   v_color = a_color;
   v_rot = a_rot;
@@ -409,14 +412,14 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
       return d;
     };
     const depth = reach(0), spill = reach(1);
-    const peak = clamp(0.1 * tallM, 0.8, 2.2);
+    const peak = clamp(0.11 * tallM, 0.9, 2.0);
     const h = new Float32Array(nx * ny), cover = new Float32Array(nx * ny);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, mx = (x0 + i * step) * mpp, my = (y0 + j * step) * mpp;
       if (walled[k] || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) continue;
-      const lumps = 0.25 + 0.9 * noise(mx * 0.3, my * 0.3) + 0.55 * noise(mx * 0.85, my * 0.85);
+      const lumps = 0.9 * noise(mx * 0.24, my * 0.24) + 0.8 * noise(mx * 0.55, my * 0.55) + 0.5 * noise(mx * 1.05, my * 1.05);
       if (inside[k]) {
-        h[k] = peak * (0.2 + 0.8 * smooth(depth[k] / 3.2)) * lumps * 0.8;
+        h[k] = peak * (0.2 + 0.8 * smooth(depth[k] / 3.2)) * (0.22 + lumps * lumps * 0.4);   // peaks and hollows
         cover[k] = 1;
       } else {
         const t = clamp(1 - spill[k] / 2.8, 0, 1);
@@ -435,20 +438,18 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
   const throwPieces = (r: Ruin, index: number, cells: number[], instant: boolean) => {
     const g = ground!, c = g.cell;
     const area = cells.length * (c * mpp) ** 2;
-    const n = Math.round(clamp(area / 2.6, 24, 320));
+    const n = Math.round(clamp(area / 1.9, 30, 420));
     for (let k = 0; k < n; k++) {
       const cell = cells[(Math.random() * cells.length) | 0];
       let x = ((cell % g.cols) + Math.random()) * c, y = (((cell / g.cols) | 0) + Math.random()) * c;
       const roll = Math.random();
       let s: [number, number, number], palette: number[][];
-      if (roll < 0.56) { const a = rnd(0.28, 0.75); s = [a * rnd(0.9, 1.6), a, a * rnd(0.55, 0.95)]; palette = BLOCK; }
-      else if (roll < 0.76) { s = [rnd(0.4, 0.55), rnd(0.28, 0.4), 0.09]; palette = TILE; }
-      else if (roll < 0.92) { s = [rnd(1.8, 3.6), 0.2, 0.2]; palette = TIMBER; }
-      else { s = [rnd(1.1, 2.1), rnd(0.7, 1.3), 0.28]; palette = SLAB; }
+      if (roll < 0.54) { const a = rnd(0.32, 0.95); s = [a * rnd(0.9, 1.6), a, a * rnd(0.55, 0.95)]; palette = BLOCK; }
+      else if (roll < 0.72) { s = [rnd(0.4, 0.55), rnd(0.28, 0.4), 0.09]; palette = TILE; }
+      else if (roll < 0.87) { s = [rnd(1.8, 3.8), 0.24, 0.24]; palette = TIMBER; }
+      else { s = [rnd(1.2, 2.5), rnd(0.8, 1.6), 0.32]; palette = SLAB; }
       const col = palette[(Math.random() * palette.length) | 0], shade = rnd(0.85, 1.15);
-      const i = nextPiece;
-      nextPiece = (nextPiece + 1) % MAX_PIECES;
-      pieces = Math.min(MAX_PIECES, pieces + 1);
+      const i = slot();
       const o = i * STRIDE;
       size.set(s, i * 3);
       home[i] = index;
@@ -474,6 +475,36 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
     piecesStale = true;
   };
 
+  /** Take the next free slot for a piece (the oldest goes when they run out). */
+  const slot = () => {
+    const i = nextPiece;
+    nextPiece = (nextPiece + 1) % MAX_PIECES;
+    pieces = Math.min(MAX_PIECES, pieces + 1);
+    return i;
+  };
+
+  /** Stumps of the outer walls: short ragged runs along the footprint's edge, highest where a run starts. */
+  const wallStubs = (r: Ruin, index: number, cells: number[]) => {
+    const g = ground!, c = g.cell, own = new Set(cells), cm = c * mpp;
+    const sides: [number, number, number, number][] = [[-1, 0, 0, 0.5], [1, 0, 1, 0.5], [0, -1, 0.5, 0], [0, 1, 0.5, 1]];
+    for (const k of cells) {
+      const col = k % g.cols, row = (k / g.cols) | 0;
+      for (const [dx, dy, ex, ey] of sides) {
+        if (own.has((row + dy) * g.cols + col + dx)) continue;
+        const run = noise((col + ex) * cm * 0.16 + dx * 7, (row + ey) * cm * 0.16 + dy * 13);
+        if (run < 0.62) continue;
+        const tall = clamp((run - 0.62) * 9, 0.2, 1) * clamp(0.16 * r.tallM, 1.2, 2.8) * rnd(0.6, 1.1);
+        const x = (col + ex) * c, y = (row + ey) * c, i = slot(), o = i * STRIDE, col3 = SLAB[(Math.random() * SLAB.length) | 0];
+        size.set([cm * 1.05, 0.42, tall], i * 3);
+        home[i] = index;
+        state[i] = 0;
+        inst.set([x, y, terrainAt(x, y) + tall * 0.45, rnd(-0.07, 0.07), rnd(-0.07, 0.07), dx ? Math.PI / 2 : 0,
+          cm * 1.05, 0.42, tall, col3[0], col3[1], col3[2]], o);
+      }
+    }
+    piecesStale = true;
+  };
+
   const puff = (p: Dust) => {
     if (dust.length >= MAX_DUST) dust.splice(0, 128);
     dust.push(p);
@@ -491,13 +522,13 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
       const dir = Math.atan2(y - r.cy, x - r.cx) + rnd(-0.35, 0.35), v = rnd(5, 11) / 1000 / mpp;
       puff({ x, y, z: terrainAt(x, y) + rnd(0.6, 1.8), vx: Math.cos(dir) * v, vy: Math.sin(dir) * v, vz: rnd(0.2, 0.9) / 1000, size: rnd(2, 3.5), grow: rnd(2.2, 4) / 1000, age: -FALL_MS * rnd(0.3, 0.75), life: rnd(2600, 4200), alpha: rnd(0.42, 0.62), color: dustColor(), rot: rnd(0, 6.28), drag: 1 / 800 });
     }
-    for (let i = 0, n = Math.round(clamp(R * 1.8, 10, 34)); i < n; i++) {
+    for (let i = 0, n = Math.round(clamp(R * 1.2, 7, 22)); i < n; i++) {
       const [x, y] = at(cells[(Math.random() * cells.length) | 0]);
-      puff({ x, y, z: terrainAt(x, y) + rnd(1, Math.max(2, r.tallM * 0.55)), vx: rnd(-1, 1) / 1000 / mpp, vy: rnd(-1, 1) / 1000 / mpp, vz: rnd(0.8, 2.8) / 1000, size: rnd(3, 6.5), grow: rnd(1, 2.2) / 1000, age: -FALL_MS * rnd(0, 0.8), life: rnd(4000, 7000), alpha: rnd(0.36, 0.56), color: dustColor(), rot: rnd(0, 6.28), drag: 1 / 1800 });
+      puff({ x, y, z: terrainAt(x, y) + rnd(1, Math.max(2, r.tallM * 0.55)), vx: rnd(-1, 1) / 1000 / mpp, vy: rnd(-1, 1) / 1000 / mpp, vz: rnd(0.8, 2.8) / 1000, size: rnd(3, 6.5), grow: rnd(1, 2.2) / 1000, age: -FALL_MS * rnd(0, 0.8), life: rnd(2800, 4800), alpha: rnd(0.34, 0.52), color: dustColor(), rot: rnd(0, 6.28), drag: 1 / 1800 });
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 3; i++) {
       const [x, y] = at(cells[(Math.random() * cells.length) | 0]);
-      puff({ x, y, z: terrainAt(x, y) + rnd(1, 3), vx: rnd(-0.6, 0.6) / 1000 / mpp, vy: rnd(-0.6, 0.6) / 1000 / mpp, vz: rnd(0.1, 0.35) / 1000, size: rnd(6, 11), grow: rnd(0.2, 0.45) / 1000, age: -(FALL_MS + rnd(0, 2200)), life: rnd(11000, 17000), alpha: rnd(0.12, 0.2), color: dustColor(), rot: rnd(0, 6.28), drag: 1 / 6000 });
+      puff({ x, y, z: terrainAt(x, y) + rnd(1, 3), vx: rnd(-0.6, 0.6) / 1000 / mpp, vy: rnd(-0.6, 0.6) / 1000 / mpp, vz: rnd(0.1, 0.35) / 1000, size: rnd(6, 11), grow: rnd(0.2, 0.45) / 1000, age: -(FALL_MS + rnd(0, 2200)), life: rnd(7000, 10000), alpha: rnd(0.07, 0.12), color: dustColor(), rot: rnd(0, 6.28), drag: 1 / 6000 });
     }
   };
 
@@ -508,6 +539,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
     for (const k of cells) fallen[k] = 1;
     ruins.push(r);
     stamp(r);
+    wallStubs(r, ruins.length - 1, cells);
     throwPieces(r, ruins.length - 1, cells, instant);
     if (!instant) {
       fallDust(r, cells);
