@@ -5,6 +5,8 @@
  * A fallen building leaves a lumpy mound of broken masonry on its own footprint (painted as brick, stone, plaster and
  * timber in the shader), loose pieces (blocks, wall slabs, beams, roof tiles) that fall and come to rest on it, and
  * dust: a surge rolling out along the streets, billows, a haze that hangs on, small kicks under men walking over it.
+ * The kicks read the soldiers' records, which move only in battles of up to 20,000 men: above that the mass free walk
+ * keeps positions on the graphics card (lib/battle/swarm.ts present), so there are no kicks there yet.
  * The same mound heights go to the battle layer, so soldiers climb over the rubble instead of wading through it.
  */
 import type * as maplibregl from 'maplibre-gl';
@@ -13,7 +15,7 @@ import { GROUND, type GroundData } from './ground';
 import type { FieldHeights, FieldMapping } from './mapBattleLayer';
 
 const FALL_MS = 2200;        // as components/battle/MapBattleView.tsx: how long the walls take to come down
-const MAX_PIECES = 16000;
+const MAX_PIECES = 60000;    // about 300 fallen houses before the oldest heap starts to lose its loose pieces
 const MAX_DUST = 2400;
 const GRAVITY = 9.8e-6;      // metres per ms²
 const STAND_CELL_M = 1.5;    // the standing-height grid the soldiers read
@@ -293,7 +295,9 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
   const wait = new Float32Array(MAX_PIECES);
   const state = new Uint8Array(MAX_PIECES);      // 0 at rest, 1 still part of the wall, 2 falling, 3 falling after a bounce
   const home = new Int32Array(MAX_PIECES);
-  let pieces = 0, nextPiece = 0, piecesStale = false;
+  let pieces = 0, nextPiece = 0;
+  let lo = MAX_PIECES, hi = -1;                  // the pieces changed since the last upload
+  const touch = (i: number) => { if (i < lo) lo = i; if (i > hi) hi = i; };
 
   let dust: Dust[] = [];
   let kickWait = 0;
@@ -438,7 +442,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
   const throwPieces = (r: Ruin, index: number, cells: number[], instant: boolean) => {
     const g = ground!, c = g.cell;
     const area = cells.length * (c * mpp) ** 2;
-    const n = Math.round(clamp(area / 1.9, 30, 420));
+    const n = Math.round(clamp(area / 1.9, 30, 420) * (ruins.length > 150 ? 0.55 : 1));   // a razed quarter needs fewer each
     for (let k = 0; k < n; k++) {
       const cell = cells[(Math.random() * cells.length) | 0];
       let x = ((cell % g.cols) + Math.random()) * c, y = (((cell / g.cols) | 0) + Math.random()) * c;
@@ -472,7 +476,6 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
       wait[i] = FALL_MS * rnd(0.05, 0.7);
       state[i] = 1;
     }
-    piecesStale = true;
   };
 
   /** Take the next free slot for a piece (the oldest goes when they run out). */
@@ -480,6 +483,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
     const i = nextPiece;
     nextPiece = (nextPiece + 1) % MAX_PIECES;
     pieces = Math.min(MAX_PIECES, pieces + 1);
+    touch(i);
     return i;
   };
 
@@ -494,15 +498,17 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
         const run = noise((col + ex) * cm * 0.16 + dx * 7, (row + ey) * cm * 0.16 + dy * 13);
         if (run < 0.62) continue;
         const tall = clamp((run - 0.62) * 9, 0.2, 1) * clamp(0.16 * r.tallM, 1.2, 2.8) * rnd(0.6, 1.1);
-        const x = (col + ex) * c, y = (row + ey) * c, i = slot(), o = i * STRIDE, col3 = SLAB[(Math.random() * SLAB.length) | 0];
-        size.set([cm * 1.05, 0.42, tall], i * 3);
+        // short, a little off line and askew: on a big field the ground cells are 4 m and straight runs read as a grid
+        const long = Math.min(cm * 0.9, 2.1) * rnd(0.6, 1.15);
+        const x = (col + ex + rnd(-0.25, 0.25)) * c, y = (row + ey + rnd(-0.25, 0.25)) * c, i = slot(), o = i * STRIDE;
+        const col3 = SLAB[(Math.random() * SLAB.length) | 0];
+        size.set([long, 0.55, tall], i * 3);
         home[i] = index;
         state[i] = 0;
-        inst.set([x, y, terrainAt(x, y) + tall * 0.45, rnd(-0.07, 0.07), rnd(-0.07, 0.07), dx ? Math.PI / 2 : 0,
-          cm * 1.05, 0.42, tall, col3[0], col3[1], col3[2]], o);
+        inst.set([x, y, terrainAt(x, y) + tall * 0.45, rnd(-0.12, 0.12), rnd(-0.12, 0.12), (dx ? Math.PI / 2 : 0) + rnd(-0.3, 0.3),
+          long, 0.55, tall, col3[0], col3[1], col3[2]], o);
       }
     }
-    piecesStale = true;
   };
 
   const puff = (p: Dust) => {
@@ -551,7 +557,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
     for (const r of ruins) r.stale = true;
     ruins = [];
     dust = [];
-    pieces = 0; nextPiece = 0; piecesStale = true;
+    pieces = 0; nextPiece = 0; lo = MAX_PIECES; hi = -1;
     state.fill(0);
     down.clear();
     sCols = 0; sRows = 0;
@@ -591,7 +597,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
         state[i] = 2;
         inst[o + 6] = size[j]; inst[o + 7] = size[j + 1]; inst[o + 8] = size[j + 2];
       }
-      piecesStale = true;
+      touch(i);
       vel[j + 2] -= GRAVITY * ms;
       inst[o] += vel[j] * ms; inst[o + 1] += vel[j + 1] * ms; inst[o + 2] += vel[j + 2] * ms;
       inst[o + 3] += spin[j] * ms; inst[o + 4] += spin[j + 1] * ms; inst[o + 5] += spin[j + 2] * ms;
@@ -740,7 +746,7 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, CUBE, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
-      piecesStale = true;
+      lo = 0; hi = pieces - 1;
     },
     render(g, args) {
       const gl = g as WebGL2RenderingContext;
@@ -766,10 +772,10 @@ export const createRuinsV2 = (opts: { standOn: (heights: FieldHeights | null) =>
         gl.uniform1f(gl.getUniformLocation(pieceProg, 'u_mpp'), mpp);
         gl.uniform3fv(gl.getUniformLocation(pieceProg, 'u_light'), light);
         gl.bindVertexArray(pieceVao);
-        if (piecesStale) {
+        if (hi >= lo) {
           gl.bindBuffer(gl.ARRAY_BUFFER, pieceBuf);
-          gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst, 0, pieces * STRIDE);
-          piecesStale = false;
+          gl.bufferSubData(gl.ARRAY_BUFFER, lo * STRIDE * 4, inst, lo * STRIDE, (hi - lo + 1) * STRIDE);
+          lo = MAX_PIECES; hi = -1;
         }
         gl.drawElementsInstanced(gl.TRIANGLES, CUBE.length, gl.UNSIGNED_SHORT, 0, pieces);
       }
