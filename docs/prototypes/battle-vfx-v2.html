@@ -42,7 +42,7 @@ p.lead { margin: 0 0 12px; color: #a99c8c; max-width: 900px; }
 <p class="lead">Each arrow is small. A whole line loosing together is what makes it a storm.</p>
 <div class="card"><div class="vbar"><span>Archers</span><button data-n="100">100</button><button data-n="300" class="on">300</button><button data-n="1000">1000</button><span id="vinfo"></span></div><canvas id="volley"></canvas></div>
 <h2>All 28 units</h2>
-<p class="lead">Each card: the unit as it stands now on the left, its reworked attack on the right.</p>
+<p class="lead">Each card: the unit as it stands now on the left, its reworked attack on the right. Every card uses one scale, so sizes are the game's own.</p>
 <div id="roster"></div>
 </main>
 <script>
@@ -3406,14 +3406,17 @@ function crescent(ctx, cx, cy, Rr, a0, a1, col, a, flipY = 1) {
 
 function slashScene(ctx, G, c) {
   const P = c.P || 1.8, [k, tau] = cyc(G.T, P, c.ph || 0); G.k = k; G.P = P;
-  const id = c.id, r = R(G, id), sc = SPEC[id].scale, S = G.u / 9, x = G.sx, y = G.gy, ts = 0.62, gap = G.tx - G.sx;
-  const wind = eo(seg(tau, 0.2, 0.58)), st = eo(seg(tau, ts - 0.05, ts + 0.04)), rec = 1 - eo(seg(tau, ts + 0.3, ts + 0.75));
+  const id = c.id, r = R(G, id), sc = SPEC[id].scale, S = G.u / 9, x = G.sx, y = G.gy, ts = c.ts || 0.62, sd = c.sd || 0.05, gap = G.tx - G.sx;
+  if (c.shake && tau >= ts) shake(ctx, c.shake * Math.exp(-(tau - ts) * 8), G.T);
+  const sp = seg(tau, ts - sd, ts + 0.04), wind = eo(seg(tau, 0.2, ts - sd - 0.04)), st = c.slow ? sp * sp * (3 - 2 * sp) : eo(sp), rec = 1 - eo(seg(tau, ts + (c.hold || 0.3), ts + (c.back || 0.75)));
   const st2 = c.double ? eo(seg(tau, ts + 0.25, ts + 0.33)) * (1 - eo(seg(tau, ts + 0.6, ts + 0.95))) : 0;
-  const lunge = gap * 0.45, pose = tau < ts - 0.05 ? { dx: -3 * wind, rot: -0.16 * wind } : { dx: lunge * Math.max(st * rec, st2), rot: 0.17 * Math.max(st * rec, st2) };
+  const wk = c.big ? 1.5 : 1, lunge = gap * (c.lunge || 0.45), pose = tau < ts - sd ? { dx: -3 * wk * wind, rot: -0.16 * wk * wind } : { dx: lunge * Math.max(st * rec, st2), rot: (c.lean || 0.17) * Math.max(st * rec, st2) };
+  if (c.sway) { pose.rot += Math.sin(G.T * 2.3) * 0.06; pose.dx += Math.sin(G.T * 1.15) * 1.2 * S; }
+  if (c.rattle && tau < ts - sd) pose.dx += Math.sin(G.T * 70) * 0.7 * S * wind;
   const kill = k % 3 === 2, th = c.double && kill ? ts + 0.3 : ts, E = chest(G, c.vic, G.tx - 3);
   if (c.aura) { const p = (G.T * 0.7) % 1; ring(ctx, x, y + 1, 26 * S * p, 7 * S * p, c.col, 0.7 * (1 - p), 1.4); glow(ctx, x, y - 8, 20 * S, c.col, 0.22); }
   victim(ctx, G, { id: c.vic, x: G.tx, seed: 4 }, tau, th, kill ? 'fall' : 'flinch', { pre: t => (c.double && kill && t > ts ? { dx: 4 * Math.exp(-(t - ts) * 9), tint: ['#ffffff', 0.7 * (1 - seg(t - ts, 0, 0.1))] } : {}) });
-  spr(ctx, id, x, y, r, { ...pose, state: tau > ts - 0.05 && tau < ts + 0.3 ? 1 : 0 });
+  spr(ctx, id, x, y, r, { ...pose, state: c.sway ? idle(G.T * 0.45, 1) : tau > ts - sd && tau < ts + 0.3 ? 1 : 0 });
   const Rr = (c.R || 13) * sc * S, cx = x + lunge * 0.55 + r * 0.8, cy = y - r * 1.7;
   const sw = (t0, fy) => {
     const q = eo(seg(tau, t0 - 0.05, t0 + 0.05)), a = 1 - seg(tau, t0 + 0.04, t0 + 0.26); if (tau < t0 - 0.05 || a <= 0) return;
@@ -3424,6 +3427,9 @@ function slashScene(ctx, G, c) {
   sw(ts, 1); if (c.double) sw(ts + 0.29, -1);
   const hit = (t0, sd) => { burst(ctx, E[0], E[1], tau - t0, { n: c.big ? 12 : 7, spd: c.big ? 95 : 65, col: c.spark || '#fff2c4', seed: k + sd, life: 0.28 }); burst(ctx, E[0], E[1], tau - t0, { n: 6, spd: 55, col: '#d94a3d', seed: k + sd + 2, a0: -1, a1: 1, life: 0.4 }); if (tau >= t0) glow(ctx, E[0], E[1], (c.big ? 16 : 9) * S, c.spark || '#fff2c4', 1 - seg(tau - t0, 0, 0.12)); };
   hit(ts, 0); if (c.double) hit(ts + 0.3, 5);
+  if (c.chips) burst(ctx, E[0], E[1], tau - ts, { n: 9, spd: 85 * S, col: '#d9cdb9', seed: k + 11, a0: -2.6, a1: -0.4, life: 0.55, grav: 340, lw: 1.6, add: false, len: 0.03 });
+  if (c.gore) { burst(ctx, E[0], E[1], tau - ts, { n: 10, spd: 50 * S, col: '#5d7a2e', seed: k + 13, a0: -2.4, a1: 0.6, life: 0.6, grav: 260, lw: 1.5, add: false, len: 0.05 }); glow(ctx, E[0], E[1], 10 * S, '#7c9a45', 0.5 * (1 - seg(tau - ts, 0, 0.5)) * (tau >= ts ? 1 : 0), false); }
+  if (c.ground && tau >= ts) { const d = tau - ts, q2 = eo(seg(d, 0, 0.4)); ring(ctx, G.tx - 4, y + 1, 34 * S * q2, 9 * S * q2, '#c9b8a0', 0.8 * (1 - q2), 1.8); for (let i = 0; i < 6; i++) { const dir = i % 2 ? 1 : -1, pp = seg(d, 0, 0.7); if (pp < 1) glow(ctx, G.tx - 4 + dir * (5 + 24 * h2(i, 5)) * S * eo(pp), y - 2 - 6 * pp, (4 + 6 * pp) * S, '#51474d', 0.55 * (1 - pp), false); } }
   if (c.fire) for (let i = 0; i < 14; i++) { const a = tau - ts - h2(i, 1) * 0.1, life = 0.7; if (a < 0 || a > life) continue; const an = -1.5 + 2.6 * h2(i, k); glow(ctx, cx + Math.cos(an) * Rr + a * 10, cy + Math.sin(an) * Rr - a * (20 + 30 * h2(i, 3)), 2.2 + 3 * (1 - a / life), i % 2 ? '#f97316' : '#ffd27a', 0.9 * (1 - a / life)); }
   if (c.leech) for (let i = 0; i < 7; i++) { const a = (tau - th - 0.08 - i * 0.05) / 0.5; if (a < 0 || a > 1) continue; const B2 = chest(G, id, x + pose.dx); glow(ctx, lerp(E[0], B2[0], eo(a)), lerp(E[1], B2[1], eo(a)) - Math.sin(a * Math.PI) * (8 + i * 2), 2.6, '#ef4444', 0.95 * (1 - a * 0.5)); }
 }
@@ -3562,11 +3568,11 @@ const foe = id => (HUMAN.has(id) ? 'skeleton_warrior' : 'town_guard');
 // breath takes the colour of the dragon's own wings: red for the bone dragon, purple-red for the dracolich
 const PLAGUE = { hot: '#ff4a2e', mid: '#c4101c', deep: '#5c070c', smoke: '#241214', core: '#ffb38a' }, VOID = { hot: '#ac2486', mid: '#72105c', deep: '#340932', smoke: '#180a19', void: true };
 const ATTACK = {
-  zombie: [slashScene, { claw: true, col: '#b7c79a', R: 9, P: 2.0 }, 'Claws'],
+  zombie: [slashScene, { claw: true, col: '#b7c79a', R: 10, P: 3.1, ts: 1.2, sd: 0.45, slow: true, hold: 0.6, back: 1.6, sway: true, lunge: 0.5, lean: 0.34, spark: '#9db86a', gore: true }, 'Slow lurch and claw'],
   rotting_hulk: [smashScene, {}, 'Ground slam'],
-  skeleton_warrior: [slashScene, { col: '#ece2d0', R: 11 }, 'Sword cut'],
+  skeleton_warrior: [slashScene, { col: '#ece2d0', R: 14, rattle: true, sd: 0.07, shake: 1.4, spark: '#f4ecdc', chips: true, P: 1.9 }, 'Sword chop'],
   skeleton_archer: [arrowScene, { shaft: '#d9cdb9', head: '#f4ecdc' }, 'Bone arrow'],
-  skeleton_champion: [slashScene, { col: '#ef4444', R: 13, big: true }, 'Heavy cut'],
+  skeleton_champion: [slashScene, { col: '#ef4444', R: 17, big: true, rattle: true, ts: 0.82, sd: 0.07, shake: 3, chips: true, ground: true, P: 2.3 }, 'Heavy cleave'],
   spectre: [swoopScene, {}, 'Scythe dive'],
   banshee: [wailScene, {}, 'Wail'],
   blood_knight: [slashScene, { col: '#dc2626', R: 13, big: true, leech: true }, 'Cut that drinks blood'],
@@ -3594,8 +3600,7 @@ const ATTACK = {
 const MELEE = new Set([slashScene, smashScene]);
 function runAttack(ctx, id, G) {
   const [fn, cfg] = ATTACK[id], sc = SPEC[id].scale, g = { ...G };
-  if (MELEE.has(fn)) { g.u = G.u * (sc > 1.3 ? 1.25 : 1.7); g.sx = G.W * 0.36; g.tx = g.sx + (17 + 9 * sc) * g.u / 9 * (fn === smashScene ? 1.5 : 1); }
-  if (fn === breathScene) g.u = G.u * 0.62;
+  if (MELEE.has(fn)) { g.sx = G.W * 0.36; g.tx = g.sx + (17 + 9 * sc) * g.u / 9 * (fn === smashScene ? 1.5 : 1); }
   const c = { id, vic: foe(id), ...cfg };
   if (fn === flashScene) { g.sx = G.W * 0.5; c.vics = [[G.W * 0.12, 1], [G.W * 0.24, 2], [G.W * 0.78, 3], [G.W * 0.9, 4]]; }
   ctx.save(); fn(ctx, g, c); ctx.restore();
@@ -3641,9 +3646,9 @@ const PANELS = [
 ];
 
 function unitCard(ctx, s, i, T) {
-  const RW = 320, RH = 132, split = 70, gy = 108, u = 7.4;
+  const RW = 320, RH = 132, split = 96, gy = 108, u = 8.4;
   backdrop(ctx, RW, RH, gy);
-  spr(ctx, s.id, split / 2, gy - (s.flying ? 4 : 0), u * s.scale * (s.scale > 2 ? 0.62 : 1), { state: idle(T, i) });
+  spr(ctx, s.id, split / 2, gy - (s.flying ? 4 : 0), u * s.scale, { state: idle(T, i) });
   ctx.save(); ctx.beginPath(); ctx.rect(split, 0, RW - split, RH); ctx.clip(); ctx.translate(split, 0);
   runAttack(ctx, s.id, { T: T + i * 0.37, W: RW - split, H: RH, gy, sx: 30, tx: RW - split - 44, u });
   ctx.restore();
@@ -3670,7 +3675,7 @@ function buildStrip() {
     box.append(el('div', 'tag', 't = ' + T.toFixed(2) + ' s'), c); grid.append(box);
     if (id === 'volley') { const ctx = fit(c, 1100, 330); ctx.fillStyle = '#141116'; ctx.fillRect(0, 0, 1100, 330); volleyScene(ctx, T, state.N); }
     else if (pan) pan[2](fit(c, PW, PH), T);
-    else { const ctx = fit(c, 250, 132); backdrop(ctx, 250, 132, 108); runAttack(ctx, id, { T, W: 250, H: 132, gy: 108, sx: 30, tx: 206, u: 7.4 }); }
+    else { const ctx = fit(c, 250, 132); backdrop(ctx, 250, 132, 108); runAttack(ctx, id, { T, W: 250, H: 132, gy: 108, sx: 30, tx: 206, u: 8.4 }); }
   }
   if (q.has('save')) {
     const cs = [...grid.querySelectorAll('canvas')], K = +(q.get('k') || 2), lw = id === 'volley' ? 1100 : pan ? PW : 250, lh = id === 'volley' ? 330 : pan ? PH : 132;
@@ -3679,7 +3684,7 @@ function buildStrip() {
     cs.forEach((c, i) => {
       const x = (i % cols) * (lw * K + 6), y = Math.floor(i / cols) * (lh * K + 22), t = el('canvas'); t.style.width = lw * K + 'px'; document.body.append(t);
       const T = a + (b - a) * i / Math.max(1, n - 1), tc = t.getContext('2d'); t.width = lw * K; t.height = lh * K; tc.setTransform(K, 0, 0, K, 0, 0);
-      if (id === 'volley') { tc.fillStyle = '#141116'; tc.fillRect(0, 0, 1100, 330); volleyScene(tc, T, state.N); } else if (pan) pan[2](tc, T); else { backdrop(tc, 250, 132, 108); runAttack(tc, id, { T, W: 250, H: 132, gy: 108, sx: 30, tx: 206, u: 7.4 }); }
+      if (id === 'volley') { tc.fillStyle = '#141116'; tc.fillRect(0, 0, 1100, 330); volleyScene(tc, T, state.N); } else if (pan) pan[2](tc, T); else { backdrop(tc, 250, 132, 108); runAttack(tc, id, { T, W: 250, H: 132, gy: 108, sx: 30, tx: 206, u: 8.4 }); }
       g.drawImage(t, x, y + 20); g.fillStyle = '#000'; g.fillText('t = ' + T.toFixed(2) + ' s', x + 4, y + 15); t.remove();
     });
     big.toBlob(bl => fetch('/save?name=' + q.get('save'), { method: 'POST', body: bl }).then(() => { document.title = 'saved ' + q.get('save'); }));
