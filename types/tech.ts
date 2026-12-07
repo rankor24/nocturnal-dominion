@@ -50,12 +50,11 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
     researchTime: 30,
     requires: ['dark_covenant'],
     effects: [
-      { type: TechEffectType.UNLOCK_BUILDING, target: 'blood_silo', value: 1 },
+      // Only the stores the opening outgrows first (Quarry costs 1,500 bone, the bone cap starts at 1,000). The other
+      // storage buildings unlock with the branch that fills them: Blood Silo with Industrial Hematology, Soul Cairn with
+      // Blood Sorcery, Treasury with Coin of Judas, Armory Vault with Necrotic Metallurgy (Boris, 2026-12-07).
       { type: TechEffectType.UNLOCK_BUILDING, target: 'ossuary', value: 1 },
-      { type: TechEffectType.UNLOCK_BUILDING, target: 'soul_cairn', value: 1 },
-      { type: TechEffectType.UNLOCK_BUILDING, target: 'treasury', value: 1 },
-      { type: TechEffectType.UNLOCK_BUILDING, target: 'warehouse', value: 1 },
-      { type: TechEffectType.UNLOCK_BUILDING, target: 'armory_storage', value: 1 }
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'warehouse', value: 1 }
     ],
     position: { x: 60, y: 12 },
     icon: 'GiStoneBlock'
@@ -72,7 +71,7 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
       { type: TechEffectType.UNLOCK_BUILDING, target: 'spirit_tower', value: 1 },
       { type: TechEffectType.UNLOCK_BUILDING, target: 'fortified_depot', value: 1 }
     ],
-    position: { x: 70, y: 22 },
+    position: { x: 72, y: 7 }, // was 70,22: exactly under Coin of Judas, hidden and unclickable
     icon: 'GiCastle'
   },
 
@@ -84,7 +83,10 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
     cost: { [ResourceType.BLOOD]: 5000, [ResourceType.IRON]: 1000 },
     researchTime: 60,
     requires: ['dark_covenant'],
-    effects: [{ type: TechEffectType.PRODUCTION_MODIFIER, target: ResourceType.BLOOD, value: 20 }],
+    effects: [
+      { type: TechEffectType.PRODUCTION_MODIFIER, target: ResourceType.BLOOD, value: 20 },
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'blood_silo', value: 1 }
+    ],
     position: { x: 25, y: 15 },
     icon: 'GiDrop'
   },
@@ -108,7 +110,10 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
     cost: { [ResourceType.BLOOD]: 2000, [ResourceType.SOULS]: 100 },
     researchTime: 30,
     requires: ['industrial_hematology'],
-    effects: [{ type: TechEffectType.UNLOCK_BUILDING, target: 'blood_altar', value: 1 }],
+    effects: [
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'blood_altar', value: 1 },
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'soul_cairn', value: 1 }
+    ],
     position: { x: 35, y: 25 },
     icon: 'GiWizardStaff'
   },
@@ -257,7 +262,10 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
     cost: { [ResourceType.IRON]: 500, [ResourceType.BONE]: 2000 },
     researchTime: 90,
     requires: ['skeletal_mastery'],
-    effects: [{ type: TechEffectType.UNLOCK_BUILDING, target: 'necrotic_armory', value: 1 }],
+    effects: [
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'necrotic_armory', value: 1 },
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'armory_storage', value: 1 }
+    ],
     position: { x: 50, y: 40 },
     icon: 'GiAnvil'
   },
@@ -448,7 +456,10 @@ export const TECH_DEFINITIONS: Record<string, TechDef> = {
     cost: { [ResourceType.BLOOD]: 3000, [ResourceType.INFLUENCE]: 1000 },
     researchTime: 60,
     requires: ['dark_covenant'],
-    effects: [{ type: TechEffectType.UNLOCK_ABILITY, target: 'BRIBE', value: 1 }],
+    effects: [
+      { type: TechEffectType.UNLOCK_ABILITY, target: 'BRIBE', value: 1 },
+      { type: TechEffectType.UNLOCK_BUILDING, target: 'treasury', value: 1 }
+    ],
     position: { x: 70, y: 22 },
     icon: 'GiCoins'
   },

@@ -34,6 +34,8 @@ export interface GameSettings {
   difficulty: GameDifficulty;
 }
 
+export interface QueuedResearch { techId: string; paid: Partial<Record<ResourceType, number>> }
+
 export interface GameState {
   resources: Record<ResourceType, number>;
   buildings: ActiveBuilding[];
@@ -41,6 +43,8 @@ export interface GameState {
   inventory: Item[];
   recruitmentQueue: RecruitmentOrder[];
   activeResearch: { techId: string; startTime: number; endTime: number } | null;
+  /** Research waiting behind activeResearch, in order. Each price was paid when it was queued and is refunded on cancel. */
+  researchQueue: QueuedResearch[];
   researchedTechs: string[];
   location: { lat: number; lng: number } | null;
   scoutResults: ScoutResult[];
@@ -77,6 +81,7 @@ export const INITIAL_STATE: GameState = {
   inventory: [],
   recruitmentQueue: [],
   activeResearch: null,
+  researchQueue: [],
   researchedTechs: ['dark_covenant'],
   location: null,
   scoutResults: [],

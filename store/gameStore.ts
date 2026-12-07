@@ -38,7 +38,10 @@ interface GameStore extends GameState {
   recruitUnit: (defId: string, multiplier?: number) => { success: boolean; message: string };
   cancelRecruitment: (orderId: string) => { success: boolean; message: string };
   upgradeUnitStack: (stackUid: string) => { success: boolean; message: string };
+  /** Starts the research, or queues it (paid now) when another one is running. */
   startResearch: (techId: string) => { success: boolean; message: string };
+  /** Takes a queued research out with a full refund, along with every queued research that needs it. */
+  cancelQueuedResearch: (techId: string) => { success: boolean; message: string };
   setLocation: (lat: number, lng: number) => void;
   loadState: () => void;
   saveState: () => void;
@@ -130,6 +133,8 @@ const BASE_CAPS: Record<ResourceType, number> = {
 export const INFLUENCE_CAP_PER_TIER = 1000;
 
 const SAVE_KEY = 'nocturnal_save_default';
+/** How many researches may wait behind the running one. */
+export const RESEARCH_QUEUE_MAX = 5;
 const GLOBAL_ARMY_CAP = 500000;
 const GLOBAL_PACE_MODIFIER = 0.5; 
 
@@ -253,6 +258,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           army: state.army,
           recruitmentQueue: state.recruitmentQueue,
           activeResearch: state.activeResearch,
+          researchQueue: state.researchQueue,
           researchedTechs: state.researchedTechs,
           activeQuests: state.activeQuests,
           lastTick: state.lastTick,
@@ -310,14 +316,35 @@ export const useGameStore = create<GameStore>((set, get) => ({
       };
 
       // 0. RESEARCH
+      // A finished research hands over to the next queued one, which starts at the moment the last one ended (not now),
+      // so time away from the game is not lost and several can finish in one tick after a long absence.
       let updatedResearch = activeResearch;
       let updatedResearchedTechs = state.researchedTechs;
-      if (activeResearch && now >= activeResearch.endTime) {
-         updatedResearchedTechs = [...state.researchedTechs, activeResearch.techId];
-         updatedResearch = null;
-         const tech = TECH_DEFINITIONS[activeResearch.techId];
-         generateResearchLore(tech.name).then(lore => {
-            get().addLog({ type: 'Response', action: 'Discovery', data: lore });
+      let updatedResearchQueue = state.researchQueue;
+      const finishedTechs: string[] = [];
+      const startNext = (from: number) => {
+         while (updatedResearchQueue.length) {
+            const next = updatedResearchQueue[0];
+            updatedResearchQueue = updatedResearchQueue.slice(1);
+            const def = TECH_DEFINITIONS[next.techId];
+            if (!def || updatedResearchedTechs.includes(next.techId)) continue; // unknown or already known: skip it
+            return { techId: next.techId, startTime: from, endTime: from + def.researchTime * 1000 };
+         }
+         return null;
+      };
+      while (updatedResearch && now >= updatedResearch.endTime) {
+         finishedTechs.push(updatedResearch.techId);
+         updatedResearchedTechs = [...updatedResearchedTechs, updatedResearch.techId];
+         updatedResearch = startNext(updatedResearch.endTime);
+      }
+      if (!updatedResearch && updatedResearchQueue.length) updatedResearch = startNext(now); // a save with a queue but nothing running
+      if (finishedTechs.length) {
+         finishedTechs.forEach(id => {
+            const tech = TECH_DEFINITIONS[id];
+            if (!tech) return;
+            generateResearchLore(tech.name).then(lore => {
+               get().addLog({ type: 'Response', action: 'Discovery', data: lore });
+            });
          });
          setTimeout(() => get().saveState(), 0);
       }
@@ -568,6 +595,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         ratesDetails: newRatesDetails,
         lastTick: now,
         activeResearch: updatedResearch,
+        researchQueue: updatedResearchQueue,
         researchedTechs: updatedResearchedTechs
       };
     });
@@ -656,20 +684,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   startResearch: (techId) => {
     const state = get();
-    if (state.activeResearch) return { success: false, message: "Research already in progress" };
     if (state.researchedTechs.includes(techId)) return { success: false, message: "Already researched" };
+    if (state.activeResearch?.techId === techId || state.researchQueue.some(q => q.techId === techId)) return { success: false, message: "Already in the research queue" };
     const tech = TECH_DEFINITIONS[techId];
     if (!tech) return { success: false, message: "Unknown tech" };
-    const missingReq = tech.requires.find(req => !state.researchedTechs.includes(req));
+    // A prerequisite counts once it is known, running, or earlier in the queue (it will be done before this one starts).
+    const willKnow = new Set([...state.researchedTechs, ...state.researchQueue.map(q => q.techId)]);
+    if (state.activeResearch) willKnow.add(state.activeResearch.techId);
+    const missingReq = tech.requires.find(req => !willKnow.has(req));
     if (missingReq) return { success: false, message: `Requires ${TECH_DEFINITIONS[missingReq].name}` };
+    const queueing = state.activeResearch !== null;
+    if (queueing && state.researchQueue.length >= RESEARCH_QUEUE_MAX) return { success: false, message: `Research queue is full (${RESEARCH_QUEUE_MAX}).` };
     for (const [res, amt] of Object.entries(tech.cost)) {
        if ((state.resources[res as ResourceType] || 0) < amt) return { success: false, message: `Need ${amt} ${res}` };
     }
+    // Paid now in both cases (like the recruitment queue); a queued research gets its price back if cancelled.
     set(prev => {
         const newRes = { ...prev.resources };
         for (const [res, amt] of Object.entries(tech.cost)) {
             newRes[res as ResourceType] -= amt;
         }
+        if (queueing) return { resources: newRes, researchQueue: [...prev.researchQueue, { techId, paid: { ...tech.cost } }] };
         return {
             resources: newRes,
             activeResearch: {
@@ -680,7 +715,29 @@ export const useGameStore = create<GameStore>((set, get) => ({
         };
     });
     get().saveState();
-    return { success: true, message: "Research started." };
+    return { success: true, message: queueing ? `${tech.name} queued (#${state.researchQueue.length + 1}).` : "Research started." };
+  },
+  cancelQueuedResearch: (techId) => {
+    const state = get();
+    if (!state.researchQueue.some(q => q.techId === techId)) return { success: false, message: "Not in the research queue" };
+    // Queued research always comes after what it needs, so one pass in order catches every dependant, however deep.
+    const dropped = new Set<string>([techId]);
+    const kept = state.researchQueue.filter(q => {
+        if (dropped.has(q.techId)) return false;
+        if (TECH_DEFINITIONS[q.techId]?.requires.some(r => dropped.has(r))) { dropped.add(q.techId); return false; }
+        return true;
+    });
+    const refunded = state.researchQueue.filter(q => dropped.has(q.techId));
+    set(prev => {
+        const newRes = { ...prev.resources };
+        refunded.forEach(q => Object.entries(q.paid).forEach(([res, amt]) => {
+            newRes[res as ResourceType] = (newRes[res as ResourceType] || 0) + (amt || 0);
+        }));
+        return { resources: newRes, researchQueue: kept };
+    });
+    get().saveState();
+    const names = refunded.map(q => TECH_DEFINITIONS[q.techId]?.name || q.techId);
+    return { success: true, message: `Cancelled ${names.join(', ')}. Resources returned (up to storage caps).` };
   },
   constructBuilding: (site) => {
     const state = get();
@@ -953,6 +1010,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }), {} as Record<ResourceType, RateDetail>),
       researchedTechs: parsed.researchedTechs || ['dark_covenant'],
       activeResearch: parsed.activeResearch || null,
+      researchQueue: Array.isArray(parsed.researchQueue) ? parsed.researchQueue.filter((q: any) => q && TECH_DEFINITIONS[q.techId]) : [],
       logs: [],
       playerName: parsed.playerName,
       settings: loadedSettings // Merge defaults for new keys and migrate old graphics tiers

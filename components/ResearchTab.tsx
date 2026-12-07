@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useGameStore } from '../store/gameStore';
+import { useGameStore, RESEARCH_QUEUE_MAX } from '../store/gameStore';
 import { whyNotAffordable } from '../lib/storageHint';
 import { TECH_DEFINITIONS, TechDef, ResourceType, UNIT_DEFINITIONS, BUILDING_DEFINITIONS } from '../types';
 import * as Icons from '../lib/icons';
@@ -19,11 +19,12 @@ const formatDuration = (sec: number) => {
     return `${m}m ${s}s`;
 };
 
-type Status = 'COMPLETED' | 'RESEARCHING' | 'AVAILABLE' | 'LOCKED';
+type Status = 'COMPLETED' | 'RESEARCHING' | 'QUEUED' | 'AVAILABLE' | 'LOCKED';
 
 const NODE: Record<Status, { cls: string; icon: number }> = {
     COMPLETED: { cls: 'bg-red-900 border-2 border-red-500 text-white shadow-[0_0_20px_rgba(220,38,38,.6)] hover:scale-110', icon: 24 },
     RESEARCHING: { cls: 'bg-void-900 text-yellow-500 scale-110 shadow-[0_0_30px_rgba(234,179,8,.4)]', icon: 20 },
+    QUEUED: { cls: 'bg-void-900 border-2 border-dashed border-yellow-600 text-yellow-500/90 shadow-[0_0_14px_rgba(234,179,8,.18)] hover:scale-105', icon: 20 },
     AVAILABLE: { cls: 'bg-void-900 border-2 border-gray-500 text-gray-300 shadow-[0_20px_25px_rgba(0,0,0,.4)] hover:border-white hover:bg-void-800 hover:scale-105 hover:shadow-[0_0_15px_rgba(255,255,255,.2)]', icon: 20 },
     LOCKED: { cls: 'bg-black border-2 border-void-800 text-[#3f3f46] opacity-60 grayscale', icon: 20 },
 };
@@ -42,7 +43,7 @@ const Grant = ({ tone, icon, title, tag, text }: { tone: string; icon: React.Rea
 );
 
 export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
-    const { researchedTechs, activeResearch, startResearch, resources, getResourceCaps } = useGameStore();
+    const { researchedTechs, activeResearch, researchQueue, startResearch, cancelQueuedResearch, resources, getResourceCaps } = useGameStore();
     const [selectedTech, setSelectedTech] = useState<TechDef | null>(null);
     const [now, setNow] = useState(Date.now());
     const [detailOpen, setDetailOpen] = useState(false); // phones: the description folds away to give the tree room
@@ -56,12 +57,27 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
         const res = startResearch(techId);
         notify(res.message);
     };
+    const handleCancel = (techId: string) => notify(cancelQueuedResearch(techId).message);
+
+    // What will be known once the running research and the queue are done: a node whose prerequisites are all in here can be queued.
+    const queuePos = (techId: string) => researchQueue.findIndex(q => q.techId === techId) + 1; // 0 = not queued
+    const willKnow = new Set<string>([...researchedTechs, ...researchQueue.map(q => q.techId), ...(activeResearch ? [activeResearch.techId] : [])]);
 
     const getNodeStatus = (techId: string): Status => {
         if (researchedTechs.includes(techId)) return 'COMPLETED';
         if (activeResearch?.techId === techId) return 'RESEARCHING';
+        if (queuePos(techId)) return 'QUEUED';
         const tech = TECH_DEFINITIONS[techId];
-        return tech.requires.every(req => researchedTechs.includes(req)) ? 'AVAILABLE' : 'LOCKED';
+        return tech.requires.every(req => willKnow.has(req)) ? 'AVAILABLE' : 'LOCKED';
+    };
+    /** Queued research that would be cancelled together with this one (it needs it, directly or through another). */
+    const dependantsOf = (techId: string) => {
+        const dropped = new Set([techId]);
+        return researchQueue.filter(q => {
+            if (q.techId === techId) return false;
+            if (TECH_DEFINITIONS[q.techId]?.requires.some(r => dropped.has(r))) { dropped.add(q.techId); return true; }
+            return false;
+        }).map(q => TECH_DEFINITIONS[q.techId]?.name || q.techId);
     };
 
     const techList = Object.values(TECH_DEFINITIONS);
@@ -73,7 +89,8 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
             {Object.entries(sel.cost).map(([res, amt]) => {
                 const r = res as ResourceType;
                 const Icon = RES_ICONS[r];
-                const ok = (resources[r] || 0) >= (amt as number);
+                // Already paid (queued, running, done): never shown as missing, even if the stores are low now.
+                const ok = selStatus === 'QUEUED' || selStatus === 'RESEARCHING' || selStatus === 'COMPLETED' || (resources[r] || 0) >= (amt as number);
                 return (
                     <div key={res} title={r.replace(/_/g, ' ')} className={`font-mono text-xs px-2 py-1 rounded border flex items-center gap-1.5 ${ok ? 'bg-void-900 border-[#2e2e33] text-gray-300' : 'bg-red-900/20 border-red-800 text-red-500'}`}>
                         <span>{formatResource(amt as number)}</span>
@@ -87,19 +104,33 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
 
     const actionButton = sel && (() => {
         if (selStatus === 'COMPLETED') return <button disabled className="w-full min-h-[44px] px-6 py-2 bg-void-800 text-green-500 rounded font-bold text-[13px] border border-[#2e2e33] flex items-center justify-center gap-2"><Icons.GiCheckMark /> MASTERED</button>;
-        if (selStatus === 'RESEARCHING') return <button disabled className="w-full min-h-[44px] px-6 py-2 bg-yellow-900/50 text-yellow-500 rounded font-bold text-[13px] border border-yellow-700 animate-pulse shadow-[0_0_15px_rgba(234,179,8,.2)]">RESEARCHING...</button>;
+        if (selStatus === 'RESEARCHING') return <button data-testid="research-action" disabled className="w-full min-h-[44px] px-6 py-2 bg-yellow-900/50 text-yellow-500 rounded font-bold text-[13px] border border-yellow-700 animate-pulse shadow-[0_0_15px_rgba(234,179,8,.2)]">RESEARCHING...</button>;
+        if (selStatus === 'QUEUED') {
+            const also = dependantsOf(sel.id);
+            return (
+                <div className="flex flex-col gap-1">
+                    <span className="text-xs text-yellow-500/90 leading-tight">Queued #{queuePos(sel.id)}, already paid. Cancelling refunds the price, up to your storage caps.{also.length ? ` Also cancels: ${also.join(', ')}.` : ''}</span>
+                    <button data-testid="research-action" onClick={() => handleCancel(sel.id)} className="w-full min-h-[44px] px-6 py-2 rounded font-bold text-[13px] border bg-void-900 text-yellow-500 border-yellow-800 hover:bg-yellow-900/30 active:scale-95 transition-all">CANCEL (REFUND)</button>
+                </div>
+            );
+        }
         if (selStatus === 'LOCKED') return <button disabled className="w-full min-h-[44px] px-6 py-2 bg-black text-gray-600 rounded font-bold text-[13px] border border-void-800 flex items-center justify-center gap-2"><Icons.GiPadlock /> REQUIREMENTS NOT MET</button>;
         const canAfford = Object.entries(sel.cost).every(([res, amt]) => (resources[res as ResourceType] || 0) >= (amt as number));
         const why = canAfford ? null : whyNotAffordable(sel.cost as Partial<Record<ResourceType, number>>, resources, getResourceCaps());
         const busy = activeResearch !== null;
+        const full = busy && researchQueue.length >= RESEARCH_QUEUE_MAX;
+        const ready = canAfford && !full;
+        const label = full ? `QUEUE FULL (${RESEARCH_QUEUE_MAX}/${RESEARCH_QUEUE_MAX})` : !canAfford ? 'INSUFFICIENT RESOURCES' : busy ? `ADD TO QUEUE (#${researchQueue.length + 1})` : 'START RESEARCH';
         return (
             <div className="flex flex-col gap-1">
-                {why && <span className="text-xs text-red-400 leading-tight">{why}</span>}
+                {why && !full && <span className="text-xs text-red-400 leading-tight">{why}</span>}
+                {busy && ready && <span className="text-xs text-gray-400 leading-tight">Paid now; starts when the queue reaches it. Cancelling refunds it, up to your storage caps.</span>}
                 <button
+                    data-testid="research-action"
                     onClick={() => handleResearch(sel.id)}
-                    disabled={busy || !canAfford}
-                    className={`w-full min-h-[44px] px-6 py-2 rounded font-bold text-[13px] border transition-all flex items-center justify-center gap-2 ${busy ? 'bg-gray-800 text-gray-500 border-void-700' : canAfford ? 'bg-red-900 hover:bg-red-800 text-white border-red-600 hover:shadow-[0_0_20px_rgba(220,38,38,.5)] active:scale-95' : 'bg-void-900 text-red-500 border-red-900/50'}`}
-                >{busy && canAfford ? 'ANOTHER RESEARCH IS RUNNING' : canAfford ? 'START RESEARCH' : 'INSUFFICIENT RESOURCES'}</button>
+                    disabled={!ready}
+                    className={`w-full min-h-[44px] px-6 py-2 rounded font-bold text-[13px] border transition-all flex items-center justify-center gap-2 ${full ? 'bg-gray-800 text-gray-500 border-void-700' : !canAfford ? 'bg-void-900 text-red-500 border-red-900/50' : busy ? 'bg-void-900 hover:bg-yellow-900/30 text-yellow-400 border-yellow-700 active:scale-95' : 'bg-red-900 hover:bg-red-800 text-white border-red-600 hover:shadow-[0_0_20px_rgba(220,38,38,.5)] active:scale-95'}`}
+                >{label}</button>
             </div>
         );
     })();
@@ -113,6 +144,7 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
             <div className="flex flex-col items-end gap-1 flex-none">
                 <div className="font-mono text-xs text-gray-400 border border-void-800 px-2 py-1 rounded bg-black whitespace-nowrap">{sel.requires.length === 0 ? 'Root Knowledge' : 'Forbidden Art'}</div>
                 {selStatus === 'RESEARCHING' && <div className="text-xs font-bold text-yellow-500 animate-pulse">Researching...</div>}
+                {selStatus === 'QUEUED' && <div className="text-xs font-bold text-yellow-500">Queued #{queuePos(sel.id)}</div>}
             </div>
         </div>
     );
@@ -125,9 +157,10 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
                     <span className="text-xs text-gray-400 uppercase font-bold">Requires:</span>
                     {sel.requires.map(reqId => {
                         const met = researchedTechs.includes(reqId);
+                        const coming = !met && willKnow.has(reqId);
                         return (
-                            <span key={reqId} className={`text-xs px-2 py-0.5 rounded border flex items-center gap-1 ${met ? 'bg-green-900/20 border-green-800 text-green-500' : 'bg-red-900/20 border-red-800 text-red-500'}`}>
-                                {met ? <Icons.GiCheckMark size={11} /> : <Icons.GiPadlock size={11} />} {TECH_DEFINITIONS[reqId]?.name || reqId}
+                            <span key={reqId} title={coming ? 'Running or queued' : undefined} className={`text-xs px-2 py-0.5 rounded border flex items-center gap-1 ${met ? 'bg-green-900/20 border-green-800 text-green-500' : coming ? 'bg-yellow-900/20 border-yellow-800 text-yellow-500' : 'bg-red-900/20 border-red-800 text-red-500'}`}>
+                                {met ? <Icons.GiCheckMark size={11} /> : coming ? <Icons.GiSpeedometer size={11} /> : <Icons.GiPadlock size={11} />} {TECH_DEFINITIONS[reqId]?.name || reqId}
                             </span>
                         );
                     })}
@@ -201,13 +234,15 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
                         <button
                             key={tech.id}
                             title={tech.name}
-                            aria-label={`${tech.name}, ${status.toLowerCase()}`}
+                            data-testid={`tech-${tech.id}`}
+                            aria-label={`${tech.name}, ${status === 'QUEUED' ? `queued #${queuePos(tech.id)}` : status.toLowerCase()}`}
                             aria-pressed={chosen}
                             onClick={() => setSelectedTech(tech)}
                             style={{ left: `${tech.position.x}%`, top: `${tech.position.y}%` }}
                             className={`absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 p-0 rounded-full flex items-center justify-center cursor-pointer transition-all duration-300 z-10 ${NODE[status].cls} ${chosen ? 'outline outline-2 outline-offset-4 outline-white/70' : ''}`}
                         >
                             <Icon size={NODE[status].icon} className="relative z-10" />
+                            {status === 'QUEUED' && <span aria-hidden="true" className="absolute -top-1 -right-1 z-20 min-w-[20px] h-5 px-1 rounded-full bg-yellow-500 text-black text-[11px] font-bold leading-5 text-center shadow">{queuePos(tech.id)}</span>}
                             {here && (
                                 <>
                                     <svg className="absolute inset-0 w-full h-full -rotate-90 z-0 overflow-visible" aria-hidden="true">
@@ -223,6 +258,34 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
             </div>
         </div>
     );
+
+    const running = activeResearch && TECH_DEFINITIONS[activeResearch.techId];
+    // Phones: a slimmer strip without a scrollbar (swipe it), so the tree above the detail panel keeps its height.
+    const chipH = wide ? 'min-h-[40px]' : 'min-h-[36px]';
+    const queueStrip = running ? (
+        <div data-testid="research-queue" style={wide ? undefined : { scrollbarWidth: 'none' }} className={`flex-none flex items-center gap-2 bg-[#070707] border-b border-void-800 overflow-x-auto z-10 ${wide ? 'px-3 py-2 custom-scrollbar' : 'px-2 py-1'}`}>
+            <button onClick={() => setSelectedTech(running)} className={`flex-none flex items-center gap-2 ${chipH} px-2.5 rounded border border-yellow-800 bg-yellow-900/20 text-yellow-400 text-xs font-bold cursor-pointer`}>
+                {React.createElement((Icons as any)[running.icon] || Icons.GiSecretBook, { size: 16 })}
+                <span className="whitespace-nowrap">{running.name}</span>
+                <span className="font-mono font-normal text-yellow-500/80">{formatDuration(Math.max(0, (activeResearch!.endTime - now) / 1000))}</span>
+            </button>
+            <span className="flex-none text-[11px] uppercase tracking-[.08em] text-gray-500 font-bold whitespace-nowrap">{wide ? 'Queue ' : ''}{researchQueue.length}/{RESEARCH_QUEUE_MAX}</span>
+            {researchQueue.length === 0 && <span className="flex-none text-xs text-gray-500 italic whitespace-nowrap">Pick a node and add it to the queue.</span>}
+            {researchQueue.map((q, i) => {
+                const t = TECH_DEFINITIONS[q.techId];
+                if (!t) return null;
+                return (
+                    <div key={q.techId} data-testid={`queue-item-${q.techId}`} className="flex-none flex items-center rounded border border-[#2e2e33] bg-black/60 text-gray-300 text-xs">
+                        <button onClick={() => setSelectedTech(t)} className={`flex items-center gap-1.5 ${chipH} pl-2 pr-1.5 bg-transparent border-0 text-inherit cursor-pointer`}>
+                            <span className="min-w-[18px] h-[18px] rounded-full bg-yellow-500 text-black text-[11px] font-bold leading-[18px] text-center">{i + 1}</span>
+                            <span className="whitespace-nowrap">{t.name}</span>
+                        </button>
+                        <button data-testid={`queue-cancel-${q.techId}`} onClick={() => handleCancel(q.techId)} title={`Cancel ${t.name} (refund)`} aria-label={`Cancel ${t.name}, refund`} className={`min-w-[36px] ${chipH} flex items-center justify-center bg-transparent border-0 border-l border-[#2e2e33] text-gray-500 hover:text-red-400 cursor-pointer`}>✕</button>
+                    </div>
+                );
+            })}
+        </div>
+    ) : null;
 
     const emptyDetail = (
         <div className="flex items-center justify-center gap-3 text-gray-500 italic text-sm p-4 text-center">
@@ -242,13 +305,14 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
                         </>
                     ) : emptyDetail}
                 </aside>
-                {tree}
+                <div className="flex-1 min-w-0 min-h-0 flex flex-col">{queueStrip}{tree}</div>
             </div>
         );
     }
 
     return (
         <div className="flex-1 min-h-0 flex flex-col bg-black overflow-hidden relative">
+            {queueStrip}
             {tree}
             <div className="flex-none bg-[#050505] border-t-2 border-void-800 px-3.5 pt-2.5 pb-3.5 z-20 shadow-[0_-5px_20px_rgba(0,0,0,.8)] flex flex-col gap-2.5 max-h-[62%] overflow-y-auto custom-scrollbar">
                 {sel ? (
@@ -259,6 +323,7 @@ export const ResearchTab = ({ notify, wide = true }: ResearchTabProps) => {
                                 <div className="flex items-center gap-2 mt-0.5">
                                     <span className="font-mono text-xs text-gray-400 border border-void-800 px-1.5 py-0.5 rounded bg-black">{sel.requires.length === 0 ? 'Root Knowledge' : 'Forbidden Art'}</span>
                                     {selStatus === 'RESEARCHING' && <span className="text-xs font-bold text-yellow-500">Researching...</span>}
+                                    {selStatus === 'QUEUED' && <span className="text-xs font-bold text-yellow-500">Queued #{queuePos(sel.id)}</span>}
                                 </div>
                             </div>
                             <span className="flex-none text-xs text-gray-400 py-1.5 pl-2">{detailOpen ? 'Hide ▴' : 'Details ▾'}</span>

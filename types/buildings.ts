@@ -90,7 +90,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.4,
     productionScaling: 1.0,
     maxSlavesBase: 0,
-    requiredTech: 'basic_logistics',
+    requiredTech: 'industrial_hematology',
     image: buildingImage('blood_silo')
   },
   ossuary: {
@@ -122,7 +122,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.4,
     productionScaling: 1.0,
     maxSlavesBase: 0,
-    requiredTech: 'basic_logistics',
+    requiredTech: 'blood_sorcery',
     image: buildingImage('soul_cairn')
   },
   treasury: {
@@ -138,7 +138,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.4,
     productionScaling: 1.0,
     maxSlavesBase: 0,
-    requiredTech: 'basic_logistics',
+    requiredTech: 'coin_of_judas',
     image: buildingImage('treasury')
   },
   warehouse: {
@@ -170,7 +170,7 @@ export const BUILDING_DEFINITIONS: Record<string, BuildingDef> = {
     costScaling: 1.4,
     productionScaling: 1.0,
     maxSlavesBase: 0,
-    requiredTech: 'basic_logistics',
+    requiredTech: 'necrotic_metallurgy',
     image: buildingImage('armory_storage')
   },
 
