@@ -10,6 +10,9 @@
  */
 
 export const FLAP_FRAMES = 20;
+/** The long wings do not fit a 128 px atlas tile: the dragon gets a bigger one with the same centre. */
+export const FLAP_TILE = 320;
+const PAD = (FLAP_TILE - 128) / 2;
 /** Beats a second. Boris, 2026-12-07: "slower animation so they look like big creatures". The number is by eye. */
 export const FLAP_BEATS = 0.5;
 
@@ -18,9 +21,13 @@ export interface FlapLook {
   swing: number;
   /** How far the body rises and falls, in drawing units each way. */
   lift: number;
+  /** Wing length against the atlas dragon (shoulder towards tip). Boris, 2026-12-07: 2x longer. */
+  length: number;
+  /** Wing width (across the length). */
+  width: number;
 }
 
-export const FLAP_LOOK: FlapLook = { swing: 1, lift: 4 };
+export const FLAP_LOOK: FlapLook = { swing: 1, lift: 4, length: 2, width: 1 };
 
 type Pt = readonly [number, number];
 
@@ -68,6 +75,20 @@ function loop(values: readonly number[], phase: number): number {
   );
 }
 
+/** Lengthens a wing from the shoulder towards its tip, and separately widens it across that line. */
+function stretch(shoulder: Pt, joints: readonly Pt[], look: FlapLook): Pt[] {
+  const [sx, sy] = shoulder;
+  const reach = Math.hypot(joints[1][0] - sx, joints[1][1] - sy) || 1;
+  const ux = (joints[1][0] - sx) / reach;
+  const uy = (joints[1][1] - sy) / reach;
+  return joints.map(([x, y]) => {
+    const along = (x - sx) * ux + (y - sy) * uy;
+    const acrossX = x - sx - along * ux;
+    const acrossY = y - sy - along * uy;
+    return [sx + along * ux * look.length + acrossX * look.width, sy + along * uy * look.length + acrossY * look.width];
+  });
+}
+
 function wingPose(phase: number, look: FlapLook): { near: Pt[]; far: Pt[] } {
   const near: Pt[] = [];
   const far: Pt[] = [];
@@ -81,7 +102,7 @@ function wingPose(phase: number, look: FlapLook): { near: Pt[]; far: Pt[] } {
     near.push([x, y]);
     far.push([FAR_REST[j][0] - (x - NEAR_REST[j][0]) * 0.75, FAR_REST[j][1] + (y - NEAR_REST[j][1]) * 0.8]);
   }
-  return { near, far };
+  return { near: stretch(NEAR_SHOULDER, near, look), far: stretch(FAR_SHOULDER, far, look) };
 }
 
 const poly = (ctx: CanvasRenderingContext2D, pts: readonly Pt[]) => {
@@ -96,7 +117,7 @@ const rgba = (hex: string, a: number): string => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-/** Paints one 128x128 atlas tile of the dragon at `phase` of its wing beat. */
+/** Paints one FLAP_TILE square picture of the dragon at `phase` of its wing beat. */
 export function paintDragonFlap(
   ctx: CanvasRenderingContext2D,
   phase: number,
@@ -182,6 +203,7 @@ export function paintDragonFlap(
   };
 
   ctx.save();
+  ctx.translate(PAD, PAD);
   // The ground shadow stays put while the body moves (the game's shader currently cuts it away).
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
   ctx.beginPath();
