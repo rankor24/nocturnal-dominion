@@ -17,6 +17,7 @@ import type { GroundData } from '../../lib/battle/ground';
 import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
 import { FX_V2 } from '../../lib/battle/fxLook';
+import { createRuinsV2, type RuinsV2 } from '../../lib/battle/ruinsV2';
 import { outline } from '../../lib/battle/spells';
 import { ShowOverlay } from './ShowOverlay';
 import type { SpellAim } from './SpellBar';
@@ -135,6 +136,8 @@ export const MapBattleView = ({
   /** How far each ruined building has come down (0..1), and the ones falling now (start time). */
   const ruinState = useRef(new Map<number, number>());
   const falling = useRef(new Map<number, number>());
+  /** The reworked collapse and rubble (`?fx=v2`); null with the old look. */
+  const ruinsFx = useRef<RuinsV2 | null>(null);
 
   const layouts = useMemo(() => {
     const ctx = makeLayoutContext(playerArmy, enemyArmy, { width: W, height: H, dpr: 1, maxPerSide: qc.maxVisiblePerSide, quality, mPerPx });
@@ -186,6 +189,21 @@ export const MapBattleView = ({
       const layer = createMapBattleLayer('battle');
       layerRef.current = layer;
       map.addLayer(layer);
+      if (FX_V2) {
+        // Mounds and loose masonry under the soldiers, dust over them. The soldiers stand on the heights it hands back
+        // (terrain plus rubble), and it moves on whenever the layer's own debris does (frame loop and test bench alike).
+        const standOn = layer.setHeights;
+        const advanceDebris = layer.advanceDebris;
+        const fx = createRuinsV2({ standOn, sim: () => simRef.current });
+        ruinsFx.current = fx;
+        map.addLayer(fx.under, layer.id);
+        map.addLayer(fx.over);
+        layer.setHeights = fx.setTerrain;
+        layer.advanceDebris = ms => { advanceDebris(ms); fx.advance(ms); };
+        lod2.setWreck(true);
+        // The plain extruded buildings leave no slab either: the rubble takes their place.
+        map.setPaintProperty('buildings-3d', 'fill-extrusion-height', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'ruin'], 0], 0, ['get', 'h'], 1, 0]);
+      }
       if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__mapBattleView = { map, sim: () => simRef.current, layer };
       setReady(true);
     });
@@ -197,6 +215,7 @@ export const MapBattleView = ({
       markersRef.current.forEach(m => m.remove());
       markersRef.current.clear();
       layerRef.current = null;
+      ruinsFx.current = null;
       simRef.current = null;
       map.remove();
       mapRef.current = null;
@@ -699,6 +718,7 @@ export const MapBattleView = ({
     };
     try { paint(); } catch { map.once('idle', paint); }
   }, [ruins, ready]);
+  useEffect(() => { if (ready) ruinsFx.current?.setScene(ground, mappingRef.current); }, [ground, ready]);
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -709,7 +729,8 @@ export const MapBattleView = ({
       ruinState.current.set(id, 0);
       falling.current.set(id, now);
       const b = live.current.ground?.buildings.find(x => x.id === id);
-      if (b && layer) layer.addCollapse(b.x, b.y, Math.sqrt(b.area / Math.PI) / live.current.mPerPx, b.h);
+      if (ruinsFx.current) ruinsFx.current.collapse(id);
+      else if (b && layer) layer.addCollapse(b.x, b.y, Math.sqrt(b.area / Math.PI) / live.current.mPerPx, b.h);
     }
   }, [battleRuins, ready]);
 

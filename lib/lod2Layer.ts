@@ -20,6 +20,8 @@ interface Lod2Mesh { header: Lod2Header; positions: Int16Array; heights: Uint8Ar
 export type Lod2Layer = maplibregl.CustomLayerInterface & {
   setTints: (tints: Map<number, string>) => void;
   setRuins: (ruins: Map<number, number>) => void;
+  /** Battle look `?fx=v2`: a falling building leans and shakes, and once down it is gone (lib/battle/ruinsV2.ts draws what is left). */
+  setWreck: (on: boolean) => void;
   /** Settings -> Map -> 3D buildings: hides the detailed centre mesh without unloading it. */
   setVisible: (visible: boolean) => void;
 };
@@ -66,6 +68,7 @@ uniform sampler2D u_tints;
 uniform sampler2D u_ruins;
 uniform sampler2D u_ground; // ground height under each building (3D terrain), decimetres in R (high) and G (low)
 uniform float u_zPerM;   // mesh height units per metre
+uniform float u_wreck;   // 1: lean, shake and go all the way down
 in vec3 a_pos;
 in float a_h;
 in float a_b;
@@ -82,7 +85,17 @@ void main() {
   vec4 gnd = texelFetch(u_ground, t, 0);
   vec3 p = a_pos;
   p.z += (gnd.r * 65280.0 + gnd.g * 255.0) * 0.1 * u_zPerM; // stand on the raised ground
-  if (v_ruin > 0.0) {
+  if (v_ruin > 0.0 && u_wreck > 0.5) {
+    // Coming down: it shakes, leans to one side (each building its own), the top breaks up, and it ends at the street.
+    float jag = fract(sin(dot(a_pos.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    float way = fract(float(b) * 0.6180339) * 6.2831853;
+    float up = step(0.5, v_h);
+    vec2 shake = vec2(sin(v_ruin * 61.0 + a_pos.z * 0.31), cos(v_ruin * 47.0 + a_pos.z * 0.23)) * 0.55 * v_ruin * (1.0 - v_ruin) * 4.0;
+    p.xy += (vec2(cos(way), sin(way)) * v_h * 0.3 * v_ruin * v_ruin + shake * up) * u_zPerM;
+    float drop = v_h * 0.97 * v_ruin - up * jag * 5.0 * v_ruin * (1.0 - v_ruin);
+    p.z -= max(0.0, drop) * u_zPerM;
+    v_h *= 1.0 - 0.97 * v_ruin;
+  } else if (v_ruin > 0.0) {
     // Falling: everything above the street sinks to an eighth of its height, the top left ragged (a heap, not a slab).
     float jag = fract(sin(dot(a_pos.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     float drop = v_h * 0.88 * v_ruin - (v_h > 0.5 ? jag * 1.6 * v_ruin : 0.0);
@@ -101,6 +114,7 @@ in float v_h;
 in vec4 v_tint;
 in float v_ruin;
 uniform vec3 u_light;
+uniform float u_wreck;
 out vec4 outColor;
 
 vec3 ramp(float h) {
@@ -116,6 +130,7 @@ vec3 ramp(float h) {
 }
 
 void main() {
+  if (u_wreck > 0.5 && v_ruin > 0.985) discard;
   // Flat normal from the screen-space slope of the position: faces always point toward the viewer, which is outward for visible faces.
   vec3 n = normalize(cross(dFdx(v_enu), dFdy(v_enu)));
   float diffuse = max(dot(n, u_light), 0.0);
@@ -201,6 +216,8 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
   let tintsDirty = false;
   let uRuins: WebGLUniformLocation | null = null;
   let uZPerM: WebGLUniformLocation | null = null;
+  let uWreck: WebGLUniformLocation | null = null;
+  let wreck = false;
   let zPerM = 1;
   let ruinTexture: WebGLTexture | null = null;
   let ruinPixels: Uint8Array | null = null;   // R per building (0..255 = standing..rubble), RGBA layout like the tints
@@ -270,6 +287,11 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       map?.triggerRepaint();
     },
 
+    setWreck(on) {
+      wreck = on;
+      map?.triggerRepaint();
+    },
+
     setRuins(ruins) {
       ruinsWanted = new Map(ruins);
       fillRuins();
@@ -294,6 +316,7 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       m.on('terrain', onTerrain);
       m.on('idle', onIdle);
       uZPerM = gl.getUniformLocation(program, 'u_zPerM');
+      uWreck = gl.getUniformLocation(program, 'u_wreck');
 
       loadLod2(url).then(mesh => {
         const { header } = mesh;
@@ -411,6 +434,7 @@ export const createLod2Layer = (id: string, url: string, minZoom: number): Lod2L
       }
       gl.uniform1i(uGround, 2);
       gl.uniform1f(uZPerM, zPerM);
+      gl.uniform1f(uWreck, wreck ? 1 : 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);

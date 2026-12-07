@@ -433,6 +433,18 @@ export const MapBattlePage = () => {
     return () => { v.map.off('move', redraw); };
   }, [drawTrails, live]);
 
+  /** Bring down the buildings round the middle of the view (through the siege rule), to look at destruction at once. */
+  const topple = useCallback(() => {
+    const battle = liveRef.current;
+    const v = view();
+    if (!battle?.ruins || !v) return;
+    const mapping = new FieldMapping(field.place);
+    const c = v.map.getCenter();
+    const p = mapping.fromLngLat(c.lng, c.lat);
+    const r = 30 / mapping.metresPerPx;
+    battle.ruins.siege({ l: p.x - r, r: p.x + r, t: p.y - r, b: p.y + r }, 1e9, 1);
+  }, [field]);
+
   // Frame time and dots drawn, a few times a second.
   useEffect(() => {
     let raf = 0, last = 0, sum = 0, n = 0, max = 0, ui = 0;
@@ -526,6 +538,7 @@ export const MapBattlePage = () => {
           <button data-testid="cam-out" className={`${btn} bg-black/80 flex-1`} onClick={() => camera('out')}>−</button>
         </div>
         <button data-testid="trails" className={`${btn} bg-black/80 ${showTrails ? 'text-yellow-400 border-yellow-500' : ''}`} onClick={() => setShowTrails(t => !t)}>Trails (last 1 s)</button>
+        {live && <button data-testid="topple" className={`${btn} bg-black/80`} onClick={topple}>Collapse buildings here</button>}
         {manual && <button data-testid="step" className={`${btn} bg-black/80`} onClick={() => stepManual(FRAME_MS)}>Step 1 frame</button>}
       </div>
       {panel && (
