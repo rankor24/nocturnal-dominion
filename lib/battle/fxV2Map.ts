@@ -276,6 +276,12 @@ const beamGlow = (b: Beam, env: MapFxEnv, pushP: PushPoint) => {
 // ---------------------------------------------------------------- dragon breath
 
 /**
+ * A tongue of fire is never longer than this on the ground, however far away the man it aimed at: its width grows with its
+ * length, and a block can be hundreds of metres wide. A chosen number, not measured from anything.
+ */
+const BREATH_MAX_M = 45;
+
+/**
  * One continuous tongue: layers of points along the line from the dragon (flying height) down to its target, widening
  * toward the end, in the dragon's colours. Big dim layers first, small hot ones on top (the layer draws back to front).
  */
@@ -284,7 +290,7 @@ const tongue = (tg: Tongue, am: number, env: MapFxEnv, pushP: PushPoint) => {
   const dx = tg.tx - tg.x, dy = tg.ty - tg.y, distPx = Math.hypot(dx, dy);
   if (distPx * mpp < 3) return;
   const T = env.now, u = 1 - tg.life, pal: BreathPalette = tg.voidy ? VOID : PLAGUE;
-  const reachM = distPx * mpp * 1.04 + 4 * SM;
+  const reachM = Math.min(distPx * mpp, BREATH_MAX_M) * 1.04 + 4 * SM;
   const front = reachM * eo(seg(u, 0, 0.2)), tail = reachM * seg(u, 0.62, 0.92) ** 1.5;
   const out = am * (1 - seg(u, 0.88, 1));
   if (out <= 0.01 || front - tail < 0.5) return;

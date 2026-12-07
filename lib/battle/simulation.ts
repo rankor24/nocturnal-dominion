@@ -67,9 +67,10 @@ export const emitVolleys = (
       if (from < 0 || to < 0) break;
       const a = particles[from];
       const b = particles[to];
-      if (posOf) posOf(to, pb); else { pb.x = b.x; pb.y = b.y; }
-      const dist = Math.hypot(pb.x - a.x, pb.y - a.y);
-      if (dist > 0) emitAttack(fx, a, pb.x, pb.y, dist);
+      if (posOf) { posOf(from, pa); posOf(to, pb); } else { pa.x = a.x; pa.y = a.y; pb.x = b.x; pb.y = b.y; }
+      const dist = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+      // The cast starts where the caster is now: emitAttack reads the place from the soldier it is handed.
+      if (dist > 0) emitAttack(fx, posOf ? { ...a, x: pa.x, y: pa.y } : a, pb.x, pb.y, dist);
     }
   }
 };

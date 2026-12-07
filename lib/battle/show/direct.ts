@@ -4,7 +4,6 @@
  */
 import type { BattleSim } from '../battleSim';
 import type { Formation } from '../formations';
-import type { BattleParticle } from '../types';
 import { spellDef } from '../spells';
 import { SWINGS } from './defs';
 import type { ShowState } from './state';
@@ -13,13 +12,14 @@ const MAX_ACTS = 90;
 const SWING_EVERY_S = 0.26;
 
 const alive = (f: Formation) => f.live > 0 && f.state !== 'ROUTING';
-/** A random living dot within the first `ranks` ranks of a block. */
-const frontDot = (sim: BattleSim, f: Formation, ranks: number): BattleParticle | null => {
+const dotAt = { x: 0, y: 0 };
+/** Where a random living dot within the first `ranks` ranks of a block stands now. */
+const frontDot = (sim: BattleSim, f: Formation, ranks: number): { x: number; y: number } | null => {
   const v = sim.visuals[f.index];
   const span = Math.min(v.slotOwner.length, f.files * ranks);
   for (let t = 0; t < 6; t++) {
     const owner = v.slotOwner[Math.floor(Math.random() * span)];
-    if (owner >= 0) return sim.particles[owner];
+    if (owner >= 0) { sim.posOf(owner, dotAt); return dotAt; }
   }
   return null;
 };

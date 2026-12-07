@@ -72,6 +72,16 @@ export class BattleSim {
   }
 
   /**
+   * Where dot `i` stands now. In a mass free walk (the huge battles) the soldier records keep the starting places, so
+   * the crowd is asked: an effect drawn from the records appears where the army stood when the battle began.
+   */
+  readonly posOf = (i: number, out: { x: number; y: number }) => {
+    const flow = this.crowd.flow;
+    if (this.crowd.mode === 'flow' && 'posOf' in flow) flow.posOf(i, out);
+    else { out.x = this.particles[i].x; out.y = this.particles[i].y; }
+  };
+
+  /**
    * Show deaths the rules already owe a block, where a spell hits it. Kills no one the rules have not.
    * Returns where each man stood.
    */
@@ -80,16 +90,17 @@ export class BattleSim {
     const owed = Math.min(max, this.pending.get(uid) ?? 0);
     if (!f || owed <= 0) return [];
     const v = this.visuals[f.index];
-    const found: number[] = [];
+    const found: { i: number; x: number; y: number }[] = [];
+    const at = { x: 0, y: 0 };
     for (let s = 0; s < v.slotOwner.length && found.length < owed; s++) {
       const i = v.slotOwner[s];
-      if (i >= 0 && hit(this.particles[i].x, this.particles[i].y)) found.push(i);
+      if (i < 0) continue;
+      this.posOf(i, at);
+      if (hit(at.x, at.y)) found.push({ i, x: at.x, y: at.y });
     }
-    const out = found.map(i => {
-      const d = this.particles[i];
-      const at = { x: d.x, y: d.y };
-      killDot(this.particles, v, f, d.slot, onDeath);
-      return at;
+    const out = found.map(m => {
+      killDot(this.particles, v, f, this.particles[m.i].slot, onDeath);
+      return { x: m.x, y: m.y };
     });
     this.pending.set(uid, (this.pending.get(uid) ?? 0) - out.length);
     return out;
