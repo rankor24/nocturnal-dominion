@@ -1,5 +1,5 @@
 /**
- * TRIAL, not wired into the game: the bone dragon as a 12-picture wing beat instead of the atlas's 2 pictures.
+ * TRIAL, not wired into the game: the bone dragon as a 20-picture wing beat instead of the atlas's 2 pictures.
  * Same shapes and colours as the dragon in unitAtlas.ts; wings, body, neck, tail and legs now move with a phase.
  * Preview page: docs/prototypes/dragon-flap.html. Wiring it into the battle waits for Boris's yes.
  *
@@ -9,7 +9,9 @@
  * tail/neck/leg amount is a by-eye value.
  */
 
-export const FLAP_FRAMES = 12;
+export const FLAP_FRAMES = 20;
+/** Beats a second. Boris, 2026-12-07: "slower animation so they look like big creatures". The number is by eye. */
+export const FLAP_BEATS = 0.5;
 
 export interface FlapLook {
   /** 1 = the drawn poses; below 1 the wings swing less. */
