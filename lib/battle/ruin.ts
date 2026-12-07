@@ -34,6 +34,10 @@ export class Ruins {
   private readonly g: GroundData;
   private readonly strain: Float64Array;
   private readonly toughness: Float64Array;
+  private readonly bMinX: Int32Array;
+  private readonly bMaxX: Int32Array;
+  private readonly bMinY: Int32Array;
+  private readonly bMaxY: Int32Array;
   private readonly reachPx: number;
   private readonly touched = new Map<number, number>();
   /** Map ids of the buildings that have fallen, in order. */
@@ -42,10 +46,28 @@ export class Ruins {
   /** `protectedIds`: buildings that never fall (the player's lairs). */
   constructor(g: GroundData, mPerPx: number, protectedIds: Iterable<number> = []) {
     this.g = g;
-    this.strain = new Float64Array(g.buildings.length);
+    const nb = g.buildings.length;
+    this.strain = new Float64Array(nb);
     const keep = new Set(protectedIds);
     this.toughness = Float64Array.from(g.buildings, b =>
       keep.has(b.id) ? Infinity : Math.max(RUIN.minToughness, b.area * b.h * RUIN.perCubicMetre));
+    this.bMinX = new Int32Array(nb).fill(g.cols);
+    this.bMinY = new Int32Array(nb).fill(g.rows);
+    this.bMaxX = new Int32Array(nb).fill(-1);
+    this.bMaxY = new Int32Array(nb).fill(-1);
+    for (let y = 0; y < g.rows; y++) {
+      const row = y * g.cols;
+      for (let x = 0; x < g.cols; x++) {
+        const o = g.owner[row + x];
+        if (o > 0 && o <= nb) {
+          const idx = o - 1;
+          if (x < this.bMinX[idx]) this.bMinX[idx] = x;
+          if (x > this.bMaxX[idx]) this.bMaxX[idx] = x;
+          if (y < this.bMinY[idx]) this.bMinY[idx] = y;
+          if (y > this.bMaxY[idx]) this.bMaxY[idx] = y;
+        }
+      }
+    }
     this.reachPx = RUIN.reachM / mPerPx;
   }
 
@@ -95,8 +117,14 @@ export class Ruins {
       if (this.strain[i] < this.toughness[i]) continue;
       this.toughness[i] = Infinity;
       const owner = i + 1;
-      for (let c = 0; c < this.g.owner.length; c++) {
-        if (this.g.owner[c] === owner && this.g.kind[c] === GROUND.BUILDING) this.g.kind[c] = GROUND.RUBBLE;
+      if (this.bMaxX[i] >= this.bMinX[i]) {
+        const cols = this.g.cols;
+        for (let y = this.bMinY[i]; y <= this.bMaxY[i]; y++) {
+          for (let x = this.bMinX[i]; x <= this.bMaxX[i]; x++) {
+            const c = y * cols + x;
+            if (this.g.owner[c] === owner && this.g.kind[c] === GROUND.BUILDING) this.g.kind[c] = GROUND.RUBBLE;
+          }
+        }
       }
       now.push(this.g.buildings[i].id);
     }

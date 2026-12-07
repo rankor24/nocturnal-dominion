@@ -49,7 +49,7 @@ const isolateSwarmBench = (): Plugin => ({
       if (swarm.test(url)) {
         res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
         res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
-      } else if (url.includes('swarmWorker') || (url.includes('maplibre-gl-worker') && url.includes('iso=1')) || swarm.test(req.headers.referer ?? '')) {
+      } else if (url.includes('swarmWorker') || url.includes('navWorker') || (url.includes('maplibre-gl-worker') && url.includes('iso=1')) || swarm.test(req.headers.referer ?? '')) {
         // Files the bench page asks for (its workers: ours and MapLibre's tile worker, which an isolated page cannot
         // start without this header).
         res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');

@@ -14,9 +14,9 @@ const NEIGHBOURS: [number, number, number][] = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
   [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
 ];
-const DIR_X = NEIGHBOURS.map(n => n[0]);
-const DIR_Y = NEIGHBOURS.map(n => n[1]);
-const DIR_INV_LEN2 = NEIGHBOURS.map(n => 1 / (n[2] * n[2]));
+const DIR_X = new Int8Array(NEIGHBOURS.map(n => n[0]));
+const DIR_Y = new Int8Array(NEIGHBOURS.map(n => n[1]));
+const DIR_INV_LEN2 = new Float64Array(NEIGHBOURS.map(n => 1 / (n[2] * n[2])));
 const REFRESH_TICKS = 20;
 const LOOKAHEAD = 6;
 
@@ -76,6 +76,7 @@ export class Nav {
   private clearance: Float32Array;
   /** For a closed cell: the nearest open cell (where a soldier who wandered in is pushed back to). Open cells: itself. */
   private nearestOpen: Int32Array;
+  private bfsQ = new Int32Array(0);
   private fields = new Map<number, Field>();
   private heap = new Heap();
 
@@ -108,17 +109,21 @@ export class Nav {
       if (x > 0 && y < rows - 1) d[i] = Math.min(d[i], d[i + cols - 1] + Math.SQRT2);
     }
     // Nearest open cell for every closed one: breadth-first out of the open ground.
-    const q = new Int32Array(n);
+    if (this.bfsQ.length !== n) this.bfsQ = new Int32Array(n);
+    const q = this.bfsQ;
     let head = 0, tail = 0;
     for (let i = 0; i < n; i++) {
       if (isBlocked(kind[i])) this.nearestOpen[i] = -1;
-      else { this.nearestOpen[i] = i; q[tail++] = i; }
+      else {
+        this.nearestOpen[i] = i;
+        if (d[i] < 1.5) q[tail++] = i;
+      }
     }
     while (head < tail) {
       const i = q[head++];
       const x = i % cols, y = (i / cols) | 0;
-      for (const [dx, dy] of NEIGHBOURS) {
-        const nx = x + dx, ny = y + dy;
+      for (let e = 0; e < 8; e++) {
+        const nx = x + DIR_X[e], ny = y + DIR_Y[e];
         if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
         const j = ny * cols + nx;
         if (this.nearestOpen[j] !== -1) continue;
@@ -204,10 +209,10 @@ export class Nav {
     // weighted by how much lower it lies.
     const cost = this.dialCost!, step = this.dialStep;
     const ndx = DIR_X, ndy = DIR_Y, inv = DIR_INV_LEN2;
+    const fdx = f.dx, fdy = f.dy;
     for (let i = 0; i < n; i++) {
-      f.dx[i] = 0; f.dy[i] = 0;
       const di = dist[i];
-      if (di === 0 || di === Infinity) continue;
+      if (di === 0 || di === Infinity) { fdx[i] = 0; fdy[i] = 0; continue; }
       let gx = 0, gy = 0;
       const base = i * 8;
       for (let e = 0; e < 8; e++) {
@@ -218,7 +223,8 @@ export class Nav {
         gx += ndx[e] * w; gy += ndy[e] * w;
       }
       const l = Math.sqrt(gx * gx + gy * gy);
-      if (l > 1e-9) { f.dx[i] = gx / l; f.dy[i] = gy / l; }
+      if (l > 1e-9) { fdx[i] = gx / l; fdy[i] = gy / l; }
+      else { fdx[i] = 0; fdy[i] = 0; }
     }
     void kind; void rows;
     return f;
@@ -281,14 +287,19 @@ export class Nav {
           this.dialCost[i * 8 + d] = Math.max(1, Math.round(len * ((ROUTE_COST[kind[j]] ?? 1) + wall) * 8));
         }
       }
-      this.dialStep = NEIGHBOURS.map(([dx, dy]) => dy * cols + dx);
-      this.dialDist = new Int32Array(n);
+      this.dialStep = Int32Array.from(NEIGHBOURS, ([dx, dy]) => dy * cols + dx);
+      if (this.dialDist.length !== n) {
+        this.dialDist = new Int32Array(n);
+        this.dialPrev = new Int32Array(n);
+        this.dialNext = new Int32Array(n);
+        this.dialInQ = new Uint8Array(n);
+      }
     }
     const cost = this.dialCost, step = this.dialStep, idist = this.dialDist;
+    const head = this.dialHead, prev = this.dialPrev, next = this.dialNext, inQ = this.dialInQ;
     idist.fill(0x7fffffff);
-    const B = 64; // more than the largest step cost (~27 static + <=20 congestion)
-    const buckets: number[][] = this.dialBuckets.length === B ? this.dialBuckets : (this.dialBuckets = Array.from({ length: B }, () => []));
-    for (const b of buckets) b.length = 0;
+    head.fill(-1);
+    inQ.fill(0);
     let pending = 0;
     for (let s = 0; s < count; s++) {
       let c = seeds[s];
@@ -296,15 +307,22 @@ export class Nav {
       if (isBlocked(kind[c])) { c = this.nearestOpen[c]; if (c < 0) continue; }
       if (idist[c] === 0) continue;
       idist[c] = 0;
-      buckets[0].push(c);
+      inQ[c] = 1;
+      const h = head[0];
+      prev[c] = -1;
+      next[c] = h;
+      if (h !== -1) prev[h] = c;
+      head[0] = c;
       pending++;
     }
     for (let d = 0; pending > 0; d++) {
-      const b = buckets[d % B];
-      for (let k = 0; k < b.length; k++) {
-        const i = b[k];
+      const b = d & 63;
+      let i = head[b];
+      head[b] = -1;
+      while (i !== -1) {
+        const nxt = next[i];
+        inQ[i] = 0;
         pending--;
-        if (idist[i] !== d) continue; // a cheaper way already found
         const base = i * 8;
         for (let e = 0; e < 8; e++) {
           const w = cost[base + e];
@@ -312,17 +330,39 @@ export class Nav {
           const j = i + step[e];
           const extra = congestion ? (congestion[j] > 20 ? 20 : congestion[j]) : 0;
           const nd = d + w + extra;
-          if (nd < idist[j]) { idist[j] = nd; buckets[nd % B].push(j); pending++; }
+          if (nd < idist[j]) {
+            if (inQ[j]) {
+              const ob = idist[j] & 63;
+              const p = prev[j];
+              const nx = next[j];
+              if (p !== -1) next[p] = nx;
+              else head[ob] = nx;
+              if (nx !== -1) prev[nx] = p;
+            } else {
+              inQ[j] = 1;
+              pending++;
+            }
+            idist[j] = nd;
+            const nb = nd & 63;
+            const h = head[nb];
+            prev[j] = -1;
+            next[j] = h;
+            if (h !== -1) prev[h] = j;
+            head[nb] = j;
+          }
         }
+        i = nxt;
       }
-      b.length = 0;
     }
     for (let i = 0; i < n; i++) dist[i] = idist[i] === 0x7fffffff ? Infinity : idist[i] / 8;
   }
   private dialCost: Uint8Array | null = null;
-  private dialStep: number[] = [];
+  private dialStep = new Int32Array(0);
   private dialDist = new Int32Array(0);
-  private dialBuckets: number[][] = [];
+  private dialHead = new Int32Array(64);
+  private dialPrev = new Int32Array(0);
+  private dialNext = new Int32Array(0);
+  private dialInQ = new Uint8Array(0);
 
   /** The cost field toward a target's ground, cached per target. */
   private fieldFor(key: number, goal: GoalRect): Field | null {
