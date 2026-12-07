@@ -49,7 +49,8 @@ export class BattleSim {
   private inbound = new Int32Array(0);
   private reserved = new Int32Array(0);
 
-  /** `maxProjectiles` caps arrows in the air (the quality tier's effect budget). */
+  /** `maxProjectiles`: room for arrows in the air to start with (the quality tier's effect budget). It grows when
+   *  more fly: there is no limit. */
   spawn(input: SpawnInput, maxProjectiles = 700) {
     const spawned = spawnParticles(input);
     this.particles = spawned.particles;

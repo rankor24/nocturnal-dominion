@@ -42,8 +42,8 @@ export const emitVolleys = (
       // handful of arrows, 100,000 throw a sheet. Each arrow is aimed at one man of the target block.
       const shell = f.defId.includes('bombard');
       const kind: ProjectileKind = shell ? SHELL : isBolt(f.defId) ? BOLT : ARROW;
-      const want = Math.min(400, Math.max(1, Math.round((shell ? 0.25 : 0.6) * Math.sqrt(f.live))));
-      const shots = Math.min(want, fx.arrows.free);
+      // No ceiling on a volley and none on what is in the air (Boris, 2026-12-07: "remove the arrow limit").
+      const shots = Math.max(1, Math.round((shell ? 0.25 : 0.6) * Math.sqrt(f.live)));
       const team = f.team === 'PLAYER' ? 0 : 1;
       for (let s = 0; s < shots; s++) {
         const from = randomLiveDot(visuals[f.index], f.files);
@@ -52,10 +52,9 @@ export const emitVolleys = (
         const a = particles[from];
         const b = particles[to];
         if (posOf) { posOf(from, pa); posOf(to, pb); } else { pa.x = a.x; pa.y = a.y; pb.x = b.x; pb.y = b.y; }
-        if (fx.arrows.add(kind, team, pa.x, pa.y, pb.x, pb.y, ti, b.slot)) {
-          inbound[ti]++;
-          if (f.defId === 'vampire_marksman') fx.arrows.skin[fx.arrows.n - 1] = 1;
-        }
+        const k = fx.arrows.add(kind, team, pa.x, pa.y, pb.x, pb.y, ti, b.slot);
+        inbound[ti]++;
+        if (f.defId === 'vampire_marksman') fx.arrows.skin[k] = 1;
       }
       continue;
     }
