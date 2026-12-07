@@ -230,6 +230,8 @@ const drawCast = (ctx: Ctx, view: View, c: Cast, arrows: ProjectilePool | null) 
   const distM = dl / (c.metre * c.scale);
 
   ctx.save();
+  // Zoomed in, a spell would hide the soldiers under it: fade it in step with how big it gets on screen.
+  ctx.globalAlpha *= cl(260 / (12 * ppm), 0.3, 1);
   castCircle(ctx, th, from[0], from[1], 6 * ppm, 6 * ppm * view.squash, (T < CHARGE_S ? w : 1 - seg(T, CHARGE_S, CHARGE_S + 1)) * out, T);
   if (T < CHARGE_S && c.spell !== 'ward') {
     blob(ctx, th, hand[0], hand[1], u * (1 + 1.8 * eo(w)), seg(T, 0.1, 0.4), T);
@@ -368,9 +370,9 @@ const crescent = (ctx: Ctx, x: number, y: number, r: number, dir: number, sweep:
   const a0 = dir - 1.5 * flip, a1 = a0 + 3 * flip * sweep;
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
-  ctx.strokeStyle = rgba(col, a * 0.45); ctx.lineWidth = r * 0.42;
+  ctx.strokeStyle = rgba(col, a * 0.45); ctx.lineWidth = Math.min(r * 0.42, 6);
   ctx.beginPath(); ctx.arc(x, y, r * 0.8, a0, a1, flip < 0); ctx.stroke();
-  ctx.strokeStyle = rgba('#ffffff', a); ctx.lineWidth = Math.max(0.8, r * 0.13);
+  ctx.strokeStyle = rgba('#ffffff', a); ctx.lineWidth = Math.max(0.8, Math.min(r * 0.13, 2.2));
   ctx.beginPath(); ctx.arc(x, y, r, lerp(a0, a1, 0.35), a1, flip < 0); ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
 };
@@ -379,7 +381,9 @@ const drawAct = (ctx: Ctx, view: View, a: Act, scale: number) => {
   const k = a.t / a.life;
   const p = view.p(a.x, a.y), q = view.p(a.tx, a.ty);
   const dir = Math.atan2(q[1] - p[1], q[0] - p[0]);
-  const r = Math.max(4, a.m * view.ppm * scale);
+  // `scale` makes strokes readable from far away; zoomed in they stay under their true reach.
+  const reach = a.m * view.ppm;
+  const r = Math.max(4, Math.min(reach * scale, Math.max(reach * 0.6, 22)));
   const y = p[1] - view.lift * (a.fly ? 6 : 0.9) * scale;
   const fade = 1 - seg(k, 0.55, 1);
   const mx = p[0] + Math.cos(dir) * r * 0.45, my = y + Math.sin(dir) * r * 0.45;
@@ -417,7 +421,7 @@ const drawAct = (ctx: Ctx, view: View, a: Act, scale: number) => {
       ctx.globalCompositeOperation = 'source-over';
     } break;
     case 'smite': {
-      const fall = seg(k, 0, 0.25), a2 = 1 - seg(k, 0.4, 1), h = view.lift * 16 * scale, w = Math.max(2, view.ppm * scale * 1.1);
+      const fall = seg(k, 0, 0.25), a2 = 1 - seg(k, 0.4, 1), h = view.lift * 16 * scale, w = Math.max(2, Math.min(9, view.ppm * scale * 1.1));
       line(ctx, q[0], q[1] - h, q[0], q[1] - h * (1 - eo(fall)), '#fbbf24', 0.45 * a2, w * 2, true);
       line(ctx, q[0], q[1] - h, q[0], q[1] - h * (1 - eo(fall)), '#fff7d6', 0.95 * a2, w * 0.6, true);
       if (k > 0.25) { glow(ctx, q[0], q[1], w * 4, '#fde68a', a2); ring(ctx, q[0], q[1], w * 4 * eo(seg(k, 0.25, 0.7)), w * 4 * view.squash * eo(seg(k, 0.25, 0.7)), '#fde68a', a2, 1.4); }
