@@ -3350,10 +3350,10 @@ function breathScene(ctx, G, c) {
     glow(ctx, M[0] + Math.cos(aim) * d + (h2(i, 3) - 0.5) * 30 * S, Math.min(G.gy - 4, M[1] + Math.sin(aim) * d) - p * (20 + 34 * h2(i, 4)) * S, (10 + 16 * p) * S, c.smoke, 0.6 * (1 - p) * seg(a, 0, 0.15), false);
   }
   tongue(1.25, 1.0, [[0, rgba(deep, 0.5)], [0.6, rgba(deep, 0.42)], [1, rgba(deep, 0)]]);
-  tongue(0.95, 1.0, [[0, rgba(mid, 0.95)], [0.55, rgba(mid, 0.75)], [1, rgba(mid, 0.1)]]);
-  tongue(0.6, 0.86, [[0, rgba(hot, 1)], [0.6, rgba(hot, 0.7)], [1, rgba(hot, 0)]]);
+  tongue(0.95, 1.0, [[0, rgba(mid, 0.95)], [0.55, rgba(mid, 0.85)], [1, rgba(mid, 0.12)]], 'source-over');
+  tongue(0.6, 0.86, [[0, rgba(hot, 1)], [0.6, rgba(hot, 0.75)], [1, rgba(hot, 0)]], 'source-over');
   if (voidy) tongue(0.3, 0.8, [[0, 'rgba(4,2,10,0.95)'], [0.7, 'rgba(4,2,10,0.8)'], [1, 'rgba(4,2,10,0)']], 'source-over');
-  else tongue(0.26, 0.6, [[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]);
+  else tongue(0.24, 0.55, [[0, rgba(c.core, 0.95)], [0.5, rgba(c.core, 0.55)], [1, rgba(c.core, 0)]], 'source-over');
   // flames licking off both edges all along the stream, carried forward with it
   for (let i = 0; i < 64; i++) {
     const u0 = ((G.T * 1.5 + h2(i, 21)) % 1), d = reach * u0; if (d < tail || d > front) continue;
@@ -3559,7 +3559,8 @@ function volleyScene(ctx, T, N) {
 // ============================== WHO DOES WHAT ==============================
 const HUMAN = new Set(['peasant_militia', 'town_guard', 'crossbowman', 'battle_priest', 'crusader', 'inquisitor', 'witch_hunter', 'bombard_cannon', 'vampire_hunter', 'seraphim']);
 const foe = id => (HUMAN.has(id) ? 'skeleton_warrior' : 'town_guard');
-const PLAGUE = { hot: '#f7fca8', mid: '#84cc16', deep: '#3f6212', smoke: '#1c2414' }, VOID = { hot: '#f3e8ff', mid: '#a855f7', deep: '#4c1d95', smoke: '#160d22', void: true };
+// breath takes the colour of the dragon's own wings: red for the bone dragon, purple-red for the dracolich
+const PLAGUE = { hot: '#ff4a2e', mid: '#c4101c', deep: '#5c070c', smoke: '#241214', core: '#ffb38a' }, VOID = { hot: '#ac2486', mid: '#72105c', deep: '#340932', smoke: '#180a19', void: true };
 const ATTACK = {
   zombie: [slashScene, { claw: true, col: '#b7c79a', R: 9, P: 2.0 }, 'Claws'],
   rotting_hulk: [smashScene, {}, 'Ground slam'],
@@ -3573,8 +3574,8 @@ const ATTACK = {
   sanguine_lord: [slashScene, { col: '#ef4444', R: 14, big: true, double: true, leech: true, P: 2.1 }, 'Double cut, drinks blood'],
   lich: [darkBeamScene, {}, 'Dark beam'],
   ancient_lich: [darkBeamScene, { big: true, col: '#c084fc' }, 'Greater dark beam'],
-  bone_dragon: [breathScene, { ...PLAGUE }, 'Plague breath'],
-  dracolich: [breathScene, { ...VOID, P: 4.9 }, 'Void breath'],
+  bone_dragon: [breathScene, { ...PLAGUE }, 'Red breath'],
+  dracolich: [breathScene, { ...VOID, P: 4.9 }, 'Purple-red breath'],
   vampire_lord_hero: [slashScene, { col: '#f87171', R: 14, big: true, double: true, aura: true, P: 2.1 }, 'Double cut, command aura'],
   sellsword: [slashScene, { col: '#cbd5e1', R: 11 }, 'Sword cut'],
   heavy_arbalest: [boltScene, { heavy: true, P: 3.0, speed: 1100 }, 'Armour-piercing bolt'],
@@ -3631,7 +3632,7 @@ const PANELS = [
     'The lich gathers power first and the light dims. The beam shoots out from the hand, crackles while it holds, then leaves a black hole that snaps shut.'],
   ['vfx_holy', '5 · Holy smite', one(smiteScene, { id: 'battle_priest', vic: 'skeleton_warrior' }, 146),
     'No longer a gold copy of the dark beam. A mark appears on the ground, then a pillar of light falls from the sky onto it.'],
-  ['vfx_breath', '6 · Plague & void dragon breath', two([breathScene, { id: 'bone_dragon', vic: 'town_guard', ...PLAGUE }, 80], [breathScene, { id: 'dracolich', vic: 'town_guard', ...VOID, P: 4.9, ph: 2.3 }, 160], 5.6),
+  ['vfx_breath', '6 · Red & purple-red dragon breath', two([breathScene, { id: 'bone_dragon', vic: 'town_guard', ...PLAGUE }, 80], [breathScene, { id: 'dracolich', vic: 'town_guard', ...VOID, P: 4.9, ph: 2.3 }, 160], 5.6),
     'A real stream: the dragon rears back, then pours a widening cone of fire from its mouth that rolls into smoke and leaves the ground burning. The two dragons are out of step.'],
   ['vfx_flash', '7 · Seraphim solar flash', one(flashScene, { vic: 'skeleton_warrior', vics: [[34, 1], [72, 2], [262, 3], [300, 4], [334, 5]] }, 150, 11, 172),
     'The flash now comes from the Seraphim itself: light is drawn in, the scene darkens, then one white burst with rays and a ring that burns everything around it.'],
