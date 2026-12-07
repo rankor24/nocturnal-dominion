@@ -3,9 +3,10 @@
  * Same shapes and colours as the dragon in unitAtlas.ts; wings, body, neck, tail and legs now move with a phase.
  * Preview page: docs/prototypes/dragon-flap.html. Wiring it into the battle waits for Boris's yes.
  *
- * Phase 0 = wings at the top. Downstroke 0-0.45 (wing spread), upstroke 0.45-1 (wing folded). The shorter,
- * spread downstroke and folded upstroke follow bat wing-beat studies (downstroke about 0.4-0.5 of the beat);
- * every pose coordinate and every tail/neck/leg amount is a by-eye value.
+ * Phase 0 = wings at the top. Downstroke 0-0.45 (wing spread), upstroke 0.45-1 (wing folded). The split comes
+ * from a web-search summary of wing-beat studies (bats: downstroke about 0.4-0.5 of the beat; the wing-folding
+ * figure there was for flycatchers); the papers themselves were not opened. Every pose coordinate and every
+ * tail/neck/leg amount is a by-eye value.
  */
 
 export const FLAP_FRAMES = 12;
