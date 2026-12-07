@@ -69,6 +69,7 @@ const PRESETS: Preset[] = [
   { label: 'Mixed undead 285,000 vs human 285,000', composition: 'mixed', size: 285000, enemy: MIRROR },
   { label: 'Skeleton archers 300,000 (with a screen) vs Church Dominion', composition: 'archers+screen', size: 300000, enemy: { kind: 'garrison', faction: FactionId.CHURCH_INQUISITION, tier: TerritoryTier.DOMINION } },
   { label: 'Zombie horde 500,000 vs human 500,000', composition: 'zombies', size: 500000, enemy: MIRROR },
+  { label: 'Vampire lord with his guard 3,000 vs human 3,000', composition: 'hero', size: 3000, enemy: MIRROR },
 ];
 const QUALITIES: GraphicsQuality[] = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'BENCHMARK'];
 const SPEEDS = [1, 2, 4, 8, 16, 32];

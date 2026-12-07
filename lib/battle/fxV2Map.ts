@@ -64,8 +64,8 @@ export const pushEffectsLinesV2 = (fx: BattleEffects, env: MapFxEnv, pushL: Push
       ptAt(pool, i, Math.max(0, t - dt * 5), mpp, launchM, Cp);
       pushL(Cp[0], Cp[1], Cp[2], pk(C_BOLT_TAIL, 0));
       pushL(B[0], B[1], B[2], pk(C_BOLT_TAIL, 0.4));
-      pushL(B[0], B[1], B[2], pk(C_BOLT, 0.9));
-      pushL(A[0], A[1], A[2], pk(0xffffff, 1));
+      pushL(B[0], B[1], B[2], pk(pool.skin[i] ? 0xef4444 : C_BOLT, 0.9));
+      pushL(A[0], A[1], A[2], pk(pool.skin[i] ? 0xfca5a5 : 0xffffff, 1));
       continue;
     }
     const dt = MAP_ARROW_M / distM;

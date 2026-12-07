@@ -40,6 +40,12 @@ export const COMPOSITIONS = {
     stack('skeleton_warrior', n * 0.35, 'p-war'), stack('zombie', n * 0.25, 'p-zomb'), stack('skeleton_archer', n * 0.3, 'p-arch'),
     stack('lich', n * 0.05, 'p-lich'), stack('bone_dragon', Math.max(1, n * 0.0005), 'p-drag'),
   ],
+  // Dev bench only: the vampire lord with his guard, so hero spells and the rarer attacks can be seen.
+  hero: (n: number) => [
+    stack('vampire_lord_hero', 1, 'p-hero'), stack('skeleton_warrior', n * 0.3, 'p-war'), stack('zombie', n * 0.25, 'p-zomb'),
+    stack('blood_knight', n * 0.05, 'p-knight'), stack('vampire_marksman', n * 0.15, 'p-mark'), stack('skeleton_archer', n * 0.2, 'p-arch'),
+    stack('banshee', n * 0.05, 'p-ban'),
+  ],
   flyers: (n: number) => [stack('spectre', n * 0.6, 'p-spec'), stack('banshee', n * 0.4, 'p-ban')],
   artillery: (n: number) => [stack('skeleton_warrior', n * 0.4, 'p-screen'), stack('bombard_cannon', n * 0.1, 'p-cannon'), stack('skeleton_archer', n * 0.5, 'p-arch')],
 } as const;

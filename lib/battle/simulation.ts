@@ -52,7 +52,10 @@ export const emitVolleys = (
         const a = particles[from];
         const b = particles[to];
         if (posOf) { posOf(from, pa); posOf(to, pb); } else { pa.x = a.x; pa.y = a.y; pb.x = b.x; pb.y = b.y; }
-        if (fx.arrows.add(kind, team, pa.x, pa.y, pb.x, pb.y, ti, b.slot)) inbound[ti]++;
+        if (fx.arrows.add(kind, team, pa.x, pa.y, pb.x, pb.y, ti, b.slot)) {
+          inbound[ti]++;
+          if (f.defId === 'vampire_marksman') fx.arrows.skin[fx.arrows.n - 1] = 1;
+        }
       }
       continue;
     }

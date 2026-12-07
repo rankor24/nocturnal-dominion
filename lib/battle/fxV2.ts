@@ -11,6 +11,7 @@
  * Module top level touches no document/window (the matchups script bundles this file for node).
  */
 import type { BattleEffects, ProjectilePool } from './effects';
+import { drawShow } from './show/draw';
 import type { Beam, Explosion } from './types';
 
 /** First thing to tune on screen: how tall a soldier is in the flat canvas, in canvas px (prototype: 37 px at 1x). */
@@ -205,11 +206,21 @@ const drawProjectilesV2 = (ctx: CanvasRenderingContext2D, pool: ProjectilePool) 
   ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
   ctx.beginPath();
   for (let i = 0; i < pool.n; i++) {
-    if (pool.kind[i] !== BOLT_KIND) continue;
+    if (pool.kind[i] !== BOLT_KIND || pool.skin[i]) continue;
     ctx.moveTo(hxA[i] - cA[i] * blen, hyA[i] - sA[i] * blen);
     ctx.lineTo(hxA[i], hyA[i]);
   }
   ctx.stroke();
+  // vampire marksmen: a blood bolt with a red wake
+  for (const [col, w, k] of [['rgba(239,68,68,0.35)', 2.6, 3.5], ['#fca5a5', 1.5, 1]] as const) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath();
+    for (let i = 0; i < pool.n; i++) {
+      if (!pool.skin[i]) continue;
+      ctx.moveTo(hxA[i] - cA[i] * blen * k, hyA[i] - sA[i] * blen * k); ctx.lineTo(hxA[i], hyA[i]);
+    }
+    ctx.stroke();
+  }
 
   // arrows: speed streak, shaft, fletching, a heavier head, one path per team per layer
   for (let team = 0; team < 2; team++) {
@@ -548,4 +559,6 @@ export const updateAndDrawEffectsV2 = (ctx: CanvasRenderingContext2D, fx: Battle
 
   for (const b of fx.beams) if (b.life > 0) drawBeam(ctx, b, frame);
   ctx.globalAlpha = 1;
+  // Unit strokes and hero spells: the flat canvas is seen from above, field px are screen px.
+  if (fx.show) drawShow(ctx, { p: (x, y) => [x, y], ppm: 1 / fx.show.mpp, squash: 0.8, lift: 0.7 / fx.show.mpp }, fx.show, fx.arrows);
 };

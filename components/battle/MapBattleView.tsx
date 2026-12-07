@@ -16,6 +16,8 @@ import { Battlefield, cameraFor, editCameraFor, FIELD_LIMITS, makeField, reachRi
 import type { GroundData } from '../../lib/battle/ground';
 import { buildGround, scoutField, scoutZoom } from '../../lib/battle/groundFromMap';
 import { createMapBattleLayer, FieldMapping, MapBattleLayer } from '../../lib/battle/mapBattleLayer';
+import { FX_V2 } from '../../lib/battle/fxLook';
+import { ShowOverlay } from './ShowOverlay';
 import { computeLayouts, makeLayoutContext, StackLayout } from '../../lib/battle/spawn';
 import { facingOf, footprintM, HostPlace, PieceShape } from '../../lib/battle/host';
 import { DeployPiece, pieceContains, pieceCorners, placeAlong } from '../../lib/battle/pieces';
@@ -736,6 +738,7 @@ export const MapBattleView = ({
     <div className="absolute inset-0 bg-black">
       {/* MapLibre makes its container position: relative, so the full-size box is a wrapper around it */}
       <div className="absolute inset-0"><div ref={containerRef} className="w-full h-full" /></div>
+      {FX_V2 && <ShowOverlay mapRef={mapRef} mappingRef={mappingRef} simRef={simRef} />}
       {draft && deploy && (() => {
         // While a front is drawn: what the picked pieces would become on it.
         const chosen = deploy.pieces.filter(p => deploy.selected.includes(p.id));

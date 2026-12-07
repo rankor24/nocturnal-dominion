@@ -6,6 +6,10 @@ import { Crowd } from './crowd';
 import { emitVolleys, KILLS_PER_ARROW, KILLS_PER_SHELL } from './simulation';
 import { SpawnInput, spawnParticles } from './spawn';
 import type { BattleParticle, Engagement, Team } from './types';
+import { FX_V2 } from './fxLook';
+import { FIELD_DEPTH_M } from './movement';
+import { stepShow } from './show/direct';
+import { createShow } from './show/state';
 
 /** Milliseconds spent per simulation stage since the last `resetTiming()`. */
 export interface SimTiming {
@@ -43,6 +47,7 @@ export class BattleSim {
   /** Arrows in the air per target regiment. */
   private inbound = new Int32Array(0);
   private reserved = new Int32Array(0);
+  private held = { ti: -1, n: 0 };
 
   /** `maxProjectiles` caps arrows in the air (the quality tier's effect budget). */
   spawn(input: SpawnInput, maxProjectiles = 700) {
@@ -58,6 +63,50 @@ export class BattleSim {
     this.crowd.configure(input.width, input.height, spawned.formations, spawned.particles.length);
     this.pending.clear();
     this.fx = createEffects(maxProjectiles);
+    if (FX_V2) this.fx.show = createShow(input.mPerPx ?? FIELD_DEPTH_M / input.height, input.width);
+    this.held = { ti: -1, n: 0 };
+  }
+
+  /** Which block each block is engaged with (-1: none). */
+  get engagedTargets(): Int32Array {
+    return this.engaged;
+  }
+
+  /** Deaths the rules have decided for a block that the picture has not shown yet. */
+  owedBy(uid: string): number {
+    return this.pending.get(uid) ?? 0;
+  }
+
+  /** A spell on its way: keep some of the target block's owed deaths back for it, as arrows in the air do. */
+  holdDeaths(ti: number, n: number) {
+    this.held = { ti, n };
+  }
+
+  /**
+   * Show deaths the rules already owe, where something lands. Kills no one the rules have not.
+   * Returns where each man stood.
+   */
+  releaseNear(team: Team, hit: (x: number, y: number) => boolean, max: number, onDeath: (victim: BattleParticle) => void): { x: number; y: number }[] {
+    const out: { x: number; y: number }[] = [];
+    for (const f of this.formations) {
+      if (f.team !== team || out.length >= max) continue;
+      let owed = this.pending.get(f.uid) ?? 0;
+      if (owed <= 0) continue;
+      const v = this.visuals[f.index];
+      const found: number[] = [];
+      for (let s = 0; s < v.slotOwner.length && found.length < max - out.length && found.length < owed; s++) {
+        const i = v.slotOwner[s];
+        if (i >= 0 && hit(this.particles[i].x, this.particles[i].y)) found.push(i);
+      }
+      for (const i of found) {
+        const d = this.particles[i];
+        out.push({ x: d.x, y: d.y });
+        killDot(this.particles, v, f, d.slot, onDeath);
+        owed--;
+      }
+      this.pending.set(f.uid, owed);
+    }
+    return out;
   }
 
   /** Top up the kill queue so the dots on screen match the resolver's counts. */
@@ -92,9 +141,15 @@ export class BattleSim {
   step(ms: number, killShare: number, routingTeam: Team | null, onDeath: (victim: BattleParticle) => void) {
     const t = this.timing;
     for (let i = 0; i < this.reserved.length; i++) this.reserved[i] = this.inbound[i] * KILLS_PER_ARROW;
+    // A spell on its way: set some of the target's owed deaths aside (melee blocks ignore `reserved`), give them back below.
+    const aimed = this.held.ti >= 0 ? this.formations[this.held.ti] : undefined;
+    const kept = aimed ? Math.min(this.held.n, this.pending.get(aimed.uid) ?? 0) : 0;
+    if (aimed && kept > 0) this.pending.set(aimed.uid, this.pending.get(aimed.uid)! - kept);
     let t0 = performance.now();
     drainKills(this.particles, this.stacks, this.formations, this.pending, this.meleeHit, this.reserved, killShare, onDeath);
     this.stepArrows(ms, onDeath);
+    if (aimed && kept > 0) this.pending.set(aimed.uid, (this.pending.get(aimed.uid) ?? 0) + kept);
+    if (FX_V2) stepShow(this, ms, onDeath);
     let t1 = performance.now(); t.kills += t1 - t0; t0 = t1;
     if (this.driveFormations) stepFormations(this.formations, this.engaged, routingTeam, ms);
     t1 = performance.now(); t.forms += t1 - t0; t0 = t1;

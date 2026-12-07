@@ -3,6 +3,8 @@ import { packColor } from './color';
 import type { BattleParticle, Beam, BreathParticle, Explosion } from './types';
 import { FX_V2 } from './fxLook';
 import { type Tongue, updateAndDrawEffectsV2 } from './fxV2';
+import { SPECIAL_CASTS } from './show/defs';
+import type { ShowState } from './show/state';
 
 export const ARROW = 0;
 export const BOLT = 1;
@@ -37,6 +39,8 @@ export class ProjectilePool {
   readonly slot: Int32Array;
   readonly kind: Uint8Array;
   readonly team: Uint8Array;
+  /** 1 = drawn as a cursed blood bolt (new look only). */
+  readonly skin: Uint8Array;
 
   constructor(cap: number) {
     this.cap = cap;
@@ -45,6 +49,7 @@ export class ProjectilePool {
     this.t = new Float32Array(cap); this.rate = new Float32Array(cap); this.arc = new Float32Array(cap);
     this.target = new Int32Array(cap); this.slot = new Int32Array(cap);
     this.kind = new Uint8Array(cap); this.team = new Uint8Array(cap);
+    this.skin = new Uint8Array(cap);
   }
 
   get free() { return this.cap - this.n; }
@@ -60,6 +65,7 @@ export class ProjectilePool {
     this.arc[i] = Math.min(MAX_ARC_PX, dist * f.arc);
     this.target[i] = target; this.slot[i] = slot;
     this.kind[i] = kind; this.team[i] = team;
+    this.skin[i] = 0;
     return true;
   }
 
@@ -72,6 +78,7 @@ export class ProjectilePool {
     this.t[i] = this.t[last]; this.rate[i] = this.rate[last]; this.arc[i] = this.arc[last];
     this.target[i] = this.target[last]; this.slot[i] = this.slot[last];
     this.kind[i] = this.kind[last]; this.team[i] = this.team[last];
+    this.skin[i] = this.skin[last];
   }
 }
 
@@ -120,6 +127,8 @@ export interface BattleEffects {
   breath: BreathParticle[];
   /** Dragon breath tongues for the `fx=v2` look; only filled when that switch is on. */
   tongues?: Tongue[];
+  /** Unit strokes and hero spells (lib/battle/show); only with the new look. */
+  show?: ShowState;
   shake: number;
 }
 
@@ -167,6 +176,9 @@ export const emitAttack = (fx: BattleEffects, p: BattleParticle, tx: number, ty:
   } else if (p.defId.includes('seraphim') && dist < 30) {
     fx.shake += 2;
     fx.explosions.push({ x: (p.x + tx) / 2, y: (p.y + ty) / 2, radius: 5, maxRadius: 40, color: '#fbbf24', life: 1.0, type: 'FLASH' });
+  } else if (p.role === 'MAGIC' && fx.show && SPECIAL_CASTS[p.defId]) {
+    const kind = SPECIAL_CASTS[p.defId];
+    if (fx.show.acts.length < 90) fx.show.acts.push({ kind, x: p.x, y: p.y, tx, ty, col: '#ffffff', m: 3, t: 0, life: kind === 'smite' ? 0.7 : 0.65, fly: p.isFlying, seed: Math.floor(Math.abs(tx * 7 + ty * 13)) % 997 });
   } else if (p.role === 'MAGIC') {
     fx.beams.push({ x1: p.x, y1: p.y, x2: tx, y2: ty, color: p.team === 'PLAYER' ? '#a855f7' : '#fbbf24', life: 1.0, width: 1.5 });
     fx.explosions.push({ x: tx, y: ty, radius: 2, maxRadius: 15, color: p.team === 'PLAYER' ? '#d8b4fe' : '#fcd34d', life: 1.0, type: 'RING' });
