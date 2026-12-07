@@ -2,7 +2,16 @@ import * as maplibregl from 'maplibre-gl';
 import { dim32, packColor } from './color';
 import { SwarmCrowd } from './swarm';
 import { createSwarmDraw, type SwarmDraw } from './swarmDraw';
+import {
+  MOONLIT_UNIT_FS,
+  unitAtlasIndex,
+  unitAtlasScale,
+  uploadMoonlitAtlasTexture,
+} from './unitAtlas';
 import { compactInPlace, SHELL } from './effects';
+import { FX_V2 } from './fxLook';
+import { advanceEffectsV2 } from './fxV2';
+import { pushEffectsLinesV2, pushEffectsPointsV2, type MapFxEnv } from './fxV2Map';
 import type { BattleSim } from './battleSim';
 
 /**
@@ -122,6 +131,32 @@ const mul = (a: ArrayLike<number>, b: ArrayLike<number>): Float64Array => {
   return out;
 };
 
+const MEN_VS = `#version 300 es
+precision highp float;
+uniform mat4 u_matrix;
+uniform float u_k;
+uniform float u_dpr;
+uniform float u_maxPt;
+in vec3 a_pos;
+in vec4 a_color;
+in float a_size;
+in float a_tile;
+in float a_facing;
+flat out float v_tile;
+flat out float v_facing;
+flat out float v_ptSize;
+out vec4 v_color;
+void main() {
+  gl_Position = u_matrix * vec4(a_pos, 1.0);
+  float dotPt = u_k * a_size / max(0.0001, gl_Position.w);
+  float boost = mix(1.0, 2.35, smoothstep(4.2, 9.5, dotPt / max(1.0, u_dpr)));
+  gl_PointSize = clamp(dotPt * boost, 1.5 * u_dpr, u_maxPt);
+  v_ptSize = gl_PointSize;
+  v_tile = a_tile;
+  v_facing = a_facing;
+  v_color = a_color;
+}`;
+
 const POINT_VS = `#version 300 es
 uniform mat4 u_matrix;
 uniform float u_k;
@@ -201,6 +236,33 @@ class Batch {
   }
 }
 
+class MenBatch {
+  pos = new Float32Array(3 * 1024);
+  col = new Uint32Array(1024);
+  size = new Float32Array(1024);
+  tile = new Float32Array(1024);
+  facing = new Float32Array(1024);
+  n = 0;
+  reset() { this.n = 0; }
+  private grow() {
+    const cap = this.col.length * 2;
+    const pos = new Float32Array(3 * cap); pos.set(this.pos); this.pos = pos;
+    const col = new Uint32Array(cap); col.set(this.col); this.col = col;
+    const size = new Float32Array(cap); size.set(this.size); this.size = size;
+    const tile = new Float32Array(cap); tile.set(this.tile); this.tile = tile;
+    const facing = new Float32Array(cap); facing.set(this.facing); this.facing = facing;
+  }
+  push(x: number, y: number, z: number, color: number, size: number, tile: number, facing: number) {
+    if (this.n === this.col.length) this.grow();
+    const i = this.n++;
+    this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
+    this.col[i] = color;
+    this.size[i] = size;
+    this.tile[i] = tile;
+    this.facing[i] = facing;
+  }
+}
+
 const SHELL_COLOR = packColor('#1f2937');
 const ARROW_COLORS = [packColor('#f4efe4'), packColor('#ffd98a')];
 
@@ -234,6 +296,8 @@ export interface MapBattleLayer extends maplibregl.CustomLayerInterface {
   lastDrawn: () => number;
   /** Time spent filling the dot buffer on the last frame, ms (test bench readout). */
   lastFillMs: () => number;
+  /** WebGL2 context once onAdd has run, if available. */
+  getGl: () => WebGL2RenderingContext | null;
 }
 
 export const createMapBattleLayer = (id: string): MapBattleLayer => {
@@ -242,18 +306,30 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
   let mapping: FieldMapping | null = null;
   let model: Float64Array | null = null;
   let pointProg: WebGLProgram | null = null;
+  let menProg: WebGLProgram | null = null;
   let lineProg: WebGLProgram | null = null;
   let pointVao: WebGLVertexArrayObject | null = null;
+  let menVao: WebGLVertexArrayObject | null = null;
   let lineVao: WebGLVertexArrayObject | null = null;
+  let atlasTex: WebGLTexture | null = null;
+  let maxPt = 64.0;
   const bufs: Record<string, WebGLBuffer> = {};
   const points = new Batch();
+  const men = new MenBatch();
   const lines = new Batch();
   let drawn = 0;
   let fillMs = 0;
   let swarmDraw: SwarmDraw | null = null;
+  let glRef: WebGL2RenderingContext | null = null;
+  const attachSwarmGpu = () => {
+    if (glRef && sim && sim.crowd.mode === 'flow' && sim.crowd.flow instanceof SwarmCrowd) {
+      sim.crowd.flow.attachGl(glRef);
+    }
+  };
   let bricks: Brick[] = [];
   let puffs: Puff[] = [];
   let heights: FieldHeights | null = null;
+  const fxEnv: MapFxEnv = { mpp: 1, flyM: FLY_M, standM: STAND_M, launchM: LAUNCH_M, now: 0 };
 
   /** Ground height at field px (x, y), bilinear between the samples. */
   const heightAt = (x: number, y: number) => {
@@ -266,26 +342,39 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     return d[j * c + i] * (1 - tx) * (1 - ty) + d[j * c + i + 1] * tx * (1 - ty) + d[(j + 1) * c + i] * (1 - tx) * ty + d[(j + 1) * c + i + 1] * tx * ty;
   };
   const pushP = (x: number, y: number, z: number, color: number, size: number) => points.push(x, y, z + heightAt(x, y), color, size);
+  const pushM = (x: number, y: number, z: number, color: number, size: number, tile: number, facing: number) =>
+    men.push(x, y, z + heightAt(x, y), color, size, tile, facing);
   const pushL = (x: number, y: number, z: number, color: number) => lines.push(x, y, z + heightAt(x, y), color);
 
-  const fillPoints = (menDrawnElsewhere = false) => {
+  const fillPoints = (menDrawnElsewhere: boolean, m32: Float32Array, nowSec: number) => {
     points.reset();
+    men.reset();
     if (!sim || !mapping) return;
     const mpp = mapping.metresPerPx;
-    // The fallen first, then the living, so a living dot wins where they overlap.
-    // A dot covers a bit over half the spacing of its block, so ranks read as men with ground between them, not a solid bar.
+    // The fallen first, then the living, so a living unit wins where they overlap.
     const forms = sim.formations;
     const sizeOf = (d: (typeof sim.particles)[number]) => Math.max(0.35, forms[d.stackIndex].gap * mpp * 0.55, d.radius * 1.6 * mpp);
     if (!menDrawnElsewhere) {
+      const formFacing = new Float32Array(forms.length);
+      for (let i = 0; i < forms.length; i++) {
+        const sx = m32[0] * forms[i].fx + m32[4] * forms[i].fy;
+        formFacing[i] = sx < 0 ? -1 : 1;
+      }
       for (const d of sim.particles) {
         if (!d.dead) continue;
-        pushP(d.x, d.y, 0.28, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9);
+        const uid = unitAtlasIndex(d.defId);
+        const scale = unitAtlasScale(d.defId);
+        pushM(d.x, d.y, 0.28, dim32(d.color32, DEAD_DIM), sizeOf(d) * 0.9 * scale, uid * 3 + 2, formFacing[d.stackIndex] || 1);
       }
       for (const d of sim.particles) {
         if (d.dead) continue;
-        pushP(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sizeOf(d) * (d.isFlying ? 1.6 : 1));
+        const uid = unitAtlasIndex(d.defId);
+        const scale = unitAtlasScale(d.defId);
+        const frame = Math.floor(nowSec * 4.5 + d.phase) & 1;
+        const sz = sizeOf(d) * (d.isFlying ? Math.max(1.5, scale) : scale);
+        pushM(d.x, d.y, d.isFlying ? FLY_M : STAND_M, d.color32, sz, uid * 3 + frame, formFacing[d.stackIndex] || 1);
       }
-      drawn = points.n;
+      drawn = men.n;
     }
     const gore = sim.fx.gore;
     for (let i = 0; i < gore.cap; i++) {
@@ -293,6 +382,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       const a = Math.round(Math.max(0, Math.min(1, gore.life[i])) * 255);
       pushP(gore.x[i], gore.y[i], 0.12, ((gore.color[i] & 0x00ffffff) | (a << 24)) >>> 0, 0.35);
     }
+    if (FX_V2) { fxEnv.mpp = mpp; fxEnv.now = nowSec; pushEffectsPointsV2(sim.fx, fxEnv, pushP); } else {
     const pool = sim.fx.arrows;
     for (let i = 0; i < pool.n; i++) {
       if (pool.kind[i] !== SHELL) continue;
@@ -308,6 +398,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       if (b.life <= 0) continue;
       pushP(b.x, b.y, 3, packColor(b.color, Math.round(Math.max(0, b.life) * 150)), b.size * 2 * mpp);
     }
+    }
     for (const b of bricks) pushP(b.x, b.y, Math.max(0.1, b.z), b.color, b.size);
     for (const p of puffs) {
       const a = Math.max(0, Math.min(1, p.life)) * p.fade;
@@ -319,6 +410,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     lines.reset();
     if (!sim || !mapping) return;
     const mpp = mapping.metresPerPx;
+    if (FX_V2) { fxEnv.mpp = mpp; fxEnv.now = performance.now() * 0.001; pushEffectsLinesV2(sim.fx, fxEnv, pushL); return; }
     const pool = sim.fx.arrows;
     for (let i = 0; i < pool.n; i++) {
       if (pool.kind[i] === SHELL) continue;
@@ -351,6 +443,41 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     }
   };
 
+  const uploadMen = (gl: WebGL2RenderingContext) => {
+    const n = men.n;
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.mpos);
+    gl.bufferData(gl.ARRAY_BUFFER, men.pos.subarray(0, n * 3), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.mcol);
+    gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(men.col.buffer, 0, n * 4), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.msize);
+    gl.bufferData(gl.ARRAY_BUFFER, men.size.subarray(0, n), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.mtile);
+    gl.bufferData(gl.ARRAY_BUFFER, men.tile.subarray(0, n), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.mfacing);
+    gl.bufferData(gl.ARRAY_BUFFER, men.facing.subarray(0, n), gl.STREAM_DRAW);
+  };
+
+  const makeMenVao = (gl: WebGL2RenderingContext, prog: WebGLProgram) => {
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    const attr = (buf: string, name: string, size: number, type: number, normalized: boolean) => {
+      bufs[buf] = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufs[buf]);
+      const loc = gl.getAttribLocation(prog, name);
+      if (loc >= 0) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, type, normalized, 0, 0);
+      }
+    };
+    attr('mpos', 'a_pos', 3, gl.FLOAT, false);
+    attr('mcol', 'a_color', 4, gl.UNSIGNED_BYTE, true);
+    attr('msize', 'a_size', 1, gl.FLOAT, false);
+    attr('mtile', 'a_tile', 1, gl.FLOAT, false);
+    attr('mfacing', 'a_facing', 1, gl.FLOAT, false);
+    gl.bindVertexArray(null);
+    return vao;
+  };
+
   const makeVao = (gl: WebGL2RenderingContext, prog: WebGLProgram, prefix: 'p' | 'l') => {
     const vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
@@ -377,6 +504,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       sim = s;
       mapping = m;
       model = m ? m.modelMatrix() : null;
+      attachSwarmGpu();
       map?.triggerRepaint();
     },
 
@@ -390,6 +518,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
         g.y[i] += g.vy[i] * timeScale * GORE_DRIFT;
         g.life[i] -= GORE_DECAY * timeScale;
       }
+      if (FX_V2) { advanceEffectsV2(fx, timeScale, maxEffects); return; }
       for (const b of fx.breath) { b.x += b.vx * timeScale; b.y += b.vy * timeScale; b.life -= 0.04 * timeScale; b.size += 0.1 * timeScale; }
       for (const e of fx.explosions) { e.life -= 0.05 * timeScale; e.radius = e.maxRadius * (1 - e.life); }
       for (const b of fx.beams) b.life -= 0.05 * timeScale;
@@ -401,6 +530,7 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
 
     lastDrawn: () => drawn,
     lastFillMs: () => fillMs,
+    getGl: () => glRef,
 
     setHeights(h) {
       heights = h;
@@ -462,19 +592,31 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
 
     onAdd(m, gl) {
       map = m;
+      glRef = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || 'drawBuffers' in gl
+        ? (gl as WebGL2RenderingContext)
+        : null;
       pointProg = compile(gl, POINT_VS, POINT_FS);
+      menProg = compile(gl, MEN_VS, MOONLIT_UNIT_FS);
       lineProg = compile(gl, LINE_VS, LINE_FS);
       pointVao = makeVao(gl, pointProg, 'p');
+      menVao = makeMenVao(gl, menProg);
       lineVao = makeVao(gl, lineProg, 'l');
+      atlasTex = uploadMoonlitAtlasTexture(gl);
+      const ptRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array | null;
+      maxPt = Math.min(128.0, (ptRange && ptRange[1]) || 64.0);
+      gl.activeTexture(gl.TEXTURE0);
+      attachSwarmGpu();
     },
 
     render(gl, args) {
-      if (!sim || !mapping || !model || !pointProg || !lineProg || !map) return;
+      if (!sim || !mapping || !model || !pointProg || !menProg || !lineProg || !map) return;
       const matrix = mul(args.defaultProjectionData.mainMatrix, model);
       const m32 = Float32Array.from(matrix);
       // Pixels per metre at clip depth w = 1, along the field's width: the dots' size scale.
       const mpp = mapping.metresPerPx;
       const k = 0.5 * Math.hypot(gl.drawingBufferWidth * matrix[0], gl.drawingBufferHeight * matrix[1]) / mpp;
+      const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+      const nowSec = performance.now() * 0.001;
 
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
@@ -483,19 +625,39 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
       const f0 = performance.now();
+      attachSwarmGpu();
       // Mass free walk (trial, `motion=swarm`): the men are drawn straight from the engine's arrays (lib/battle/swarmDraw.ts).
       const sw = sim && sim.crowd.mode === 'flow' && sim.crowd.flow instanceof SwarmCrowd && sim.crowd.flow.drawState ? sim.crowd.flow : null;
       if (sw && !swarmDraw) swarmDraw = createSwarmDraw(gl);
       const swarmOn = !!(sw && swarmDraw && sim && swarmDraw.fits(sim.formations));
-      fillPoints(swarmOn);
-      if (swarmOn) drawn = swarmDraw!.draw(sw!, sim!.formations, m32, k, mpp, heights, STAND_M, FLY_M, DEAD_DIM);
+      fillPoints(swarmOn, m32, nowSec);
+      if (swarmOn) {
+        drawn = swarmDraw!.draw(sw!, sim!.formations, m32, k, mpp, heights, STAND_M, FLY_M, DEAD_DIM);
+      } else if (men.n > 0 && atlasTex) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.useProgram(menProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(menProg, 'u_matrix'), false, m32);
+        gl.uniform1f(gl.getUniformLocation(menProg, 'u_k'), k);
+        gl.uniform1f(gl.getUniformLocation(menProg, 'u_dpr'), dpr);
+        gl.uniform1f(gl.getUniformLocation(menProg, 'u_maxPt'), maxPt);
+        gl.uniform1i(gl.getUniformLocation(menProg, 'u_atlas'), 2);
+        gl.bindVertexArray(menVao);
+        uploadMen(gl);
+        gl.drawArrays(gl.POINTS, 0, men.n);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       fillMs = performance.now() - f0;
-      gl.useProgram(pointProg);
-      gl.uniformMatrix4fv(gl.getUniformLocation(pointProg, 'u_matrix'), false, m32);
-      gl.uniform1f(gl.getUniformLocation(pointProg, 'u_k'), k);
-      gl.bindVertexArray(pointVao);
-      upload(gl, points, true);
-      gl.drawArrays(gl.POINTS, 0, points.n);
+      if (points.n > 0) {
+        gl.useProgram(pointProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(pointProg, 'u_matrix'), false, m32);
+        gl.uniform1f(gl.getUniformLocation(pointProg, 'u_k'), k);
+        gl.bindVertexArray(pointVao);
+        upload(gl, points, true);
+        if (FX_V2) gl.depthMask(false); // soft effect blobs must not hide each other: they layer in the order they are pushed
+        gl.drawArrays(gl.POINTS, 0, points.n);
+        if (FX_V2) gl.depthMask(true);
+      }
 
       fillLines();
       if (lines.n) {
@@ -509,12 +671,16 @@ export const createMapBattleLayer = (id: string): MapBattleLayer => {
     },
 
     onRemove(_m, gl) {
+      glRef = null;
       swarmDraw?.dispose();
       swarmDraw = null;
       Object.values(bufs).forEach(b => gl.deleteBuffer(b));
       if (pointVao) gl.deleteVertexArray(pointVao);
+      if (menVao) gl.deleteVertexArray(menVao);
       if (lineVao) gl.deleteVertexArray(lineVao);
+      if (atlasTex) gl.deleteTexture(atlasTex);
       if (pointProg) gl.deleteProgram(pointProg);
+      if (menProg) gl.deleteProgram(menProg);
       if (lineProg) gl.deleteProgram(lineProg);
     },
   };

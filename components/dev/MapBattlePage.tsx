@@ -245,6 +245,8 @@ export const MapBattlePage = () => {
       });
       const flow = battle.sim.crowd.flow;
       if (flow instanceof SwarmCrowd) {
+        const gl = view()?.layer.getGl?.() ?? null;
+        if (gl) flow.attachGl(gl);
         flow.prepare(battle.sim.particles, battle.sim.formations, battle.nav);
         if (!flow.poolReady) {
           setPreparing(`Starting ${flow.threads} battle threads…`);
@@ -281,12 +283,18 @@ export const MapBattlePage = () => {
     if (!battle || battle.ended) return;
     let frame = null;
     const fell: number[] = [];
-    for (let k = 0; k < ticks && !battle.ended; k++) {
-      const t0 = performance.now();
-      frame = battle.step(true);
-      const ms = performance.now() - t0;
-      timing.current.sum += ms; timing.current.n++; timing.current.max = Math.max(timing.current.max, ms);
-      if (frame) fell.push(...frame.collapsed);
+    const sw = battle.sim.crowd.flow instanceof SwarmCrowd ? battle.sim.crowd.flow : null;
+    try {
+      for (let k = 0; k < ticks && !battle.ended; k++) {
+        sw?.setDeferReadback(k + 1 < ticks && (ticks <= 32 || (k & 7) !== 7));
+        const t0 = performance.now();
+        frame = battle.step(true);
+        const ms = performance.now() - t0;
+        timing.current.sum += ms; timing.current.n++; timing.current.max = Math.max(timing.current.max, ms);
+        if (frame) fell.push(...frame.collapsed);
+      }
+    } finally {
+      sw?.setDeferReadback(false);
     }
     if (frame) setNow(prev => ({ player: frame!.player, enemy: frame!.enemy, engagements: frame!.engagements, ruins: fell.length ? [...(prev?.ruins ?? []), ...fell] : (prev?.ruins ?? []) }));
     if (battle.ended) setPhase('RESULTS');
@@ -297,7 +305,7 @@ export const MapBattlePage = () => {
     return () => clearInterval(id);
   }, [phase, paused, speed, stepTicks, manual]);
 
-  const view = () => (window as unknown as { __mapBattleView?: { map: maplibregl.Map; sim: () => BattleSim | null; layer: { lastDrawn: () => number; advanceEffects: (t: number, m: number) => void; advanceDebris: (ms: number) => void } } }).__mapBattleView;
+  const view = () => (window as unknown as { __mapBattleView?: { map: maplibregl.Map; sim: () => BattleSim | null; layer: { lastDrawn: () => number; advanceEffects: (t: number, m: number) => void; advanceDebris: (ms: number) => void; getGl?: () => WebGL2RenderingContext | null } } }).__mapBattleView;
 
   /** Draw the trails (each dot's last second) over the map, in screen px. */
   const drawTrails = useCallback(() => {
@@ -585,7 +593,7 @@ export const MapBattlePage = () => {
           return (
             <div data-testid="swarm-info" className="text-gray-400">
               Mass free walk (?motion=swarm{MOTION.far4 ? '&far=4' : ''}): shared memory <span className={iso ? 'text-green-400' : 'text-red-400'}>{iso ? 'on' : 'off'}</span>
-              {sw instanceof SwarmCrowd ? ` · ${sw.threads} thread${sw.threads > 1 ? 's' : ''} (${sw.workersReady} workers ready)` : ''}
+              {sw instanceof SwarmCrowd ? (sw.gpuActive ? <> · <span className="text-cyan-400">GPU 1:1 (WebGL2)</span></> : ` · ${sw.threads} thread${sw.threads > 1 ? 's' : ''} (${sw.workersReady} workers ready)`) : ''}
               {t ? ` · walk ${(t.walk / t.ticks).toFixed(1)} ms, grids ${(t.book / t.ticks).toFixed(1)} ms, route maps ${(t.fields / t.ticks).toFixed(1)} ms per step · per frame: dots ${(t.present / Math.max(1, t.frames)).toFixed(1)} ms, layer fill ${(((view()?.layer as unknown as { lastFillMs?: () => number } | undefined)?.lastFillMs?.() ?? 0)).toFixed(1)} ms` : ''}
             </div>
           );

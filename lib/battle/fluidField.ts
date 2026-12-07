@@ -685,6 +685,10 @@ export class FluidField {
   /** Copy enemy-occupied nav cell seeds (supports navStep 1 or 2). */
   get stepFactor() { return this.navStep; }
 
+  get cellCapacity(): number { return this.cellCap; }
+
+  get kindGrid(): Uint8Array | null { return this.kindRef; }
+
   stats() {
     return {
       clashCells: this.lastClashCells,
