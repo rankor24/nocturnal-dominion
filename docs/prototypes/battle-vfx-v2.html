@@ -3937,7 +3937,9 @@ function struck(ctx, g, v, tau, tH, th, force, o = {}) {
     }
     return;
   }
-  victim(ctx, g, v, tau, tH, mode, { dir: 1, col: th.hot, pow: o.pow || 0.75, pre: o.pre ? t => o.pre(t, v) : undefined });
+  // a man who lives through the spell stands on both sides of the loop restart: no fade-in for him (it showed as a blink)
+  const lives = tH > 1e8 || mode === 'flinch';
+  victim(ctx, g, v, tau, tH, mode, { dir: 1, col: th.hot, pow: o.pow || 0.75, pre: (o.pre || lives) ? t => ({ ...(o.pre ? o.pre(t, v) : {}), ...(lives ? { alpha: 1 } : {}) }) : undefined });
   if (dt >= 0 && th.id === 'soul' && mode !== 'flinch' && dt < 1.3) mote(ctx, th, v.x + Math.sin(dt * 6) * 3, y - r * 2.4 - dt * 42, 3.4, -Math.PI / 2, 1 - dt / 1.3, v.seed, g.T);
 }
 
@@ -3951,7 +3953,7 @@ function spBolt(ctx, G, th) {
   residue(ctx, th, tgt[0] + 12, g.gy, 46, seg(tau, tI, tI + 0.3) * (1 - seg(tau, P - 0.5, P)), 3, g.T);
   foes(ctx, g, th, tau, i => i === 0 ? tI : i === 1 ? tI + 0.07 : i === 2 ? tI + 0.1 : null, { mode: i => i === 0 && th.blast ? th.blast : i === 2 ? 'flinch' : null });
   hero(ctx, g, th, tau, tR);
-  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 8 * eo(w), 1, g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 5); }
+  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 8 * eo(w), seg(tau, 0.12, 0.45), g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 5); }
   const u = (tau - tR) / fl;
   if (u >= 0 && u <= 1) { const Pf = v => arc(hand, tgt, 12, cl(v)); stream(ctx, th, Pf, Math.max(0, u - 0.4), u, 8, 1, g.T, 3, { len: dist, flow: 0.6 }); const p = Pf(u); blob(ctx, th, p[0], p[1], 9, 1, g.T); }
   impact(ctx, th, hand[0], hand[1], tau - tR, 7, k + 3, { n: 6 });
@@ -3969,7 +3971,7 @@ function spLance(ctx, G, th) {
   residue(ctx, th, FCX, g.gy, 120, seg(tau, tR + 0.2, tR + 0.8) * (1 - seg(tau, P - 0.5, P)), 6, g.T);
   foes(ctx, g, th, tau, i => tR + 0.03 + (FOES[i].x - hand[0]) / (end[0] - hand[0]) * 0.14);
   hero(ctx, g, th, tau, tR, { keep: tau < tE });
-  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 6 * eo(w), 1, g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 6); }
+  if (tau < tR) { blob(ctx, th, hand[0], hand[1], 2 + 6 * eo(w), seg(tau, 0.12, 0.45), g.T); gather(ctx, th, hand[0], hand[1], w, g.T, 6); }
   if (on) {
     const Pf = u => [lerp(hand[0], end[0], u), lerp(hand[1], end[1], u) + Math.sin(u * 9 + g.T * 7) * 1.3];
     stream(ctx, th, Pf, tail, ext, wid, 1, g.T, 5, { len: 420, flow: 2.4 });
@@ -4005,7 +4007,7 @@ function spNova(ctx, G, th) {
   front(true);
   foes(ctx, g, th, tau, i => tR + (FOES[i].x - HX) / V, { mode: th.blast ? () => th.blast : null, pow: 0.7 });
   hero(ctx, g, th, tau, tR);
-  if (tau < tR) { blob(ctx, th, top[0], top[1] - 6 * w, 3 + 7 * eo(w), 1, g.T); gather(ctx, th, top[0], top[1] - 6 * w, w, g.T, 8, 11, 40); }
+  if (tau < tR) { blob(ctx, th, top[0], top[1] - 6 * w, 3 + 7 * eo(w), seg(tau, 0.12, 0.45), g.T); gather(ctx, th, top[0], top[1] - 6 * w, w, g.T, 8, 11, 40); }
   impact(ctx, th, HX, g.gy - 16, dt, 18, k, { n: 14, up: true });
   front(false);
   ctx.restore();
@@ -4106,7 +4108,7 @@ function spErupt(ctx, G, th) {
   for (let j = 0; j < NS; j++) if (j % 2) spikeAt(j);
   foes(ctx, g, th, tau, i => tR + Math.max(0, Math.round((FOES[i].x - x0) / step)) * gap + 0.04, { mode: th.blast ? () => th.blast : null, pow: 0.95 });
   hero(ctx, g, th, tau, tR);
-  if (tau < tR) { blob(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), 3 + 5 * w, 1, g.T); gather(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), w, g.T, 9, 8, 26); }
+  if (tau < tR) { blob(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), 3 + 5 * w, seg(tau, 0.12, 0.45), g.T); gather(ctx, th, HX + 18, g.gy - 6 - 18 * (1 - w), w, g.T, 9, 8, 26); }
   impact(ctx, th, HX + 18, g.gy, dt, 12, k, { n: 8, up: true });
   for (let j = 0; j < NS; j++) if (!(j % 2)) spikeAt(j);
   ctx.restore();
@@ -4195,9 +4197,12 @@ function saveSheet() {
   const rows = all ? SPELLS.map((s, si) => [si, +(q.get('theme') || 0)]) : (q.get('themes') || '0,1,2,3,4').split(',').map(t => [Math.max(0, SPELLS.findIndex(s => s[0] === q.get('spell'))), +t]);
   const big = el('canvas'); big.width = ts.length * (SPW * K + 4); big.height = rows.length * (SPH * K + 22);
   const gg = big.getContext('2d'); gg.fillStyle = '#fff'; gg.fillRect(0, 0, big.width, big.height); gg.font = '14px sans-serif';
-  rows.forEach(([si, ti], r) => ts.forEach((t, c) => {
+  // &ends=1: times are seconds measured from each spell's own restart (negative = before it), to catch a pop at the loop seam
+  const PER = [3.6, 4.2, 4.0, 4.8, 4.2, 4.6, 4.6], ends = q.has('ends');
+  rows.forEach(([si, ti], r) => ts.forEach((t0, c) => {
+    const t = ends ? +(PER[si] * 3 + t0).toFixed(3) : t0;
     const cv = el('canvas'); cv.width = SPW * K; cv.height = SPH * K; const cx = cv.getContext('2d'); cx.setTransform(K, 0, 0, K, 0, 0); drawSpell(cx, si, ti, t);
-    gg.drawImage(cv, c * (SPW * K + 4), r * (SPH * K + 22) + 20); gg.fillStyle = '#000'; gg.fillText(THEMES[ti].adj + ' ' + SPELLS[si][1] + '   t = ' + t + ' s', c * (SPW * K + 4) + 4, r * (SPH * K + 22) + 15);
+    gg.drawImage(cv, c * (SPW * K + 4), r * (SPH * K + 22) + 20); gg.fillStyle = '#000'; gg.fillText(THEMES[ti].adj + ' ' + SPELLS[si][1] + (ends ? '   restart ' + (t0 >= 0 ? '+' : '') + t0 + ' s' : '   t = ' + t + ' s'), c * (SPW * K + 4) + 4, r * (SPH * K + 22) + 15);
   }));
   big.toBlob(bl => fetch('/save?name=' + q.get('spellsheet'), { method: 'POST', body: bl }).then(() => { document.title = 'saved ' + q.get('spellsheet'); }));
 }
