@@ -1,6 +1,8 @@
 import type { PixelLayer } from './pixelLayer';
 import { packColor } from './color';
 import type { BattleParticle, Beam, BreathParticle, Explosion } from './types';
+import { FX_V2 } from './fxLook';
+import { type Tongue, updateAndDrawEffectsV2 } from './fxV2';
 
 export const ARROW = 0;
 export const BOLT = 1;
@@ -116,6 +118,8 @@ export interface BattleEffects {
   beams: Beam[];
   explosions: Explosion[];
   breath: BreathParticle[];
+  /** Dragon breath tongues for the `fx=v2` look; only filled when that switch is on. */
+  tongues?: Tongue[];
   shake: number;
 }
 
@@ -149,6 +153,7 @@ export const emitAttack = (fx: BattleEffects, p: BattleParticle, tx: number, ty:
     const angle = Math.atan2(ty - p.y, tx - p.x);
     const breathColor = p.defId.includes('dracolich') ? '#7e22ce' : '#84cc16';
     fx.shake += 1.5;
+    if (FX_V2) (fx.tongues ??= []).push({ x: p.x, y: p.y, tx, ty, life: 1, voidy: p.defId.includes('dracolich'), fly: p.isFlying });
     for (let i = 0; i < 12; i++) {
       const spread = (Math.random() - 0.5) * 0.5;
       const speed = 3 + Math.random() * 2;
@@ -211,6 +216,7 @@ const drawProjectiles = (ctx: CanvasRenderingContext2D, pool: ProjectilePool) =>
 
 /** Advance and draw the object effects, then draw the projectiles. Gore is plotted separately into the dot layer. */
 export const updateAndDrawEffects = (ctx: CanvasRenderingContext2D, fx: BattleEffects, timeScale: number, maxEffects: number) => {
+  if (FX_V2) { updateAndDrawEffectsV2(ctx, fx, timeScale, maxEffects); return; }
   for (const b of fx.breath) {
     b.x += b.vx * timeScale;
     b.y += b.vy * timeScale;
