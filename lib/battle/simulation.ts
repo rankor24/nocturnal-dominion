@@ -1,5 +1,5 @@
 import { ARROW, BattleEffects, BOLT, emitAttack, ProjectileKind, SHELL } from './effects';
-import type { Formation } from './formations';
+import { depthOf, type Formation } from './formations';
 import { randomLiveDot, StackVisual } from './deaths';
 import type { BattleParticle } from './types';
 import type { GroundData } from './ground';
@@ -58,9 +58,20 @@ const looseShot = (
 ) => {
   const ti = target.index;
   const from = randomLiveDot(visuals[f.index], f.files);
-  const to = randomLiveDot(visuals[ti], target.files);
-  if (from < 0 || to < 0) return;
-  if (posOf) { posOf(from, pa); posOf(to, pb); } else { pa.x = particles[from].x; pa.y = particles[from].y; pb.x = particles[to].x; pb.y = particles[to].y; }
+  if (from < 0) return;
+  if (posOf) posOf(from, pa); else { pa.x = particles[from].x; pa.y = particles[from].y; }
+  // He picks a man he can reach. The regiment's range is measured between the two blocks' edges, so a man may stand
+  // up to both blocks' depth farther off; anyone beyond that is not shot at. (Seen on screen 2026-12-07: a block the
+  // streets had spread into one rank hundreds of metres long was being shot at 300 m, off the field.)
+  const maxPx = f.range + depthOf(f) + depthOf(target);
+  let to = -1;
+  for (let tries = 0; tries < 4 && to < 0; tries++) {
+    const c = randomLiveDot(visuals[ti], target.files);
+    if (c < 0) return;
+    if (posOf) posOf(c, pb); else { pb.x = particles[c].x; pb.y = particles[c].y; }
+    if (Math.hypot(pb.x - pa.x, pb.y - pa.y) <= maxPx) to = c;
+  }
+  if (to < 0) { FIRE_STATS.held++; return; } // nobody in reach from where he stands
   const mpp = env.mpp;
   // Aim where a marching man will be when the shot arrives.
   const leadMs = (Math.hypot(pb.x - pa.x, pb.y - pa.y) * mpp * 1000) / WEAPON[kind].mps;
